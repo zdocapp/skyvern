@@ -2,12 +2,6 @@
   "$schema": "https://mintlify.com/docs.json",
   "theme": "palm",
   "name": "Skyvern",
-  "integrations": {
-    "cookies": {
-      "key": "skyvern_docs_telemetry",
-      "value": "granted"
-    }
-  },
   "colors": {
     "primary": "#4A6CF7",
     "light": "#7B93FA",
@@ -266,9 +260,17 @@
             "label": "立即开始",
             "href": "https://app.skyvern.com/"
           }
+        },
+        "banner": {
+          "content": "非官方多语言文档预览站（已开启 noindex）。访问 Skyvern 官方文档请前往 [skyvern.com/docs](https://www.skyvern.com/docs)。",
+          "dismissible": true
         }
       }
     ]
+  },
+  "banner": {
+    "content": "Unofficial multilingual documentation preview (noindex enabled). For official Skyvern docs, visit [skyvern.com/docs](https://www.skyvern.com/docs).",
+    "dismissible": true
   },
   "navbar": {
     "links": [
@@ -304,7 +306,8 @@
   "seo": {
     "indexing": "navigable",
     "metatags": {
-      "canonical": "https://www.skyvern.com/docs"
+      "canonical": "https://www.skyvern.com/docs",
+      "robots": "noindex, nofollow"
     }
   },
   "css": "/style.css",
