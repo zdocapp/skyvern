@@ -490,6 +490,9 @@ class ApprovedCredential(BaseModel):
     # A connected account Test end to end derived from the pending proposal: it admits fields that read, never one
     # that acts.
     reads_only: bool = False
+    # Who picked a connected account. None when no person did (an API-key turn) or on a record written before the
+    # picker was recorded; either way the pick counts as someone else's.
+    picked_by: str | None = None
 
 
 ProposedCredentialOrigin = Literal["live_page_admitted", "executed_credential_fill"]
@@ -990,14 +993,18 @@ def record_approved_credentials_in_global_llm_context(ctx: EmberContext, raw_con
     picks = [(connection_id, False) for connection_id in policy.turn_approved_connection_ids]
     if policy.selected_connected_account_id is not None:
         picks.insert(0, (policy.selected_connected_account_id, policy.selected_connected_account_from_pending_proposal))
+    picked_by = policy.connection_picker_user_id
     for picked, reads_only in picks:
         prior = next((record for record in sc.approved_connections if record.credential_id == picked), None)
         if prior is None:
-            sc.approved_connections.append(ApprovedCredential(credential_id=picked, reads_only=reads_only))
+            sc.approved_connections.append(
+                ApprovedCredential(credential_id=picked, reads_only=reads_only, picked_by=picked_by)
+            )
             if len(sc.approved_connections) > _MAX_APPROVED_CREDENTIALS:
                 sc.approved_connections = sc.approved_connections[-_MAX_APPROVED_CREDENTIALS:]
-        elif not reads_only:
-            prior.reads_only = False
+        elif not reads_only or prior.reads_only:
+            prior.reads_only = reads_only
+            prior.picked_by = picked_by
     existing_records = {record.credential_id: record for record in sc.approved_credentials}
     for credential in policy.resolved_credentials:
         # A credential the user picked from the card is durable approval even though the resume
@@ -1462,7 +1469,7 @@ class EmberContext(AgentContext):
     demonstration_insertion: dict[str, str | None] | None = None
     demonstration_items: list[str] = field(default_factory=list)
     demonstration_offered: bool = False
-    # Each trigger created this turn gets a card that opens it, switched off, in the Studio Triggers panel.
+    # Each trigger created this turn gets a card that opens it, switched off, among the agent's triggers.
     created_triggers: list[NarrativeCreatedTrigger] = field(default_factory=list)
     # Set while a ``request_credential`` ask is open, so tool calls issued alongside it in the same
     # model response wait for the user's answer instead of racing it.

@@ -544,6 +544,15 @@ class EmberChatRequest(BaseModel):
             "connection card; validated against this organization."
         ),
     )
+    selected_skill_name: str | None = Field(
+        None,
+        max_length=64,
+        pattern=r"^[a-z0-9-]+$",
+        description=(
+            "Organization or agent skill the user picked with / in the composer. The server loads it for this turn "
+            "through load_skill, or refuses the turn when this organization has no such skill."
+        ),
+    )
     selected_connected_account_from_pending_proposal: bool = Field(
         False,
         description=(
@@ -996,6 +1005,7 @@ class EmberStreamMessageType(StrEnum):
     NARRATION = "narration"
     BLOCK_PROGRESS = "block_progress"
     RUN_STARTED = "run_started"
+    TEST_BROWSER_STARTING = "test_browser_starting"
     RUN_OUTCOME = "run_outcome"
     TURN_START = "turn_start"
     DESIGN_START = "design_start"
@@ -1263,6 +1273,13 @@ class EmberRunStartedUpdate(BaseModel):
         default_factory=list,
         description="Requested blocks before the run's start that it will not execute; shown before its first block",
     )
+    timestamp: datetime = Field(..., description="Server timestamp")
+
+
+class EmberTestBrowserStartingUpdate(BaseModel):
+    """Sent before a test claims or starts a browser of its own, before its run row exists; live-only."""
+
+    type: EmberStreamMessageType = Field(EmberStreamMessageType.TEST_BROWSER_STARTING, description="Message type")
     timestamp: datetime = Field(..., description="Server timestamp")
 
 

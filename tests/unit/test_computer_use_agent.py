@@ -4,7 +4,7 @@ import json
 import math
 from dataclasses import dataclass, field
 from types import SimpleNamespace
-from typing import Any
+from typing import Any, Literal
 
 import httpx2
 import pytest
@@ -12,14 +12,16 @@ from anthropic import AsyncAnthropic
 from PIL import Image
 
 from skyvern.forge.computer_use_agent import (
+    MAX_SCROLL_AMOUNT,
     Ending,
+    RequestSize,
     ToolCall,
     ToolsetOnSurface,
     run_agent_loop,
     task_text,
     typed_value_for,
 )
-from skyvern.webeye.computer_surface import ComputerSurfaceError
+from skyvern.webeye.computer_surface import MAX_KEY_REPEAT, ComputerSurfaceError
 from tests.unit.conftest import CARD_SECRET_RUN_ID
 
 CARD_NUMBER = "4111111111111111"
@@ -33,8 +35,10 @@ class RecordingSurface:
         Image.new("RGB", size, "white").save(frame, format="PNG")
         self.png, self.size, self.refusals = frame.getvalue(), size, refusals
         self.sent: list[tuple[Any, ...]] = []
+        self.frames = 0
 
     async def get_frame(self) -> SimpleNamespace:
+        self.frames += 1
         return SimpleNamespace(screenshots=[self.png], window_dimension={"width": self.size[0], "height": self.size[1]})
 
     async def send(self, member: str, *args: Any) -> None:
@@ -70,12 +74,13 @@ class RecordingSurface:
 class TurnRecords:
     def __init__(self) -> None:
         self.turns: list[list[tuple[str, bool]]] = []
+        self.requests: list[dict[str, Any]] = []
 
     async def frame(self, png: bytes) -> str | None:
         return None
 
     async def reply(self, request: dict[str, Any], message: Any) -> None:
-        return None
+        self.requests.append(request)
 
     async def close_turn(self, calls: list[ToolCall]) -> None:
         self.turns.append([(call.member, call.succeeded) for call in calls])
@@ -100,10 +105,19 @@ class Case:
     turns: list[list[tuple[str, bool]]]
     sent: list[tuple[Any, ...]] = field(default_factory=list)
     last_errors: list[bool] | None = None
+    last_framed: list[bool] | None = None
+    frames: int | None = None
     max_steps: int = 5
     frame: tuple[int, int] = (1280, 720)
     refusals: dict[str, ComputerSurfaceError] = field(default_factory=dict)
     cancel_after_turns: int | None = None
+    # The provider's answer to the request after the scripted replies: its status and error type, or (0, "timeout")
+    # for no answer; and what the ending's reason must name.
+    provider_error: tuple[int, str] | None = None
+    names: str | None = None
+    # Each refusal the model is sent must name the limit it hit, so it can retry within it.
+    limits_told: list[int] = field(default_factory=list)
+    effort: Literal["low", "medium", "high", "xhigh", "max"] | None = None
 
 
 CASES = [
@@ -142,6 +156,7 @@ CASES = [
             requests=2,
             turns=[[("screenshot", True)], [("screenshot", True)]],
             max_steps=2,
+            effort="high",
         ),
         id="step-cap-fails-without-another-request",
     ),
@@ -155,6 +170,7 @@ CASES = [
             requests=2,
             turns=[[("left_click", False), ("finish", False)], [("fail", True)]],
             last_errors=[True, True],
+            last_framed=[False, False],
             refusals={"click": ComputerSurfaceError("input_blocked")},
         ),
         id="finish-after-a-refused-action-is-not-recorded",
@@ -202,6 +218,7 @@ CASES = [
             turns=[[("type", True), ("type", False)], [("finish", True)]],
             sent=[("type_text", "Springfield")],
             last_errors=[False, True],
+            last_framed=[False, False],
         ),
         id="a-secret-is-never-typed-on-an-unmaskable-screen",
     ),
@@ -216,6 +233,83 @@ CASES = [
         ),
         id="a-large-screen-is-shrunk-and-clicks-map-back",
     ),
+    pytest.param(
+        Case(
+            replies=[([act("screenshot")], "tool_use")],
+            ending=Ending("failed"),
+            requests=2,
+            turns=[[("screenshot", True)]],
+            provider_error=(413, "request_too_large"),
+        ),
+        id="a-refused-request-names-the-status-and-its-size",
+    ),
+    *[
+        pytest.param(
+            Case(
+                replies=[([act("screenshot")], "tool_use")],
+                ending=Ending("failed"),
+                requests=2,
+                turns=[[("screenshot", True)]],
+                provider_error=(status, kind),
+                names=names,
+            ),
+            id=f"a-provider-{kind}-ends-the-run-in-the-providers-terms",
+        )
+        for status, kind, names in [
+            (429, "rate_limit_error", "rate-limited the request (429 rate_limit_error)"),
+            (529, "overloaded_error", "was overloaded (529 overloaded_error)"),
+            (400, "invalid_request_error", "refused the request (400 invalid_request_error)"),
+            (0, "timeout", "did not answer in time"),
+        ]
+    ],
+    pytest.param(
+        Case(
+            replies=[
+                (
+                    [
+                        act("left_click", coordinate=[10, 20]),
+                        act("key", text="Return"),
+                        act("wait", duration=2),
+                        act("screenshot"),
+                    ],
+                    "tool_use",
+                ),
+                ([end("fail", reason="the notice was gone")], "tool_use"),
+            ],
+            ending=Ending("terminated", reason="the notice was gone"),
+            requests=2,
+            turns=[[("left_click", True), ("key", True), ("wait", True), ("screenshot", True)], [("fail", True)]],
+            sent=[("click", 10, 20, "left", 1), ("key", ["Return"], 1), ("wait", 2)],
+            last_framed=[False, True, False, True],
+        ),
+        id="the-last-input-of-a-turn-comes-back-with-the-screen",
+    ),
+    pytest.param(
+        Case(
+            replies=[([act("left_click", coordinate=[10, 20]), end("finish", answer="saved")], "tool_use")],
+            ending=Ending("completed", answer="saved"),
+            requests=1,
+            turns=[[("left_click", True), ("finish", True)]],
+            sent=[("click", 10, 20, "left", 1)],
+            frames=1,
+        ),
+        id="no-frame-after-an-input-the-same-turn-finishes-on",
+    ),
+    pytest.param(
+        Case(
+            replies=[
+                ([act("key", text="Down", repeat=MAX_KEY_REPEAT + 1)], "tool_use"),
+                ([act("scroll", scroll_direction="down", scroll_amount=MAX_SCROLL_AMOUNT + 1)], "tool_use"),
+                ([act("key", text="Down", repeat=MAX_KEY_REPEAT), end("finish", answer="")], "tool_use"),
+            ],
+            ending=Ending("completed", answer=""),
+            requests=3,
+            turns=[[("key", False)], [("scroll", False)], [("key", True), ("finish", True)]],
+            sent=[("key", ["Down"], MAX_KEY_REPEAT)],
+            limits_told=[MAX_KEY_REPEAT, MAX_SCROLL_AMOUNT],
+        ),
+        id="input-over-a-limit-is-refused-with-the-limit",
+    ),
 ]
 
 
@@ -225,12 +319,21 @@ async def test_vendor_sdk_loop_ends_runs_as_the_model_and_screen_did(
     card_secret_run: dict[str, str], case: Case
 ) -> None:
     # A wrong ending here is a run that reads completed when the model never finished, or input sent after the run
-    # ended or the screen stopped it; the secret case is a card number typed onto a screen that cannot mask it.
+    # ended or the screen stopped it; the secret case is a card number typed onto a screen that cannot mask it. Only a
+    # turn's last input that went through comes back with the screen, so a short-lived notice is not missed.
     script = json.loads(json.dumps(case.replies).replace("<card_number>", card_secret_run["card_number"]))
     requests: list[dict[str, Any]] = []
+    sizes: list[int] = []
 
     def reply(request: httpx2.Request) -> httpx2.Response:
         requests.append(json.loads(request.content))
+        sizes.append(len(request.content))
+        if case.provider_error and len(requests) > len(script):
+            status, kind = case.provider_error
+            if not status:
+                raise httpx2.ReadTimeout("no answer", request=request)
+            error = {"type": kind, "message": "arn:aws:iam::000000000000:role/provider-detail"}
+            return httpx2.Response(status, json={"type": "error", "error": error})
         content, stop_reason = script[len(requests) - 1]
         blocks = [{**block, "id": f"toolu_{len(requests)}_{i}"} for i, block in enumerate(content)]
         message = {"id": f"msg_{len(requests)}", "type": "message", "role": "assistant", "model": "claude-test"}
@@ -263,17 +366,41 @@ async def test_vendor_sdk_loop_ends_runs_as_the_model_and_screen_did(
         desk=ToolsetOnSurface(surface, records, typed_value_for(task)),
         max_steps=case.max_steps,
         should_stop=should_stop,
+        effort=case.effort,
     )
 
     assert (ending.status, ending.answer) == (case.ending.status, case.ending.answer), ending.reason
     if case.ending.reason is not None:
         assert ending.reason == case.ending.reason
+    if case.provider_error:
+        status, kind = case.provider_error
+        assert ending.reason is not None and (case.names or f"{status} {kind}") in ending.reason
+        assert "arn:aws" not in ending.reason
+        assert ending.request == RequestSize(sizes[-1], len(image_blocks(requests[-1]["messages"])))
     assert len(requests) == case.requests
     assert records.turns == case.turns
     assert surface.sent == case.sent
     if case.last_errors is not None:
         results = [block for block in requests[-1]["messages"][-1]["content"] if block["type"] == "tool_result"]
         assert [bool(block.get("is_error")) for block in results] == case.last_errors
+    if case.last_framed is not None:
+        results = [block for block in requests[-1]["messages"][-1]["content"] if block["type"] == "tool_result"]
+        assert [bool(image_blocks(block.get("content"))) for block in results] == case.last_framed
+    if case.frames is not None:
+        assert surface.frames == case.frames
+    if case.limits_told:
+        told = [
+            json.dumps(block["content"])
+            for request in requests
+            for block in request["messages"][-1]["content"]
+            if block["type"] == "tool_result" and block.get("is_error")
+        ]
+        assert len(told) == len(case.limits_told)
+        assert all(str(limit) in text for limit, text in zip(case.limits_told, told))
+    # Effort is sent only when set, and the stored model request says what was sent.
+    sent_config = [request.get("output_config") for request in requests]
+    assert sent_config == [{"effort": case.effort} if case.effort else None] * len(requests)
+    assert [request.get("output_config") for request in records.requests] == sent_config[: len(records.requests)]
     sent_text = json.dumps(requests)
     assert CARD_NUMBER not in sent_text
     assert card_secret_run["card_number"] in sent_text

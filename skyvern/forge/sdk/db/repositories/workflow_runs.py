@@ -125,15 +125,17 @@ from skyvern.forge.sdk.schemas.persistent_browser_sessions import FORCED_WORKFLO
 from skyvern.forge.sdk.schemas.tasks import Task
 from skyvern.forge.sdk.services.audit_events import record_run_cancel_audit
 from skyvern.forge.sdk.services.request_principal import (
+    UNATTRIBUTED_TASK_ACTOR,
     AuthKind,
     RequestPrincipal,
     api_key_actor_id,
     get_request_principal,
     key_requester_id,
+    synthetic_user_id,
 )
 from skyvern.forge.sdk.workflow.constants import INTERIM_OUTPUT_SNAPSHOT_MAX_BYTES
 from skyvern.forge.sdk.workflow.credential_selection import clear_credential_selections_for_retry
-from skyvern.forge.sdk.workflow.models.parameter import WorkflowParameter
+from skyvern.forge.sdk.workflow.models.parameter import WorkflowParameter, WorkflowParameterSensitivity
 from skyvern.forge.sdk.workflow.models.workflow import (
     MIXED_RUN_DEFINITION_DIGEST,
     Workflow,
@@ -2385,6 +2387,7 @@ class WorkflowRunsRepository(BaseRepository):
         workflow_permanent_ids: list[str] | None = None,
         run_tags: Sequence[tuple[str | None, str | None]] | None = None,
         failure_category: str | None = None,
+        exclude_ember_runs: bool = False,
     ) -> list[dict[str, Any]]:
         await _hidden_workflow_ids(organization_id)  # before checking out a connection
         async with self.Session() as session:
@@ -2441,7 +2444,7 @@ class WorkflowRunsRepository(BaseRepository):
                 .scalar_subquery()
             )
             # Ember runs created before created_by was recorded carry only the session id, so the list
-            # resolves both to Ember and its tag covers every Ember run it returns.
+            # resolves both to Ember and marks every Ember run it returns.
             workflow_run_created_by = case(
                 (WorkflowRunModel.ember_session_id.is_not(None), EMBER_RUN_CREATOR),
                 else_=WorkflowRunModel.created_by,
@@ -2449,6 +2452,21 @@ class WorkflowRunsRepository(BaseRepository):
             created_by_expr = case(
                 (TaskRunModel.task_run_type == RunType.task_v2, task_v2_created_by),
                 else_=workflow_run_created_by,
+            )
+            # requested_by is an internal actor marker; the list exposes it only as the member who asked Ember.
+            # API-key actors ("<kind>:<id>"), the org's synthetic user and the unattributed marker are not members.
+            ember_requested_by = case(
+                (
+                    and_(
+                        WorkflowRunModel.ember_session_id.is_not(None),
+                        ~WorkflowRunModel.requested_by.contains(":", autoescape=True),
+                        WorkflowRunModel.requested_by.not_in(
+                            [synthetic_user_id(organization_id), UNATTRIBUTED_TASK_ACTOR]
+                        ),
+                    ),
+                    WorkflowRunModel.requested_by,
+                ),
+                else_=None,
             )
             query = (
                 select(
@@ -2465,6 +2483,7 @@ class WorkflowRunsRepository(BaseRepository):
                     TaskRunModel.script_run.label("script_run"),
                     WorkflowRunModel.trigger_type.label("trigger_type"),
                     created_by_expr.label("created_by"),
+                    ember_requested_by.label("requested_by"),
                     workflow_deleted_expr,
                 )
                 .select_from(TaskRunModel)
@@ -2516,6 +2535,10 @@ class WorkflowRunsRepository(BaseRepository):
 
             if run_type:
                 query = query.filter(TaskRunModel.task_run_type.in_(run_type))
+
+            if exclude_ember_runs:
+                # Task and task v2 rows join no workflow run here and always pass; they are never listed as Ember.
+                query = query.filter(WorkflowRunModel.ember_session_id.is_(None))
 
             if workflow_permanent_ids:
                 query = query.filter(effective_wpid.in_(workflow_permanent_ids))
@@ -2581,6 +2604,7 @@ class WorkflowRunsRepository(BaseRepository):
                             WorkflowRunModel.script_run.label("script_run"),
                             WorkflowRunModel.trigger_type.label("trigger_type"),
                             workflow_run_created_by.label("created_by"),
+                            ember_requested_by.label("requested_by"),
                             self._workflow_deleted_expr(
                                 WorkflowRunModel.workflow_permanent_id,
                                 WorkflowRunModel.organization_id,
@@ -2609,6 +2633,8 @@ class WorkflowRunsRepository(BaseRepository):
                         fallback_query = fallback_query.filter(
                             WorkflowRunModel.workflow_permanent_id.in_(workflow_permanent_ids)
                         )
+                    if exclude_ember_runs:
+                        fallback_query = fallback_query.filter(WorkflowRunModel.ember_session_id.is_(None))
                     for subquery in run_tag_subqueries:
                         fallback_query = fallback_query.filter(WorkflowRunModel.workflow_run_id.in_(subquery))
                     fallback_query = fallback_query.order_by(WorkflowRunModel.created_at.desc()).limit(query_limit)
@@ -3596,11 +3622,22 @@ class WorkflowRunsRepository(BaseRepository):
             )
         )
         # Match run parameter value directly (searches all values regardless of parameter definition status).
+        # A secret input's value is masked everywhere it is read, so a substring match would reveal it piece by piece.
         param_value_exists = exists(
             select(1)
             .select_from(WorkflowRunParameterModel)
+            .outerjoin(
+                WorkflowParameterModel,
+                WorkflowParameterModel.workflow_parameter_id == WorkflowRunParameterModel.workflow_parameter_id,
+            )
             .where(WorkflowRunParameterModel.workflow_run_id == workflow_run_id_col)
             .where(WorkflowRunParameterModel.value.icontains(search_key, autoescape=True))
+            .where(
+                or_(
+                    WorkflowParameterModel.sensitivity.is_(None),
+                    WorkflowParameterModel.sensitivity != WorkflowParameterSensitivity.SECRET.value,
+                )
+            )
         )
         extra_headers_match = and_(
             extra_http_headers_col.isnot(None),
@@ -4022,6 +4059,7 @@ class WorkflowRunsRepository(BaseRepository):
         created_at_end: datetime | None = None,
         run_tags: Sequence[tuple[str | None, str | None]] | None = None,
         project_status_for_reads: bool = False,
+        include_ember_runs: bool = False,
     ) -> list[WorkflowRun]:
         """
         Get runs for a workflow, optionally searching its title, run ID, inputs, webhook URL,
@@ -4041,8 +4079,9 @@ class WorkflowRunsRepository(BaseRepository):
                 .join(WorkflowModel, WorkflowModel.workflow_id == WorkflowRunModel.workflow_id)
                 .filter(WorkflowRunModel.workflow_permanent_id == workflow_permanent_id)
                 .filter(WorkflowRunModel.organization_id == organization_id)
-                .filter(WorkflowRunModel.ember_session_id.is_(None))
             )
+            if not include_ember_runs:
+                query = query.filter(WorkflowRunModel.ember_session_id.is_(None))
             folder_access_filter = await _folder_access_filter(organization_id, WorkflowRunModel.workflow_permanent_id)
             if folder_access_filter is not None:
                 query = query.filter(folder_access_filter)

@@ -550,7 +550,7 @@ async def stream_to_sse(
                 if progress_text is not None:
                     # Presentation-only: render the reject as quiet de-duplicated progress;
                     # enforcement and the turn-halt below still run.
-                    await _emit_code_repair_progress(
+                    await emit_progress_narration(
                         narrator_state=narrator_state,
                         stream=stream,
                         progress_text=progress_text,
@@ -659,7 +659,7 @@ async def stream_to_sse(
         raise
 
 
-async def _emit_code_repair_progress(
+async def emit_progress_narration(
     *,
     narrator_state: NarratorState,
     stream: EventSourceStream,
@@ -667,7 +667,7 @@ async def _emit_code_repair_progress(
     iteration: int,
     client_gone: bool,
 ) -> None:
-    """Surface a code-authoring reject as one quiet progress entry per turn. The persisted activity
+    """Surface a progress line as one quiet entry per turn. The persisted activity
     record runs unconditionally (so a disconnected client gets it on rehydration); only the live
     frame is gated on the client."""
     # Advance the narrator iteration on every classified round-trip, including a de-duplicated one,
@@ -790,12 +790,33 @@ async def emit_test_end_to_end_activity(
     result: dict[str, Any],
 ) -> None:
     """Record and send the Test button's run as one call/result row; that call never streams from the model."""
+    await emit_unstreamed_tool_activity(
+        stream,
+        ctx,
+        tool_name="run_blocks_and_collect_debug",
+        tool_input={},
+        call_id=call_id,
+        started_at=started_at,
+        result=result,
+    )
+
+
+async def emit_unstreamed_tool_activity(
+    stream: EventSourceStream,
+    ctx: EmberContext,
+    *,
+    tool_name: str,
+    tool_input: dict[str, Any],
+    call_id: str,
+    started_at: datetime,
+    result: dict[str, Any],
+) -> None:
+    """Record and send a call our code made for the model as one call/result row, as if the model had made it."""
     narrator_state = ctx.narrator_state or NarratorState()
     ctx.narrator_state = narrator_state
     client_gone = await stream.is_disconnected()
     if not client_gone:
         await maybe_emit_design_start(stream, ctx)
-    tool_name = "run_blocks_and_collect_debug"
     presentation = InFlightStreamToolCall(
         call_id=call_id,
         tool_name=tool_name,
@@ -819,7 +840,7 @@ async def emit_test_end_to_end_activity(
                 tool_name=tool_name,
                 display_label=presentation.display_label,
                 activity_bucket=presentation.activity_bucket,
-                tool_input={},
+                tool_input=tool_input,
                 iteration=0,
                 tool_call_id=call_id,
                 timestamp=started_at,

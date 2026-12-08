@@ -46,7 +46,6 @@ from skyvern.constants import (
     ScrapeType,
 )
 from skyvern.errors.errors import (
-    BROWSER_DOWNLOAD_FAILED_REASON,
     TARGET_SITE_ERROR_NEXT_STEP,
     TARGET_SITE_ERROR_TITLE,
     GetTOTPVerificationCodeError,
@@ -60,6 +59,7 @@ from skyvern.errors.errors import (
     UserDefinedError,
     drop_requested_download_failure_reasons,
     filter_to_user_defined_codes,
+    rejected_download_reason,
     resolve_error_code_mapping_key,
 )
 from skyvern.exceptions import (
@@ -259,6 +259,7 @@ from skyvern.forge.sdk.workflow.context_manager import (
     NON_SECRET_CREDENTIAL_FIELDS,
     SECRET_SUBSTRING_MIN_LENGTH,
     WorkflowRunContext,
+    secret_input_placeholders,
 )
 from skyvern.forge.sdk.workflow.models.block import (
     ActionBlock,
@@ -310,6 +311,7 @@ from skyvern.forge.taskv3.recovery_capture_tools import RecoveryCapturePublisher
 from skyvern.forge.taskv3.run_arms import (
     ANSWER_AUDIT_LOG_ONLY_FLAG,
     APPLICATION_CONTEXT_FLAG,
+    CAPTCHA_NO_TARGET_FLAG,
     CHOICE_GROUP_READBACK_FLAG,
     DATE_SEGMENT_AIM_FLAG,
     GPT6_MIGRATION_FLAG,
@@ -2667,7 +2669,6 @@ class ForgeAgent:
         ]
         if not files_to_rename:
             return []
-        requested_download_failure_reason = BROWSER_DOWNLOAD_FAILED_REASON
         if validate_claimed_type:
             valid_files_to_rename = []
             for file in files_to_rename:
@@ -2718,7 +2719,10 @@ class ForgeAgent:
                     sniffed_type=sniffed_type,
                 )
                 if context is not None:
-                    context.record_download_failure(task.task_id, requested_download_failure_reason)
+                    context.record_download_failure(
+                        task.task_id,
+                        rejected_download_reason(sniffed_type, original_filename),
+                    )
                 if rejected_into is not None:
                     rejected_into.append(file)
                 file_path.unlink(missing_ok=True)
@@ -2796,16 +2800,20 @@ class ForgeAgent:
                         file_data, "", original_filename, allow_typed_extensionless_html=True
                     )
                     if rejection_reason is not None:
+                        sniffed_type = _sniff_payload_type(file_data)
                         LOG.warning(
                             "Rejected downloaded file whose content contradicts its claimed type",
                             task_id=task.task_id,
                             workflow_run_id=task.workflow_run_id,
                             reason=rejection_reason,
                             size=len(file_data),
-                            sniffed_type=_sniff_payload_type(file_data),
+                            sniffed_type=sniffed_type,
                         )
                         if context is not None:
-                            context.record_download_failure(task.task_id, requested_download_failure_reason)
+                            context.record_download_failure(
+                                task.task_id,
+                                rejected_download_reason(sniffed_type, original_filename),
+                            )
                         if rejected_into is not None:
                             rejected_into.append(file)
                         rejected_session_downloads.add(file)
@@ -3448,7 +3456,7 @@ class ForgeAgent:
         """
         from skyvern.forge.sdk.api.files import get_download_dir, resolve_run_download_id
         from skyvern.forge.taskv3.auth_tools import VerificationState, build_auth_tools
-        from skyvern.forge.taskv3.captcha_tools import build_captcha_tools
+        from skyvern.forge.taskv3.captcha_tools import CaptchaToolCounts, build_captcha_tools
         from skyvern.forge.taskv3.engine import (
             DEFAULT_DEADLINE_SECONDS,
             MAX_TOKENS_CEILING,
@@ -3533,6 +3541,11 @@ class ForgeAgent:
                 parameters, swapped_literal_tokens = _represent_literals_as_new_placeholders(
                     workflow_run_context, parameters
                 )
+        # A secret input is an identifier the block may enter many times, not a sign-in to ration. It still counts
+        # as a secret entered everywhere else, so the block's completion stays with the running agent.
+        login_budget_exempt_tokens = (
+            secret_input_placeholders(workflow_run_context) if workflow_run_context is not None else frozenset()
+        )
         context = skyvern_context.current()
         turn_dom_arm: RunArm = "unrandomized"
         if context:
@@ -3588,6 +3601,13 @@ class ForgeAgent:
                 distinct_id=task.workflow_run_id or task.task_id,
                 organization_id=task.organization_id,
                 forced=settings.TASK_V3_CHOICE_GROUP_READBACK,
+            )
+            await resolve_run_arm(
+                context,
+                CAPTCHA_NO_TARGET_FLAG,
+                distinct_id=task.workflow_run_id or task.task_id,
+                organization_id=task.organization_id,
+                forced=settings.TASK_V3_CAPTCHA_NO_TARGET,
             )
             await resolve_run_arm(
                 context,
@@ -4392,10 +4412,9 @@ class ForgeAgent:
                                 row_response, secret_values, boundary_all_lengths=True, placeholder_ids=placeholder_ids
                             )
                     elif name == "navigate" and round_action.error:
-                        # A navigation the engine refused on purpose (the destructive same-URL reload
-                        # guard), or one that never loaded, reached no page and reports no outcome: the
-                        # tool's own error is all the row can say, and without it the customer reads a
-                        # failed navigation with no reason. Free-form prose, so it is matched the way the
+                        # A navigation that never loaded, or whose URL was refused, reached no page and
+                        # reports no outcome: the tool's own error is all the row can say, and without it the
+                        # customer reads a failed navigation with no reason. Free-form prose, so it is matched the way the
                         # turn text is rather than the way the URL line above is.
                         row_response = round_action.error
                         if secret_values:
@@ -4670,9 +4689,10 @@ class ForgeAgent:
             # when the run structurally never touches the live DOM.
             captcha_tools: list[Any] = []
             captcha_guidance = ""
+            captcha_counts = CaptchaToolCounts()
             if not page_free_validation:
                 captcha_tools, captcha_guidance = build_captcha_tools(
-                    task, _page_provider, organization_id=organization.organization_id
+                    task, _page_provider, organization_id=organization.organization_id, counts=captcha_counts
                 )
             capture_tools = (
                 build_recovery_capture_tools(recovery_capture_publisher, _page_provider)
@@ -4765,6 +4785,7 @@ class ForgeAgent:
                 reload_page=_reload_page,
                 restore_page_url=_restore_page_url,
                 download_attempts=_download_attempts,
+                captcha_no_target_calls=lambda: captcha_counts.no_target,
                 block_type=block_type,
                 has_navigation_goal=bool(task.navigation_goal),
                 error_code_mapping=task.error_code_mapping,
@@ -4861,6 +4882,7 @@ class ForgeAgent:
                 label_secret_values=_label_secret_values,
                 login_identifier_tokens=_login_identifier_tokens,
                 swapped_literal_tokens=swapped_literal_tokens,
+                login_budget_exempt_tokens=login_budget_exempt_tokens,
                 single_action_block=single_action_block,
                 target_action_reserve=target_action_reserve,
                 block_completion_judge=block_completion_judge,

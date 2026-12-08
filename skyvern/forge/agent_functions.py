@@ -2966,6 +2966,10 @@ class AgentFunction:
         """Whether the session's infrastructure was chosen for its profile-capture setting, which then cannot change."""
         return False
 
+    def browser_session_profile_saved_at_teardown(self, browser_session: PersistentBrowserSession) -> bool:
+        """Whether teardown writes the session's new-profile archive, so a retried teardown would write it again."""
+        return False
+
     async def parse_enterprise_totp_secret(
         self,
         totp_secret: str,
@@ -3373,6 +3377,11 @@ class AgentFunction:
         verification while engaged overrides this to widen the window so a slow legitimate solve is not cut off.
         """
         return default_timeout
+
+    async def recaptcha_challenge_solver_active(self, page: Page | RecordingPage) -> bool:
+        """Whether a deployment solver is working reCAPTCHA image challenges on this page, so the direct ladder waits
+        for a challenge its click opened instead of resetting it. OSS has no such solver."""
+        return False
 
     async def is_captcha_solver_completion_confirmed(self, page: Page | RecordingPage, default_result: bool) -> bool:
         """Confirm a direct-ladder arm's own success verdict against a deployment's completion truth; OSS

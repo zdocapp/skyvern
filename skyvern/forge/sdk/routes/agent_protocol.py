@@ -205,8 +205,14 @@ from skyvern.forge.sdk.workflow.exceptions import (
     InvalidTemplateWorkflowPermanentId,
     WorkflowDefinitionValidationException,
 )
-from skyvern.forge.sdk.workflow.models.agent_step_tools import AgentStepToolOption, tool_options
-from skyvern.forge.sdk.workflow.models.parameter import CredentialParameter, WorkflowParameter, WorkflowParameterType
+from skyvern.forge.sdk.workflow.models.agent_step_data_flow import tool_options_with_data_flow
+from skyvern.forge.sdk.workflow.models.agent_step_tools import AgentStepToolOption
+from skyvern.forge.sdk.workflow.models.parameter import (
+    CredentialParameter,
+    WorkflowParameter,
+    WorkflowParameterType,
+    is_secret_input_parameter,
+)
 from skyvern.forge.sdk.workflow.models.tags import CallerType, TagSource, TagWriteContext
 from skyvern.forge.sdk.workflow.models.validators import is_reserved_tag_key
 from skyvern.forge.sdk.workflow.models.workflow import (
@@ -230,10 +236,15 @@ from skyvern.forge.sdk.workflow.service import (
     cap_action_payloads,
     capped_task_v1_response,
     capped_task_v2,
+    mask_redacted_inputs_in_actions,
+    mask_redacted_inputs_in_step,
+    mask_redacted_inputs_in_timeline,
     note_returned_run_status_links,
     one_time_code_markers,
     redact_one_time_code_actions,
     redact_one_time_code_step,
+    redacted_input_values_for_stored_run,
+    secret_masked_run_parameters,
 )
 from skyvern.forge.sdk.workflow.validation import (
     WorkflowProblem,
@@ -315,6 +326,7 @@ from skyvern.services.pdf_import_service import pdf_import_service
 from skyvern.services.strict_otp_terminalization import fail_unclaimed_strict_task_v2
 from skyvern.utils.content_disposition import build_attachment_disposition
 from skyvern.utils.organization_slug import is_org_slug_unique_violation
+from skyvern.utils.secret_redaction import REDACTED_SECRET_PLACEHOLDER
 from skyvern.utils.url_validators import validate_webhook_url
 from skyvern.utils.yaml_loader import format_yaml_error, safe_load_workflow_definition_no_dates
 from skyvern.webeye.actions.actions import Action
@@ -822,11 +834,24 @@ def _hydrate_run_request_for_response(
     inherits the workflow's region the same way, so the persisted value is echoed over the request's
     RESIDENTIAL default whenever one was resolved.
     """
-    updates: dict[str, ProxyLocationInput | str | None] = {"browser_type": read_browser_type(workflow_run)}
+    updates: dict[str, ProxyLocationInput | str | dict[str, Any] | None] = {
+        "browser_type": read_browser_type(workflow_run)
+    }
     if workflow_run.proxy_location is not None:
         updates["proxy_location"] = workflow_run.proxy_location
     if workflow is not None:
         updates["title"] = workflow.title
+    if workflow is not None and run_request.parameters:
+        secret_keys = {
+            parameter.key
+            for parameter in workflow.workflow_definition.parameters
+            if is_secret_input_parameter(parameter)
+        }
+        if secret_keys & set(run_request.parameters):
+            updates["parameters"] = {
+                key: REDACTED_SECRET_PLACEHOLDER if key in secret_keys and value not in (None, "") else value
+                for key, value in run_request.parameters.items()
+            }
     return run_request.model_copy(update=updates)
 
 
@@ -2256,7 +2281,7 @@ async def get_browser_types(
 async def get_agent_step_tools(
     current_org: Organization = Depends(org_auth_service.get_current_org),
 ) -> list[AgentStepToolOption]:
-    return tool_options()
+    return tool_options_with_data_flow()
 
 
 @legacy_base_router.put("/folders/{folder_id}", response_model=Folder, tags=["agent"], include_in_schema=False)
@@ -5114,7 +5139,9 @@ async def retry_workflow_run(
     workflow_run_request_hydrated = _workflow_run_request_from_workflow_request(
         workflow_id=original_workflow_run.workflow_permanent_id,
         title=original_workflow.title,
-        workflow_request=legacy_workflow_request,
+        workflow_request=legacy_workflow_request.model_copy(
+            update={"data": secret_masked_run_parameters(original_workflow_run_parameter_tuples)}
+        ),
     )
 
     response = WorkflowRunResponse(
@@ -5698,6 +5725,12 @@ async def get_runs_v2(
         ),
         examples=["ANTI_BOT_DETECTION", "AUTH_FAILURE"],
     ),
+    exclude_ember_runs: Annotated[
+        bool,
+        Query(
+            description="Leave out the test runs that Ember starts while it builds an agent. They are listed by default.",
+        ),
+    ] = False,
 ) -> Response:
     analytics.capture("skyvern-oss-agent-runs-v2-get")
     if (search_key or workflow_permanent_id) and (page - 1) * page_size >= MAX_SEARCH_FETCH_LIMIT:
@@ -5720,6 +5753,7 @@ async def get_runs_v2(
                 workflow_permanent_ids=workflow_permanent_id,
                 run_tags=run_tags or None,
                 failure_category=failure_category,
+                exclude_ember_runs=exclude_ember_runs,
             )
     except SQLAlchemyError as exc:
         if not is_statement_timeout(exc) or not search_key:
@@ -5736,6 +5770,7 @@ async def get_runs_v2(
                 workflow_permanent_id=workflow_permanent_id,
                 tags=tags,
                 failure_category=failure_category,
+                exclude_ember_runs=exclude_ember_runs,
             ),
             page=page,
             page_size=page_size,
@@ -5793,6 +5828,17 @@ async def _task_artifact_access(task_id: str, organization_id: str) -> tuple[Bro
     return access, False
 
 
+async def _redacted_input_values_for_actions(
+    actions: Sequence[Action], task_id: str | None = None, organization_id: str | None = None
+) -> frozenset[str]:
+    workflow_run_id = next((action.workflow_run_id for action in actions if action.workflow_run_id), None)
+    if workflow_run_id is None and task_id:
+        # A step that failed before acting has no action to name the run.
+        task = await app.DATABASE.tasks.get_task(task_id, organization_id=organization_id)
+        workflow_run_id = task.workflow_run_id if task else None
+    return await redacted_input_values_for_stored_run(workflow_run_id)
+
+
 @legacy_base_router.get(
     "/tasks/{task_id}/steps",
     tags=["agent"],
@@ -5819,13 +5865,16 @@ async def get_steps(
     steps = await app.DATABASE.tasks.get_task_steps(task_id, organization_id=current_org.organization_id)
     actions = await app.DATABASE.tasks.get_task_actions_hydrated(task_id, organization_id=current_org.organization_id)
     marked_ids, values = one_time_code_markers(actions)
+    redacted_inputs = await _redacted_input_values_for_actions(actions, task_id, current_org.organization_id)
     access, descendant_denied = await _task_artifact_access(task_id, current_org.organization_id)
     return ORJSONResponse(
         [
             (
                 redact_descendant_entity(step, preserve=STEP_METADATA)
                 if descendant_denied
-                else access.redact_output(redact_one_time_code_step(step, marked_ids, values))
+                else access.redact_output(
+                    mask_redacted_inputs_in_step(redact_one_time_code_step(step, marked_ids, values), redacted_inputs)
+                )
             ).model_dump(exclude_none=True)
             for step in steps
         ]
@@ -5950,7 +5999,9 @@ async def get_actions(
     # Action.model_validate on the ORM row returns text=None for every row.
     hydrated = await app.DATABASE.tasks.get_task_actions_hydrated(task_id, organization_id=current_org.organization_id)
     access, descendant_denied = await _task_artifact_access(task_id, current_org.organization_id)
-    actions = redact_one_time_code_actions(hydrated)
+    actions = mask_redacted_inputs_in_actions(
+        redact_one_time_code_actions(hydrated), await _redacted_input_values_for_actions(hydrated)
+    )
     if descendant_denied:
         actions = [
             redact_descendant_entity(Action.model_validate(action.model_dump()), preserve=ACTION_METADATA)
@@ -6314,6 +6365,7 @@ async def _get_workflow_runs_by_id(
     created_at_start: datetime | None = None,
     created_at_end: datetime | None = None,
     run_tags: Sequence[tuple[str | None, str | None]] | None = None,
+    include_ember_runs: bool = False,
 ) -> list[WorkflowRun]:
     analytics.capture("skyvern-oss-agent-workflow-runs-get")
     if (
@@ -6342,6 +6394,7 @@ async def _get_workflow_runs_by_id(
                 created_at_end=created_at_end,
                 run_tags=run_tags,
                 project_status_for_reads=True,
+                include_ember_runs=include_ember_runs,
             )
         workflow_runs = await _redact_workflow_run_list(workflow_runs, organization_id)
         await _redact_browser_session_addresses(workflow_runs, organization_id)
@@ -6526,6 +6579,8 @@ async def get_workflow_runs_by_id_legacy(
             examples=["env:prod", "production", "env:*", "customer:acme,env:prod"],
         ),
     ] = None,
+    # The agent's Runs tab lists Ember's test runs; API callers keep the existing results.
+    include_ember_runs: Annotated[bool, Query(include_in_schema=False)] = False,
     current_org: Organization = Depends(org_auth_service.get_current_org),
 ) -> list[WorkflowRun]:
     """
@@ -6548,6 +6603,7 @@ async def get_workflow_runs_by_id_legacy(
         created_at_end=created_at_end,
         exclude_child_runs=False,
         run_tags=run_tags or None,
+        include_ember_runs=include_ember_runs,
     )
 
 
@@ -7934,4 +7990,6 @@ async def _flatten_workflow_run_timeline(
         ]
         final_workflow_run_block_timeline.extend(thought_timeline)
     final_workflow_run_block_timeline.sort(key=lambda x: as_utc(x.created_at), reverse=True)
-    return final_workflow_run_block_timeline
+    return mask_redacted_inputs_in_timeline(
+        final_workflow_run_block_timeline, await redacted_input_values_for_stored_run(workflow_run_id)
+    )

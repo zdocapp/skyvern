@@ -2616,6 +2616,7 @@ class RawSkyvern:
         status: typing.Optional[typing.Union[RunStatus, typing.Sequence[RunStatus]]] = None,
         search_key: typing.Optional[str] = None,
         run_type: typing.Optional[typing.Union[RunType, typing.Sequence[RunType]]] = None,
+        exclude_ember_runs: typing.Optional[bool] = None,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[typing.List[TaskRunListItem]]:
         """
@@ -2631,6 +2632,9 @@ class RawSkyvern:
             Case-insensitive substring search (min 3 chars for trigram index).
 
         run_type : typing.Optional[typing.Union[RunType, typing.Sequence[RunType]]]
+
+        exclude_ember_runs : typing.Optional[bool]
+            Leave out the test runs that Ember starts while it builds an agent. They are listed by default.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -2649,6 +2653,7 @@ class RawSkyvern:
                 "status": status,
                 "search_key": search_key,
                 "run_type": run_type,
+                "exclude_ember_runs": exclude_ember_runs,
             },
             request_options=request_options,
         )
@@ -3356,7 +3361,7 @@ class RawSkyvern:
         Parameters
         ----------
         browser_session_id : str
-            The ID of the browser session to close. completed_at will be set when the browser session is closed. browser_session_id starts with `pbs_`
+            The ID of the browser session to close. completed_at, recordings, downloads and the browser profile are written when the session's cleanup finishes, which can be after this call returns. browser_session_id starts with `pbs_`
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -8348,6 +8353,7 @@ class AsyncRawSkyvern:
         status: typing.Optional[typing.Union[RunStatus, typing.Sequence[RunStatus]]] = None,
         search_key: typing.Optional[str] = None,
         run_type: typing.Optional[typing.Union[RunType, typing.Sequence[RunType]]] = None,
+        exclude_ember_runs: typing.Optional[bool] = None,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[typing.List[TaskRunListItem]]:
         """
@@ -8363,6 +8369,9 @@ class AsyncRawSkyvern:
             Case-insensitive substring search (min 3 chars for trigram index).
 
         run_type : typing.Optional[typing.Union[RunType, typing.Sequence[RunType]]]
+
+        exclude_ember_runs : typing.Optional[bool]
+            Leave out the test runs that Ember starts while it builds an agent. They are listed by default.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -8381,6 +8390,7 @@ class AsyncRawSkyvern:
                 "status": status,
                 "search_key": search_key,
                 "run_type": run_type,
+                "exclude_ember_runs": exclude_ember_runs,
             },
             request_options=request_options,
         )
@@ -9088,7 +9098,7 @@ class AsyncRawSkyvern:
         Parameters
         ----------
         browser_session_id : str
-            The ID of the browser session to close. completed_at will be set when the browser session is closed. browser_session_id starts with `pbs_`
+            The ID of the browser session to close. completed_at, recordings, downloads and the browser profile are written when the session's cleanup finishes, which can be after this call returns. browser_session_id starts with `pbs_`
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.

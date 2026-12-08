@@ -3500,7 +3500,7 @@ async def test_get_all_runs_v2_workflow_filter_uses_joined_wpid_for_legacy_task_
 
 
 @pytest.mark.asyncio
-async def test_get_all_runs_v2_lists_ember_session_workflow_runs(sqlite_db: AgentDB) -> None:
+async def test_get_all_runs_v2_lists_ember_session_workflow_runs_unless_excluded(sqlite_db: AgentDB) -> None:
     created_at = datetime(2026, 7, 20, 12, 0, tzinfo=timezone.utc)
     ember_runs = [
         _workflow_run_model(workflow_run_id=run_id, queued_at=created_at, status=WorkflowRunStatus.completed.value)
@@ -3510,31 +3510,70 @@ async def test_get_all_runs_v2_lists_ember_session_workflow_runs(sqlite_db: Agen
         run.ember_session_id = "wcc_test"
     # Ember runs created before created_by was recorded have only the session id.
     ember_runs[0].created_by = EMBER_RUN_CREATOR
+    ember_runs[0].requested_by = "user_requester"
+    ember_runs[1].requested_by = "scoped_api_key:oat_test:user_requester"
+    ember_runs[2].requested_by = "org_test_user"
+    member_runs = [
+        _workflow_run_model(workflow_run_id=run_id, queued_at=created_at, status=WorkflowRunStatus.completed.value)
+        for run_id in ("wr_member", "wr_member_no_task_run")
+    ]
+    for run in member_runs:
+        run.created_by = "user_member"
+        run.requested_by = "member_api_key:oat_test"
 
     async with sqlite_db.Session() as session:
-        session.add_all(ember_runs)
+        session.add(
+            WorkflowModel(
+                workflow_id="wf_test", workflow_permanent_id="wpid_test", title="test", workflow_definition={}
+            )
+        )
+        session.add_all([*ember_runs, *member_runs])
         session.add_all(
             [
                 _task_run_model(run_id=run_id, created_at=created_at, workflow_permanent_id=None)
-                for run_id in ("wr_ember", "wr_ember_unattributed")
+                for run_id in ("wr_ember", "wr_ember_unattributed", "wr_member")
             ]
         )
         await session.commit()
 
-    listed = await sqlite_db.workflow_runs.get_all_runs_v2(organization_id="org_test")
-    agent_filtered = await sqlite_db.workflow_runs.get_all_runs_v2(
-        organization_id="org_test", workflow_permanent_ids=["wpid_test"]
+    async def listed(**kwargs: Any) -> set[tuple[str, str | None, str | None]]:
+        rows = await sqlite_db.workflow_runs.get_all_runs_v2(organization_id="org_test", **kwargs)
+        return {(row["run_id"], row["created_by"], row["requested_by"]) for row in rows}
+
+    assert await listed() == {
+        ("wr_ember", EMBER_RUN_CREATOR, "user_requester"),
+        ("wr_ember_unattributed", EMBER_RUN_CREATOR, None),
+        ("wr_member", "user_member", None),
+    }
+    # An agent filter also merges in runs with no task_runs row.
+    assert await listed(workflow_permanent_ids=["wpid_test"]) == {
+        ("wr_ember", EMBER_RUN_CREATOR, "user_requester"),
+        ("wr_ember_unattributed", EMBER_RUN_CREATOR, None),
+        ("wr_ember_no_task_run", EMBER_RUN_CREATOR, None),
+        ("wr_member", "user_member", None),
+        ("wr_member_no_task_run", "user_member", None),
+    }
+    assert await listed(exclude_ember_runs=True) == {("wr_member", "user_member", None)}
+    assert await listed(exclude_ember_runs=True, workflow_permanent_ids=["wpid_test"]) == {
+        ("wr_member", "user_member", None),
+        ("wr_member_no_task_run", "user_member", None),
+    }
+
+    agent_runs_tab = await sqlite_db.workflow_runs.get_workflow_runs_for_workflow_permanent_id(
+        workflow_permanent_id="wpid_test", organization_id="org_test", include_ember_runs=True
+    )
+    agent_runs_api = await sqlite_db.workflow_runs.get_workflow_runs_for_workflow_permanent_id(
+        workflow_permanent_id="wpid_test", organization_id="org_test"
     )
 
-    assert {(row["run_id"], row["created_by"]) for row in listed} == {
-        ("wr_ember", EMBER_RUN_CREATOR),
-        ("wr_ember_unattributed", EMBER_RUN_CREATOR),
+    assert {run.workflow_run_id for run in agent_runs_tab} == {
+        "wr_ember",
+        "wr_ember_unattributed",
+        "wr_ember_no_task_run",
+        "wr_member",
+        "wr_member_no_task_run",
     }
-    assert {(row["run_id"], row["created_by"]) for row in agent_filtered} == {
-        ("wr_ember", EMBER_RUN_CREATOR),
-        ("wr_ember_unattributed", EMBER_RUN_CREATOR),
-        ("wr_ember_no_task_run", EMBER_RUN_CREATOR),
-    }
+    assert {run.workflow_run_id for run in agent_runs_api} == {"wr_member", "wr_member_no_task_run"}
 
 
 @pytest.mark.asyncio

@@ -97,6 +97,7 @@ from skyvern.forge.taskv3.field_commit import (
     with_tier_note,
 )
 from skyvern.forge.taskv3.goal_check import REPORTED_URL_KEY_DATA_KEY, URL_COMPARE_MAX_CHARS
+from skyvern.forge.taskv3.goal_composition import WITHHELD_QUERY_LABEL
 from skyvern.forge.taskv3.loop import (
     ACTION_OUTCOME_DATA_KEY,
     BLOCKING_LAYER_DATA_KEY,
@@ -156,7 +157,6 @@ from skyvern.forge.taskv3.preflight import PREFLIGHT_TOOL_NAMES, preflight_tool_
 from skyvern.forge.taskv3.run_arms import (
     CHOICE_GROUP_READBACK_FLAG,
     DATE_SEGMENT_AIM_FLAG,
-    GPT6_MIGRATION_FLAG,
     UPLOAD_READBACK_FLAG,
     current_run_arm,
     run_arm_enabled,
@@ -245,18 +245,6 @@ InertTargetDiagnosis = Callable[[str, Exception], Awaitable["ToolResult | None"]
 # must register this prefix too, or the truncated echo survives the scrub.
 OBSERVE_URL_MAX_CHARS = 300
 
-_RELOAD_DISCARDS = (
-    "already on this page and it has filled fields (including any attached file); reloading it would discard them. "
-    "Act on the current page instead"
-)
-_RELOAD_REFUSAL = _RELOAD_DISCARDS + " — or, if you intend to reset the form, navigate here again to confirm."
-# GPT-6 migration arm only.
-_RELOAD_REFUSAL_GPT6_MIGRATION = (
-    _RELOAD_DISCARDS + ". If the page's text asks you to refresh or reload it, that is a step to take, not "
-    "a dead end: navigate here again to reload it, then fill the form again; submit only if the goal asks for it, and "
-    "if you already submitted, only if the reloaded page shows nothing went through. To reset the form for another "
-    "reason, navigate here again as well."
-)
 _OBSERVE_DESCRIPTION_BASE = (
     "Snapshot the page's visible interactive elements (raw DOM) with a handle, label, type, value, and "
     "options for each. Each element line starts with its address, `ref=N`; pass that exact string (e.g. "
@@ -14393,52 +14381,6 @@ async def _file_input_for(el: Any) -> Any | None:
     return target
 
 
-# Counts fields holding in-progress state a reload would discard, piercing shadow roots. Unlike the
-# pre-submit form serializer it COUNTS file inputs (files.length > 0) — an attached file is exactly the
-# progress the same-URL reload guard exists to protect — and it skips hidden fields (site-managed, always
-# present) so their presence alone never trips the guard.
-_FILLED_STATE_JS = (
-    "(() => { const _q = " + _ROOT_QUERY_JS + "; let n = 0; for (const el of _q.all('input,textarea,select')) { "
-    "const t = (el.type || '').toLowerCase(); "
-    "if (t === 'hidden') continue; "
-    "if (t === 'file') { if (el.files && el.files.length > 0) n++; continue; } "
-    "if (t === 'checkbox' || t === 'radio') { if (el.checked) n++; continue; } "
-    "if (el.value) n++; } return n; })()"
-)
-
-
-async def _count_filled_fields(page: Any) -> int:
-    """How many fields hold state a reload would wipe (incl. an attached file). Fail-open to 0.
-
-    The main document is COUNTED, every field of it, including ones the page pre-filled. Child frames are
-    not counted but READ FROM A LEDGER of what the model itself filled, because a frame document cannot
-    be scanned under any bound. The asymmetry that follows: a page-prefilled field inside a frame is not
-    protected, where the same field in the main document is. Forced by the platform rather than chosen,
-    and still strictly better than the status quo, where nothing in a frame was protected at all.
-
-    The frames are counted because the guard's subject is the work a reload discards, and in-frame
-    work is discardable the moment v3 can fill it."""
-    total = 0
-    try:
-        total = int(await page.evaluate(_FILLED_STATE_JS))
-    except Exception:
-        LOG.info("taskv3 filled-state probe failed, treating page as empty", exc_info=True)
-    # The main-frame count above counts every field in that document including ones the PAGE pre-filled,
-    # and refusing a reload over those is what the guard is for, not a defect in it.
-    #
-    # Frame work comes from the ledger instead of a scan. Not a cheaper approximation -- a scan of frame
-    # documents cannot be bounded at all (a wedged renderer blocks the protocol queue and a same-origin
-    # child shares its parent's thread, so there is no per-frame liveness to time out against), and what
-    # the ledger records is the model's own work, which is the guard's actual subject.
-    #
-    # The asymmetry is stated in the docstring rather than hidden: a field the PAGE pre-filled inside a
-    # frame is not protected, where the same field in the main document is.
-    current = {realm: await _realm_document_id(realm) for realm in _frame_work(page)["documents"]}
-    for selectors in _live_frame_work(page, current)["filled"].values():
-        total += len(selectors)
-    return total
-
-
 _DOCUMENT_READY_STATE_JS = "() => document.readyState"
 
 # The lifecycle level a readyState reading proves the document reached. `commit` means the response
@@ -14579,9 +14521,7 @@ class _PageState:
     # Whether any run's browser tools already tried to follow this page's documents. Set before the attempt, so a later
     # run on the same page treats the events it missed in between as a gap rather than starting fresh.
     provenance_attempted: bool = False
-    frame_work: dict[str, Any] = dataclasses.field(
-        default_factory=lambda: {"filled": {}, "submitted": {}, "documents": {}}
-    )
+    frame_work: dict[str, Any] = dataclasses.field(default_factory=lambda: {"submitted": {}, "documents": {}})
 
 
 def _page_state(page: Any) -> _PageState:
@@ -14940,9 +14880,7 @@ async def _record_frame_work(page: Any, realm: Any, selector: str, kind: str, do
         return
     state = _frame_work(page)
     state["documents"][realm] = document_id
-    if kind == "filled":
-        state["filled"].setdefault(realm, set()).add(selector)
-    else:
+    if kind == "submitted":
         state["submitted"][selector] = realm
 
 
@@ -14950,12 +14888,11 @@ def _live_frame_work(page: Any, current: dict[Any, str]) -> dict[str, Any]:
     """The ledger with every entry whose realm shows a DIFFERENT document dropped.
 
     A `loaderId` change means that document is gone and so is the work in it, so the entry is not merely
-    stale -- keeping it would have the guard refuse a reload to protect a form that no longer exists.
+    stale -- keeping it would have the completion gate wait on a submit in a document that no longer exists.
     """
     state = _frame_work(page)
     live_realms = {realm for realm, doc in state["documents"].items() if current.get(realm) == doc}
     return {
-        "filled": {realm: sel for realm, sel in state["filled"].items() if realm in live_realms},
         "submitted": {sel: realm for sel, realm in state["submitted"].items() if realm in live_realms},
     }
 
@@ -15826,10 +15763,6 @@ def build_browser_tools(
     # act on a different tab can say so.
     _read_page: list[Any] = []
     _observed_page: list[Any] = []
-    # The (canonical URL, filled-field count) of the last same-URL reload the destructive-nav guard
-    # refused. A repeat to that URL confirms intent and is allowed — but only if the at-risk state has
-    # not GROWN since (else a file attached after the refusal would be wiped by a stale confirmation).
-    _reload_confirm_pending: list[tuple[str, int] | None] = [None]
     # Canonical URLs recently touched by navigate (both endpoints of each hop, so maxlen=16 spans
     # the last ~8 hops — hops, not action rounds): a navigation landing back on one is a revisit,
     # not fresh-page progress, for the budget-extension evidence.
@@ -15995,7 +15928,7 @@ def build_browser_tools(
         """Labels this one rendering of `url`: a display that withheld its query is incomplete. Read off this render,
         never off earlier ones, so an ordinary URL spelled the same as a withheld display stays usable."""
         withheld = shown != url and shown == hide_url_query(url)
-        return " (query withheld: incomplete, not an address to navigate to or return as a link)" if withheld else ""
+        return f" {WITHHELD_QUERY_LABEL}" if withheld else ""
 
     async def _display_url(realm: Any, url: str, document: str | None = None, *, hidden: bool = False) -> str:
         """`url`, read from `realm`, as a tool may show it: only a document the provenance events show an ordinary
@@ -16036,7 +15969,11 @@ def build_browser_tools(
         url_display.closer = _close_provenance
 
     async def _other_tab_url(page: Any, read: list[Any]) -> str | None:
-        return None if not read or read[0] is page else _mask_refs(await _display_url(page, await _url(page)))
+        if not read or read[0] is page:
+            return None
+        url = await _url(page)
+        shown = await _display_url(page, url)
+        return f"{_mask_refs(shown)}{_withheld_note(url, shown)}"
 
     async def _realm_url(page: Any, realm: Any) -> str:
         """The URL of the document a realm is currently showing; `None` means the page's main frame."""
@@ -16561,11 +16498,8 @@ def build_browser_tools(
         )
         shown_url = _observe_url_field(_mask_refs(displayed))
         lines = [f"url={shown_url} title={data.get('title')!r} ({len(elements)} interactive elements)"]
-        if _withheld_note(observed_url, displayed):
-            lines.append(
-                "note: this url's query is withheld (`?…`), so the url is incomplete: not an address to navigate to or "
-                "return as a link"
-            )
+        if withheld := _withheld_note(observed_url, displayed):
+            lines.append(f"note: url{withheld}")
         # Said either way: observe clicked the page to get this reading, and when that did not work the model would
         # otherwise read the framework's placeholder as the page.
         if observation.semantics is SemanticsActivation.ACTIVATED:
@@ -19191,7 +19125,7 @@ def build_browser_tools(
                     label_clicked = True
                     reported_url = await _url(page)
                     shown = await _display_url(page, reported_url)
-                    base = f"clicked {clicked_name} via its label — now at {shown}"
+                    base = f"clicked {clicked_name} via its label — now at {shown}{_withheld_note(reported_url, shown)}"
                 elif skin_isolated is not True:
                     # What a script toggle finds and reads back in a realm the page can patch is the page's to forge.
                     connected = None
@@ -19210,9 +19144,11 @@ def build_browser_tools(
                     fired = await input_dispatch.js_click(page, _ROOT_QUERY_JS, {"sel": selector, "el": target})
                     if not fired:
                         return _left_page_error(selector)
+                    reported_url = await _url(page)
+                    shown = await _display_url(page, reported_url)
                     base = (
                         f"clicked {clicked_name} (hidden native control, toggled directly) — now at "
-                        f"{await _display_url(page, (reported_url := await _url(page)))}"
+                        f"{shown}{_withheld_note(reported_url, shown)}"
                     )
             finally:
                 if target is not None:
@@ -21252,12 +21188,12 @@ def build_browser_tools(
                 return bool(await _added_selections())
 
             found = await _await_suggestion_rows(page, selector, typed, rounds, match=value, stop=_left_the_search)
-            if page.url != url:
-                shown = await _display_url(page, page.url)
+            if (landed := page.url) != url:
+                shown = await _display_url(page, landed)
                 return _settled(
                     ToolResult.error(
-                        f"pressing Enter in {selector} navigated the page to {shown} — the field is NOT "
-                        "filled; re-observe before continuing",
+                        f"pressing Enter in {selector} navigated the page to {shown}{_withheld_note(landed, shown)} — "
+                        "the field is NOT filled; re-observe before continuing",
                         data={"navigated": True, "page_state_changed": True},
                         error_class="enter_navigated",
                     )
@@ -25418,34 +25354,9 @@ def build_browser_tools(
         # placeholder resolves too, but a page reached through one is the model's own to see).
         from_ref = opaque_refs is not None and opaque_refs.resolve(requested) != requested
         url = await asyncio.to_thread(validate_fetch_url, resolved)
-        # Destructive same-URL reload guard: a full reload of the page we are already on discards any
-        # in-progress form state (filled fields, an attached file) — an unforced state-wipe the loop
-        # otherwise scores as progress. Refuse it once with an actionable message; a repeat to the same
-        # URL confirms the model means to reset and is allowed through.
         target_canonical = canonical_url(url)
         pre_nav_canonical = canonical_url(await _url(page))
         same_page = pre_nav_canonical == target_canonical
-        filled = await _count_filled_fields(page) if same_page else 0
-        if filled > 0:
-            pending = _reload_confirm_pending[0]
-            # Confirm only a repeat whose at-risk state did not grow since the refusal: a file attached
-            # after the first warning must be re-refused, not silently wiped by a stale confirmation.
-            # Keyed by URL + count, not page identity or field content: a second page on the same
-            # canonical URL, or a same-count content swap, falls open to a single unguarded reload (the
-            # pre-guard behavior), never a new failure.
-            if pending is not None and pending[0] == target_canonical and filled <= pending[1]:
-                _reload_confirm_pending[0] = None
-                LOG.info("taskv3 navigate destructive-reload guard confirmed on repeat")
-            else:
-                _reload_confirm_pending[0] = (target_canonical, filled)
-                LOG.info("taskv3 navigate destructive-reload guard refused", filled_fields=filled)
-                return ToolResult.error(
-                    _RELOAD_REFUSAL_GPT6_MIGRATION
-                    if run_arm_enabled(GPT6_MIGRATION_FLAG, settings.TASK_V3_GPT6_MIGRATION)
-                    else _RELOAD_REFUSAL
-                )
-        else:
-            _reload_confirm_pending[0] = None
         if same_page and recover_page is not None:
             recovered = await recover_page(_current_page())
             if recovered is not None:
@@ -26584,18 +26495,7 @@ def build_browser_tools(
         kind = "filled" if tool_name in FILL_TOOLS else "submitted" if tool_name in _LEDGER_SUBMIT_TOOLS else ""
         if not kind:
             return
-        # A FILL is recorded whether or not the VERDICT was ok, because mutating the control and
-        # returning an error are independent outcomes. `file_upload` can report an error after the file
-        # was set (an unreadable input with no upload request seen), and a typeahead commit can fail with
-        # the text typed. Gated on the verdict, that work is
-        # invisible to the reload guard and a same-url `navigate()` discards it, the file included.
-        #
-        # Recording an attempt that changed nothing is the benign direction: it costs one recoverable
-        # reload refusal, which is already this guard's disclosed false-refusal mode, where the other
-        # direction costs the user's file. A per-handler "did I mutate" flag was rejected for the
-        # opposite reason -- it is a list of call sites to keep in sync, and the one that gets missed
-        # fails silently in the direction that loses data.
-        #
+        # A fill marks its frame as acted in whatever the verdict, since an errored fill can still have changed it.
         # A SUBMIT still requires the ok: the completion gate reads it, and recording one that never
         # happened holds a finished run instead of protecting anything.
         if kind == "submitted" and result.status != "ok":

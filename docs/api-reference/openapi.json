@@ -2771,6 +2771,18 @@
               "title": "Failure Category"
             },
             "description": "Exact-match filter on a workflow run's top classifier failure category (`failure_category[0].category`). Only failed, terminated, and timed_out runs are eligible; canceled runs are never returned by this filter. Applies to `run_type=workflow_run` only — combined with a task run_type it matches nothing."
+          },
+          {
+            "name": "exclude_ember_runs",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Leave out the test runs that Ember starts while it builds an agent. They are listed by default.",
+              "default": false,
+              "title": "Exclude Ember Runs"
+            },
+            "description": "Leave out the test runs that Ember starts while it builds an agent. They are listed by default."
           }
         ],
         "responses": {
@@ -3542,13 +3554,13 @@
             "required": true,
             "schema": {
               "type": "string",
-              "description": "The ID of the browser session to close. completed_at will be set when the browser session is closed. browser_session_id starts with `pbs_`",
+              "description": "The ID of the browser session to close. completed_at, recordings, downloads and the browser profile are written when the session's cleanup finishes, which can be after this call returns. browser_session_id starts with `pbs_`",
               "examples": [
                 "pbs_123456"
               ],
               "title": "Browser Session Id"
             },
-            "description": "The ID of the browser session to close. completed_at will be set when the browser session is closed. browser_session_id starts with `pbs_`"
+            "description": "The ID of the browser session to close. completed_at, recordings, downloads and the browser profile are written when the session's cleanup finishes, which can be after this call returns. browser_session_id starts with `pbs_`"
           }
         ],
         "responses": {
@@ -3651,7 +3663,7 @@
             "description": "Unauthorized - Invalid or missing authentication"
           },
           "409": {
-            "description": "Conflict - the browser session has ended, is about to expire, is already at its maximum lifetime, or runs on infrastructure whose lifetime is fixed at creation"
+            "description": "Conflict - the browser session is closing or has ended, is about to expire, is already at its maximum lifetime, or runs on infrastructure whose lifetime is fixed at creation"
           },
           "202": {
             "description": "Accepted - the extension was requested but its effect could not be confirmed yet. The body carries the session as last recorded and a `warning`; read `timeout` back with a GET rather than retrying, because each retry adds again."
@@ -3741,7 +3753,7 @@
             "description": "Unauthorized - Invalid or missing authentication"
           },
           "409": {
-            "description": "Conflict - browser session has already ended, or its generate_browser_profile was fixed when it was created"
+            "description": "Conflict - browser session is closing or has already ended, or its generate_browser_profile was fixed when it was created"
           },
           "422": {
             "description": "Validation Error",
@@ -17162,9 +17174,19 @@
             ],
             "title": "Google Credential Id",
             "x-skyvern-connected-account": true,
-            "x-skyvern-connected-account-acts": true,
-            "x-skyvern-connected-account-when": {
+            "x-skyvern-connected-account-acts": {
               "download_target": "google_drive"
+            },
+            "x-skyvern-connected-account-when": {
+              "download_target": [
+                "s3",
+                "azure",
+                "sftp"
+              ],
+              "sftp_source_path": [
+                null,
+                ""
+              ]
             }
           },
           "google_drive_folder_id": {
@@ -27853,6 +27875,18 @@
             ],
             "title": "Created By",
             "description": "ID of the user who started the run"
+          },
+          "requested_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requested By",
+            "description": "ID of the user who asked Ember to start the run, when Ember started it"
           }
         },
         "type": "object",
@@ -33848,7 +33882,8 @@
         "type": "string",
         "enum": [
           "permissive",
-          "redacted"
+          "redacted",
+          "secret"
         ],
         "title": "WorkflowParameterSensitivity"
       },

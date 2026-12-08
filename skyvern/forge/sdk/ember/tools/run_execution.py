@@ -250,10 +250,14 @@ from skyvern.forge.sdk.ember.screenshot_utils import (
 )
 from skyvern.forge.sdk.ember.secret_scrub import (
     is_registered_scrub_value,
+    register_secret_field_value,
     register_secret_scrub_values_from_structure,
+    registered_scrub_values,
     scrub_secrets_from_structure,
     scrub_secrets_from_text,
+    string_leaves,
 )
+from skyvern.forge.sdk.ember.streaming_adapter import emit_progress_narration
 from skyvern.forge.sdk.ember.tracing_setup import ember_span
 from skyvern.forge.sdk.ember.turn_halt import (
     stash_build_test_superseded_halt,
@@ -271,11 +275,17 @@ from skyvern.forge.sdk.integrations.connected_accounts import (
     org_connections_by_id,
     record_run_connection_ids,
 )
-from skyvern.forge.sdk.schemas.credentials import CredentialVaultType
+from skyvern.forge.sdk.schemas.credentials import (
+    CredentialVaultType,
+    CreditCardCredential,
+    PasswordCredential,
+    SecretCredential,
+)
 from skyvern.forge.sdk.schemas.ember import (
     EmberRunOutcomeUpdate,
     EmberRunStartedUpdate,
     EmberStreamMessageType,
+    EmberTestBrowserStartingUpdate,
 )
 from skyvern.forge.sdk.schemas.ember_turn_outcome import DeliveredOutputFile
 from skyvern.forge.sdk.schemas.persistent_browser_sessions import (
@@ -330,6 +340,7 @@ from skyvern.schemas.browser_session_close import BrowserSessionCloseReason
 from skyvern.schemas.proxy_location import ProxyLocationInput, runtime_proxy_location
 from skyvern.schemas.self_heal import HealEpisodeDetail, HealStatus
 from skyvern.schemas.workflows import BlockStatus, BlockType
+from skyvern.services.otp_service import read_code_wait_inbox_facts
 from skyvern.utils.files import initialize_skyvern_state_file
 from skyvern.utils.raw_secret_redaction import redact_raw_secrets_for_prompt, redact_totp_runtime_values
 from skyvern.webeye.actions.action_types import ActionType
@@ -1188,6 +1199,7 @@ async def recorded_open_step_runs(ctx: EmberContext) -> list[RecordedRunState]:
             earlier_blocks_not_shown=len(blocks) - len(shown),
             left_running=ctx.budget_expiry_state.hard_backstop_reached
             and workflow_run_id in ctx.budget_expiry_state.leavable_run_ids,
+            verification_code_wait_last_reported=await read_code_wait_inbox_facts(ctx.organization_id, workflow_run_id),
         )
         # The same scrub a run tool's own result gets before the model reads it.
         runs.append(
@@ -3583,6 +3595,20 @@ def _resolve_run_data_and_unbound_keys(
     return data, unbound, reused, sources
 
 
+def _credential_secret_field_values(
+    credential: PasswordCredential | CreditCardCredential | SecretCredential,
+) -> list[str]:
+    # Username, holder name, brand, expiry, billing fields and secret label stay out: they are not secret fields.
+    if isinstance(credential, SecretCredential):
+        return [credential.secret_value]
+    if isinstance(credential, PasswordCredential):
+        values = [credential.password, credential.totp]
+    else:
+        values = [credential.card_number, credential.card_cvv]
+    values.extend((credential.metadata or {}).values())
+    return [value for value in values if value]
+
+
 async def _bind_origin_run_redaction_registry(
     ctx: EmberContext,
     *,
@@ -3590,15 +3616,17 @@ async def _bind_origin_run_redaction_registry(
     parameter_values: Mapping[str, Any],
     credential_ids: Sequence[str],
     sensitive_parameter_keys: Sequence[str],
+    run_session_id: str | None = None,
 ) -> OriginRunRedactionRegistry:
     # The model-disclosure registry is a sensitive-value scrub set, not a copy of the run request.
     # Persisted worker HTML retains the pre-existing, broader all-parameter redaction set without
-    # registering capability references at the workflow write seam.
+    # registering capability references as hidden values.
     serialized_artifact_parameters = app.AGENT_FUNCTION.serialize_codeblock_parameters(dict(parameter_values))
     sensitive_parameter_values = {
         key: parameter_values[key] for key in sensitive_parameter_keys if key in parameter_values
     }
     serialized = app.AGENT_FUNCTION.serialize_codeblock_parameters(sensitive_parameter_values)
+    secret_field_values = list(string_leaves(sensitive_parameter_values))
     sensitive_values_complete = all(key in parameter_values and key in serialized for key in sensitive_parameter_keys)
     awaiting_runtime_secret_values = False
     credential_parameters: dict[str, Any] = {}
@@ -3632,9 +3660,10 @@ async def _bind_origin_run_redaction_registry(
                 credential_item=credential_item,
             )
             credential = credential_item.credential
+            # Read from the typed credential: the dump below keeps no field names.
+            secret_field_values.extend(_credential_secret_field_values(credential))
             # TOTP routing metadata identifies a retrieval capability; it is not the runtime OTP.
-            # Registering it as a secret value can corrupt ordinary generated code (for example,
-            # an identifier named ``totp_input``) before the workflow write seam sees it.
+            # Registering it as a hidden value would hide ordinary text such as an identifier named ``totp_input``.
             credential_parameters[f"copilot_run_credential_{index}"] = credential.model_dump(
                 exclude_none=True,
                 exclude={"totp_identifier", "totp_type"},
@@ -3670,10 +3699,14 @@ async def _bind_origin_run_redaction_registry(
         contains_all_sensitive_values=not awaiting_runtime_secret_values,
         awaiting_runtime_secret_values=awaiting_runtime_secret_values,
         artifact_parameters=dict(serialized_artifact_parameters),
+        secret_field_values=tuple(dict.fromkeys(secret_field_values)),
+        browser_session_id=run_session_id,
     )
     ctx.origin_run_redaction_registry = registry
     if registry.contains_sensitive_values:
         register_secret_scrub_values_from_structure(ctx, registry.parameters)
+    for value in registry.secret_field_values:
+        register_secret_field_value(ctx, value, session_id=run_session_id)
     return registry
 
 
@@ -3701,6 +3734,15 @@ async def _complete_origin_run_redaction_registry_from_runtime(
     if runtime_secret_values:
         parameters["copilot_run_runtime_secret_values"] = tuple(sorted(runtime_secret_values))
         artifact_parameters["copilot_run_runtime_secret_values"] = tuple(sorted(runtime_secret_values))
+    for value in registry.secret_field_values:
+        register_secret_field_value(ctx, value, session_id=registry.browser_session_id)
+    # The payload names no fields and repeats values already hidden and pieces derived from them, so a string
+    # equal to or inside one already hidden keeps what earlier writers decided.
+    register_secret_scrub_values_from_structure(ctx, registry.parameters)
+    hidden_values = registered_scrub_values(ctx)
+    worker_only_values = [
+        value for value in sorted(runtime_secret_values) if not any(value in hidden for hidden in hidden_values)
+    ]
     completed = OriginRunRedactionRegistry(
         workflow_run_id=registry.workflow_run_id,
         parameters=parameters,
@@ -3708,10 +3750,14 @@ async def _complete_origin_run_redaction_registry_from_runtime(
         contains_all_sensitive_values=True,
         awaiting_runtime_secret_values=False,
         artifact_parameters=artifact_parameters,
+        secret_field_values=tuple(dict.fromkeys((*registry.secret_field_values, *worker_only_values))),
+        browser_session_id=registry.browser_session_id,
     )
     if getattr(ctx, "origin_run_redaction_registry", None) is registry:
         ctx.origin_run_redaction_registry = completed
     register_secret_scrub_values_from_structure(ctx, completed.parameters)
+    for value in worker_only_values:
+        register_secret_field_value(ctx, value, session_id=completed.browser_session_id)
     # The handoff can be consumed once, so a retry bound to an older copy of this registry would never settle.
     for owed in [owed for owed in ctx.awaited_run_secret_handoffs if owed[1] == workflow_run_id]:
         del ctx.awaited_run_secret_handoffs[owed]
@@ -4906,6 +4952,7 @@ async def _run_blocks_with_minted_browser_claim(
     # Without a session, the workflow service launches the browser in-process,
     # which only works in worker pods (the API image does not ship the browser runs use).
     if use_fresh_session:
+        await _send_test_browser_starting_update(ctx)
         # The chat's browser holds whatever page scouting left open, so a run from the head is
         # given its own; the chat keeps its session and the minted id is threaded in explicitly.
         debug_session_id = ctx.browser_session_id
@@ -5453,6 +5500,7 @@ async def _run_blocks_with_minted_browser_claim(
             parameter_values=data,
             credential_ids=list(credential_gate.credential_ids),
             sensitive_parameter_keys=_sensitive_parameter_keys_requiring_resolved_values(snapshot.workflow),
+            run_session_id=run_session_id,
         )
         if origin_registry.contains_sensitive_values and run_session_id:
             # A parallel tool call on this browser waits for the run: its one-time codes and
@@ -5716,6 +5764,18 @@ async def _run_blocks_with_minted_browser_claim(
                     exit_reason = "paused"
                     run_paused = True
                     break
+
+                if progress_enabled and run is not None:
+                    inbox_facts = await read_code_wait_inbox_facts(ctx.organization_id, workflow_run.workflow_run_id)
+                    if inbox_facts:
+                        assert narrator_state is not None
+                        await emit_progress_narration(
+                            narrator_state=narrator_state,
+                            stream=ctx.stream,
+                            progress_text=f"Waiting for a verification code. {inbox_facts}.",
+                            iteration=narrator_state.current_iteration,
+                            client_gone=False,
+                        )
 
                 if stop_at_failed_iteration and block_ts is not None and block_ts != iteration_check_block_ts:
                     try:
@@ -7685,7 +7745,7 @@ def _record_executed_block_labels(ember_ctx: EmberContext, result: dict[str, Any
     blocks = data.get("blocks") if isinstance(data, dict) else None
     if not isinstance(blocks, list):
         return
-    fingerprints = workflow_block_fingerprints(ember_ctx.workflow_yaml or "")
+    fingerprints = workflow_block_fingerprints(ember_ctx.workflow_yaml or "", ember_ctx.persisted_workflow_yaml)
     for block in blocks:
         if not isinstance(block, dict) or block.get("status") not in _EXECUTED_BLOCK_STATUSES:
             continue
@@ -7902,6 +7962,18 @@ async def _send_run_started_update(ember_ctx: EmberContext, workflow_run_id: str
         )
     except Exception:
         LOG.debug("ember run_started send failed", exc_info=True)
+
+
+async def _send_test_browser_starting_update(ember_ctx: EmberContext) -> None:
+    try:
+        await ember_ctx.stream.send(
+            EmberTestBrowserStartingUpdate(
+                type=EmberStreamMessageType.TEST_BROWSER_STARTING,
+                timestamp=datetime.now(UTC),
+            )
+        )
+    except Exception:
+        LOG.debug("ember test_browser_starting send failed", exc_info=True)
 
 
 async def _send_run_outcome_update(

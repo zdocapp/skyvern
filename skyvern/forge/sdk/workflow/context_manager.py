@@ -107,13 +107,18 @@ from skyvern.forge.sdk.workflow.models.parameter import (
     WorkflowParameter,
     WorkflowParameterSensitivity,
     WorkflowParameterType,
+    is_secret_input_parameter,
 )
 from skyvern.forge.sdk.workflow.page_derived_templates import RootClass, classify_roots
 from skyvern.forge.sdk.workflow.response_value_caps import is_non_completed_envelope
 from skyvern.schemas.emails import EmailTransport
 from skyvern.schemas.workflows import BlockStatus, BlockType
 from skyvern.utils.phone_validation import looks_like_phone_identifier, normalize_identifier
-from skyvern.utils.redacted_input_values import MAX_REDACTED_VALUES_PER_RUN, redacted_value_leaves
+from skyvern.utils.redacted_input_values import (
+    MAX_REDACTED_VALUES_PER_RUN,
+    longest_redacted_values,
+    redacted_value_leaves,
+)
 from skyvern.utils.secret_redaction import (
     MIN_NUMERIC_SECRET_LENGTH,
     MIN_UNANCHORED_SECRET_LENGTH,
@@ -615,6 +620,16 @@ def _json_leaves(rendered: str) -> list[str] | None:
 _LOOP_TEMPLATE_KEYS = frozenset({"current_index", "current_item", "current_value"})
 
 
+def secret_input_placeholders(context: "WorkflowRunContext") -> frozenset[str]:
+    return context.inherited_secret_input_placeholders | frozenset(
+        placeholder
+        for key, parameter in context.parameters.items()
+        if is_secret_input_parameter(parameter)
+        and isinstance(placeholder := context.values.get(key), str)
+        and placeholder in context.secrets
+    )
+
+
 class WorkflowRunContext:
     attempt_number: int = 1
 
@@ -713,7 +728,16 @@ class WorkflowRunContext:
 
             workflow_run_context.parameters[parameter.key] = parameter
             workflow_run_context.values[parameter.key] = run_parameter.value
-            if parameter.sensitivity == WorkflowParameterSensitivity.REDACTED:
+            if (
+                parameter.sensitivity == WorkflowParameterSensitivity.SECRET
+                and isinstance(run_parameter.value, str)
+                and run_parameter.value not in ("", SCRUBBED_VALUE)
+            ):
+                workflow_run_context.values[parameter.key] = workflow_run_context.register_secret_value(
+                    run_parameter.value
+                )
+            # A secret input is also scrubbed as a redacted one: that scrub has no length floor and ignores Mask Secrets.
+            if parameter.sensitivity in (WorkflowParameterSensitivity.REDACTED, WorkflowParameterSensitivity.SECRET):
                 redacted_values.update(redacted_value_leaves(run_parameter.value))
 
         redacted_values.discard(SCRUBBED_VALUE)
@@ -724,9 +748,7 @@ class WorkflowRunContext:
                 value_count=len(redacted_values),
                 kept=MAX_REDACTED_VALUES_PER_RUN,
             )
-        workflow_run_context.redacted_values = frozenset(
-            sorted(redacted_values, key=lambda value: (-len(value), value))[:MAX_REDACTED_VALUES_PER_RUN]
-        )
+        workflow_run_context.redacted_values = longest_redacted_values(redacted_values)
 
         # An at-will credential (credential_id type, no default) that was not provided has
         # no run-parameter row (the value column is NOT NULL), so backfill it as explicit
@@ -857,6 +879,8 @@ class WorkflowRunContext:
         self.secrets: dict[str, Any] = {}
         # Values of inputs marked redacted. Kept apart from secrets, which are also hidden from the model.
         self.redacted_values: frozenset[str] = frozenset()
+        # Placeholders for the parent run's secret inputs, in a Task V2 block's inner run, which has no inputs.
+        self.inherited_secret_input_placeholders: frozenset[str] = frozenset()
         self._platform_smtp_secret_ids: dict[str, str] = {}
         self._bitwarden_email: str | None = None
         self._bitwarden_resolved_collection_id: str | None = None
@@ -864,6 +888,11 @@ class WorkflowRunContext:
         self.carried_block_labels: set[str] = set()
         # In memory only, so a retried or resumed attempt starts empty.
         self.succeeded_code_block_labels: set[str] = set()
+        # Agent steps one of whose calls read private data. In memory only, so a resumed attempt starts empty.
+        self.private_read_agent_steps: set[str] = set()
+        # The run's parameters, each saved block's fields and what it reads, worked out by an agent step that needs
+        # them and again when the parameters change.
+        self.agent_step_block_reads: tuple[frozenset[str], dict[str, dict[str, Any]], dict[str, set[str]]] | None = None
         # Blocks whose loop iterates page-derived values: their current_value/current_item came from a page.
         self.page_derived_loop_labels: set[str] = set()
         # ContextParameter keys a page-derived loop wrote. Never cleared: the value outlives the loop.

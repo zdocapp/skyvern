@@ -711,6 +711,8 @@ class Settings(BaseSettings):
     # The model of a computer_use block with agent_loop vendor_sdk: a registered direct key (not a router) whose
     # route is the server's Anthropic client, Bedrock or the Claude API. Empty means Haiku 5.5 on that client's route.
     COMPUTER_USE_AGENT_LLM_KEY: str = ""
+    # The effort that model runs at (output_config.effort). Unset sends none, so the model runs at its own default.
+    COMPUTER_USE_AGENT_EFFORT: Literal["low", "medium", "high", "xhigh", "max"] | None = None
     # Task V3 native engine (skyvern-3.0) model; empty falls back to LLM_KEY. Cloud pins the validated model.
     TASK_V3_LLM_KEY: str = ""
     # Fraction of Task V3 runs (keyed by workflow run, else task) that persist their last pre-submit
@@ -753,6 +755,10 @@ class Settings(BaseSettings):
     # A click on a checkbox, radio or switch also reads back every option of its group. Force-on term only: runs are
     # randomized per run by the flag of the same name (CHOICE_GROUP_READBACK_FLAG).
     TASK_V3_CHOICE_GROUP_READBACK: bool = False
+    # solve_captcha records a solver-extension check that found a challenge with nothing on screen to act on as not
+    # an act, and says so. Force-on term only: runs are randomized per run by the flag of the same name
+    # (CAPTCHA_NO_TARGET_FLAG).
+    TASK_V3_CAPTCHA_NO_TARGET: bool = False
     # Store the error code v3's model chose on finish instead of the post-run page guess. Off: the guess is stored
     # as before. Force-on term only: where it is off, organizations are gated by the flag of the same name.
     # Retry policies match on stored codes, so turning this on can change which runs retry.

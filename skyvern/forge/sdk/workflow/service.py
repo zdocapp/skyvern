@@ -57,6 +57,7 @@ from skyvern.constants import (
     EMBER_RUN_CREATOR,
     GET_DOWNLOADED_FILES_TIMEOUT,
     SAVE_DOWNLOADED_FILES_TIMEOUT,
+    SCRUBBED_VALUE,
 )
 from skyvern.errors.errors import drop_unsolicited_download_errors
 from skyvern.exceptions import (
@@ -184,7 +185,9 @@ from skyvern.forge.sdk.executor.run_liveness import (
     RunExecution,
     RunOwner,
     acquire_run_lease,
+    acts_for_owner,
     current_execution,
+    dispatched_block_scope,
     note_internal_cancel_won,
     note_run_finalized,
     run_lease_lost,
@@ -349,7 +352,9 @@ from skyvern.forge.sdk.workflow.models.parameter import (
     Parameter,
     ParameterType,
     WorkflowParameter,
+    WorkflowParameterSensitivity,
     WorkflowParameterType,
+    is_secret_input_parameter,
 )
 from skyvern.forge.sdk.workflow.models.run_limits import get_effective_workflow_run_max_elapsed_time_minutes
 from skyvern.forge.sdk.workflow.models.tags import (
@@ -391,6 +396,7 @@ from skyvern.forge.sdk.workflow.response_value_caps import (
     capped_loop_values,
     capped_text_list,
     collect_extracted_information,
+    contains_mcp_truncation_marker,
     truncate_oversized_response_text,
     truncate_oversized_response_value,
 )
@@ -485,6 +491,7 @@ from skyvern.schemas.workflows import (
     WorkflowDefinitionYAML,
     WorkflowParameterYAML,
     WorkflowStatus,
+    stored_key_secret_input_problem,
 )
 from skyvern.services import script_service, uploaded_file_service, workflow_script_service
 from skyvern.services.organization_log_scope import organization_log_scope
@@ -534,13 +541,24 @@ from skyvern.utils.action_redaction import (
 )
 from skyvern.utils.contained_effects import contained_effect
 from skyvern.utils.css_selector import build_action_summaries_with_timing  # shared with script_service
+from skyvern.utils.redacted_input_values import (
+    longest_redacted_values,
+    redacted_value_leaves,
+    redacted_value_text_scrubber,
+    scrub_redacted_values_from_bytes,
+)
 from skyvern.utils.secret_headers import (
     SECRET_HEADER_MASK,
     UnresolvedMaskedHeader,
     merge_masked_headers,
     resolve_masked_headers,
 )
-from skyvern.utils.secret_redaction import redact_console_log_bytes, redact_har_bytes, redact_secrets_from_text
+from skyvern.utils.secret_redaction import (
+    REDACTED_SECRET_PLACEHOLDER,
+    redact_console_log_bytes,
+    redact_har_bytes,
+    redact_secrets_from_text,
+)
 from skyvern.utils.strings import is_uuid
 from skyvern.utils.url_validators import prepend_scheme_and_validate_url
 from skyvern.utils.url_validators import validate_url as validate_url_with_blocked_host_check
@@ -1200,6 +1218,163 @@ UNBOUNDED_BLOCK_TEXT_FIELDS = (
     "current_value",
     "final_url",
 )
+
+# Text the run page shows from columns stored as written, because the engine reads them back. Addresses, attached
+# file paths, block outputs and the run's own inputs (`navigation_payload`) are left as they are.
+REDACTED_INPUT_ACTION_FIELDS = ("text", "reasoning", "intention", "response", "description", "data_extraction_goal")
+REDACTED_INPUT_ACTION_PARTS = {
+    "input_or_select_context": ("intention", "field"),
+    "option": ("label", "value"),
+    "click_context": ("thought",),
+}
+REDACTED_INPUT_BLOCK_FIELDS = tuple(f for f in UNBOUNDED_BLOCK_TEXT_FIELDS if f not in ("url", "final_url"))
+REDACTED_INPUT_THOUGHT_FIELDS = ("user_input", "observation", "thought", "answer")
+_ModelT = TypeVar("_ModelT", bound=BaseModel)
+
+
+async def redacted_input_values_for_stored_run(workflow_run_id: str | None) -> frozenset[str]:
+    """The values of the inputs marked redacted or secret on a stored run and the runs above it: a reader has no run context,
+    and the run a Task V2 block starts has no inputs of its own."""
+    if not settings.ENABLE_SECRET_ARTIFACT_REDACTION:
+        return frozenset()
+    values: set[str] = set()
+    seen: set[str] = set()
+    # ponytail: three reads per run level on every timeline request; one joined read if the poll shows in query load.
+    while workflow_run_id and workflow_run_id not in seen:
+        seen.add(workflow_run_id)
+        values.update(
+            leaf
+            for parameter, run_parameter in await app.DATABASE.workflow_runs.get_workflow_run_parameters(
+                workflow_run_id
+            )
+            if parameter.sensitivity in (WorkflowParameterSensitivity.REDACTED, WorkflowParameterSensitivity.SECRET)
+            for leaf in redacted_value_leaves(run_parameter.value)
+        )
+        run = await app.DATABASE.workflow_runs.get_workflow_run(workflow_run_id)
+        workflow_run_id = run.parent_workflow_run_id if run else None
+    return longest_redacted_values(values - {SCRUBBED_VALUE})
+
+
+def _without_redacted_inputs(model: _ModelT, fields: Iterable[str], scrub: Callable[[str], str]) -> _ModelT:
+    changed = {
+        field: scrubbed
+        for field in fields
+        if isinstance(value := getattr(model, field, None), str) and (scrubbed := scrub(value)) != value
+    }
+    return model.model_copy(update=changed) if changed else model
+
+
+def mask_redacted_inputs_in_actions(actions: Sequence[Action], values: frozenset[str]) -> list[Action]:
+    scrub = redacted_value_text_scrubber(values)
+    if scrub is None:
+        return list(actions)
+    masked = []
+    for action in actions:
+        action = _without_redacted_inputs(action, REDACTED_INPUT_ACTION_FIELDS, scrub)
+        update: dict[str, Any] = {
+            name: _without_redacted_inputs(part, fields, scrub)
+            for name, fields in REDACTED_INPUT_ACTION_PARTS.items()
+            if isinstance(part := getattr(action, name, None), BaseModel)
+        }
+        if action.errors:
+            update["errors"] = [_without_redacted_inputs(error, ("reasoning",), scrub) for error in action.errors]
+        masked.append(action.model_copy(update=update) if update else action)
+    return masked
+
+
+def mask_redacted_inputs_in_step(step: Step, values: frozenset[str]) -> Step:
+    scrub = redacted_value_text_scrubber(values)
+    output = step.output
+    if scrub is None or output is None:
+        return step
+
+    def results(items: list[ActionResult]) -> list[ActionResult]:
+        fields = ("exception_message", "followup_message", "committed_option", "committed_value")
+        return [_without_redacted_inputs(item, fields, scrub) for item in items]
+
+    update: dict[str, Any] = {
+        "errors": [_without_redacted_inputs(error, ("reasoning",), scrub) for error in output.errors],
+        "step_exception": output.step_exception and scrub(output.step_exception),
+    }
+    if output.actions_and_results:
+        update["actions_and_results"] = [
+            (mask_redacted_inputs_in_actions([action], values)[0], results(action_results))
+            for action, action_results in output.actions_and_results
+        ]
+    if output.action_results:
+        update["action_results"] = results(output.action_results)
+    return step.model_copy(update={"output": output.model_copy(update=update)})
+
+
+def mask_redacted_inputs_in_run_status(
+    response: WorkflowRunResponseBase, values: frozenset[str]
+) -> WorkflowRunResponseBase:
+    scrub = redacted_value_text_scrubber(values)
+    if scrub is None:
+        return response
+    update: dict[str, Any] = {
+        "attempts": [_without_redacted_inputs(attempt, ("failure_reason",), scrub) for attempt in response.attempts],
+        "failure_category": response.failure_category
+        and [
+            {**entry, "reasoning": scrub(reasoning)} if isinstance(reasoning := entry.get("reasoning"), str) else entry
+            for entry in response.failure_category
+        ],
+    }
+    return _without_redacted_inputs(response, ("failure_reason",), scrub).model_copy(update=update)
+
+
+def mask_redacted_inputs_in_timeline(
+    timeline: list[WorkflowRunTimeline], values: frozenset[str]
+) -> list[WorkflowRunTimeline]:
+    scrub = redacted_value_text_scrubber(values)
+    if scrub is None:
+        return timeline
+
+    def json_text(text: str | None) -> str | None:
+        if not text:
+            return text
+        return scrub_redacted_values_from_bytes(text.encode(), values, json_document=True).decode()
+
+    def json_value(value: Any) -> Any:
+        if not value:
+            return value
+        document = json.dumps(value, ensure_ascii=False).encode()
+        try:
+            return json.loads(scrub_redacted_values_from_bytes(document, values, json_document=True))
+        except ValueError:
+            return [REDACTED_ARTIFACT] if isinstance(value, list) else REDACTED_ARTIFACT
+
+    def block_fields(block: WorkflowRunBlock) -> WorkflowRunBlock:
+        block = _without_redacted_inputs(block, REDACTED_INPUT_BLOCK_FIELDS, scrub)
+        return block.model_copy(
+            update={
+                "recipients": block.recipients and [scrub(recipient) for recipient in block.recipients],
+                "loop_values": json_value(block.loop_values),
+                "data_schema": json_value(block.data_schema),
+            }
+        )
+
+    masked = []
+    for item in timeline:
+        update: dict[str, Any] = {"children": mask_redacted_inputs_in_timeline(item.children, values)}
+        if item.block is not None:
+            block = block_fields(item.block)
+            update["block"] = block.model_copy(
+                update={
+                    "actions": mask_redacted_inputs_in_actions(block.actions, values),
+                    "tool_calls": block.tool_calls
+                    and [
+                        call.model_copy(update={"arguments": json_text(call.arguments), "block": json_text(call.block)})
+                        for call in block.tool_calls
+                    ],
+                }
+            )
+        if item.thought is not None:
+            update["thought"] = _without_redacted_inputs(item.thought, REDACTED_INPUT_THOUGHT_FIELDS, scrub)
+        if item.task_v2_blocks:
+            update["task_v2_blocks"] = [block_fields(block) for block in item.task_v2_blocks]
+        masked.append(item.model_copy(update=update))
+    return masked
 
 
 @dataclass(frozen=True)
@@ -2003,6 +2178,15 @@ def _agent_step_count(workflow_definition: WorkflowDefinition | None) -> int:
     if workflow_definition is None:
         return 0
     return sum(block.block_type == BlockType.AGENT_STEP for block in get_all_blocks(workflow_definition.blocks))
+
+
+def _reject_mcp_truncation_markers(workflow_definition: WorkflowDefinition) -> None:
+    if contains_mcp_truncation_marker(workflow_definition):
+        raise InvalidWorkflowDefinition(
+            "The workflow definition contains truncation markers from a size-limited MCP response, so saving it "
+            "would replace the cut values. Fetch the full definition with GET /v1/workflows/{workflow_permanent_id} "
+            "and edit that instead."
+        )
 
 
 def _validate_integration_action_secret_inputs(workflow_definition: WorkflowDefinition) -> None:
@@ -2977,6 +3161,17 @@ def block_image_ids(blocks: list[BLOCK_YAML_TYPES] | list[BlockTypeVar]) -> list
         for block in get_all_blocks(blocks)
         for image in [*(block.doc_images or []), *(block.prompt_images or [])]
     ]
+
+
+def secret_masked_run_parameters(
+    parameter_tuples: list[tuple[WorkflowParameter, WorkflowRunParameter]],
+) -> dict[str, Any]:
+    return {
+        parameter.key: REDACTED_SECRET_PLACEHOLDER
+        if is_secret_input_parameter(parameter) and run_parameter.value not in (None, "")
+        else run_parameter.value
+        for parameter, run_parameter in parameter_tuples
+    }
 
 
 class WorkflowService:
@@ -11639,10 +11834,14 @@ class WorkflowService:
     ) -> _T1 | WorkflowRunDispatchStopped:
         start_gate = asyncio.Event()
         executor_task: asyncio.Task[_T1] | None = None
+        owner = run_owner(workflow_run_id)
+        dispatcher_acts_for = owner if acts_for_owner(owner) else None
 
         async def execute_after_admission() -> _T1:
             await start_gate.wait()
-            return await execute()
+            # This task is awaited below, so the block keeps acting for the execution that dispatched it.
+            with dispatched_block_scope(workflow_run_id, dispatcher_acts_for):
+                return await execute()
 
         try:
             async with app.DATABASE.workflow_runs.admit_workflow_run_block_dispatch(workflow_run_id) as workflow_run:
@@ -13574,6 +13773,7 @@ class WorkflowService:
         encrypt_secrets: bool = True,
         requested_by: str | None | object = _UNSET,
     ) -> Workflow:
+        _reject_mcp_truncation_markers(workflow_definition)
         await self._validate_aws_secret_parameters(workflow_definition.parameters, organization_id)
         pinned_v1_blocks = self._pinned_v1_blocks_to_check(workflow_definition)
         try:
@@ -14283,6 +14483,7 @@ class WorkflowService:
         prior_definition: WorkflowDefinition | None = None,
     ) -> Workflow:
         if workflow_definition is not None:
+            _reject_mcp_truncation_markers(workflow_definition)
             await self._validate_aws_secret_parameters(workflow_definition.parameters, organization_id)
         pinned_v1_blocks = self._pinned_v1_blocks_to_check(workflow_definition)
         overwritten_workflow = (
@@ -14813,6 +15014,7 @@ class WorkflowService:
         created_at_end: datetime | None = None,
         run_tags: Sequence[tuple[str | None, str | None]] | None = None,
         project_status_for_reads: bool = False,
+        include_ember_runs: bool = False,
     ) -> list[WorkflowRun]:
         workflow_runs = await app.DATABASE.workflow_runs.get_workflow_runs_for_workflow_permanent_id(
             workflow_permanent_id=workflow_permanent_id,
@@ -14827,6 +15029,7 @@ class WorkflowService:
             created_at_end=created_at_end,
             run_tags=run_tags,
             project_status_for_reads=project_status_for_reads,
+            include_ember_runs=include_ember_runs,
         )
         return await self._attach_latest_attempt_views(workflow_runs)
 
@@ -17545,6 +17748,12 @@ class WorkflowService:
     @staticmethod
     def _serialize_workflow_run_parameter_value(workflow_parameter: WorkflowParameter, value: Any) -> Any:
         value = json.dumps(value) if isinstance(value, (dict, list)) else value
+        # The run API shows this placeholder for a secret input, so a client that posts a run's inputs back sends it.
+        if is_secret_input_parameter(workflow_parameter) and value == REDACTED_SECRET_PLACEHOLDER:
+            raise SkyvernHTTPException(
+                f"Input '{workflow_parameter.key}' is secret and was sent as {REDACTED_SECRET_PLACEHOLDER}, the "
+                "placeholder runs show for it. Send the real value."
+            )
         try:
             workflow_parameter.workflow_parameter_type.convert_value(value)
         except InvalidWorkflowParameter:
@@ -18493,7 +18702,7 @@ class WorkflowService:
         if not child_access.allowed:
             errors = _errors_without_child_run_text(errors)
 
-        parameters_with_value = {wfp.key: wfrp.value for wfp, wfrp in workflow_parameter_tuples}
+        parameters_with_value = secret_masked_run_parameters(workflow_parameter_tuples)
 
         total_cost: float | None = None
         if include_cost:
@@ -18582,6 +18791,20 @@ class WorkflowService:
             script_id=workflow_run.script_run.script_id if workflow_run.script_run else None,
             errors=errors,
         )
+        # Failure text written without the run's context, or before writes scrubbed it, is stored as written.
+        has_failure_text = bool(
+            response.failure_reason or response.failure_category or any(a.failure_reason for a in response.attempts)
+        )
+        if has_failure_text and (
+            workflow_run.parent_workflow_run_id
+            or any(
+                p.sensitivity in (WorkflowParameterSensitivity.REDACTED, WorkflowParameterSensitivity.SECRET)
+                for p, _ in workflow_parameter_tuples
+            )
+        ):
+            response = mask_redacted_inputs_in_run_status(
+                response, await redacted_input_values_for_stored_run(workflow_run_id)
+            )
         response = access.redact_output(response)
         if status_link_capture is not None and artifact_ids_by_url is not None:
             # Start with the final response and independently verify any retained stored artifact address.
@@ -20405,6 +20628,15 @@ class WorkflowService:
             next_version_after_conflict=next_version,
         )
 
+    @staticmethod
+    def _reject_stored_keys_reading_secret_inputs(
+        request: WorkflowCreateYAMLRequest, definition: WorkflowDefinition
+    ) -> None:
+        # After conversion, so an input that inherited secret from the previous version is checked too.
+        secret_keys = {parameter.key for parameter in definition.parameters if is_secret_input_parameter(parameter)}
+        if problem := stored_key_secret_input_problem(request, secret_keys):
+            raise InvalidWorkflowDefinition(message=problem)
+
     async def make_workflow_definition(
         self,
         workflow_id: str,
@@ -20524,6 +20756,7 @@ class WorkflowService:
             workflow_id=workflow_id,
         )
         preserve_workflow_definition_secrets(workflow_definition, None, request.workflow_definition)
+        self._reject_stored_keys_reading_secret_inputs(request, workflow_definition)
         workflow_definition.validate()
         await _validate_powerbi_workflow_save(
             organization_id, workflow_definition, workflow_permanent_id=workflow_permanent_id
@@ -20823,6 +21056,7 @@ class WorkflowService:
                     existing_latest_workflow.workflow_definition if existing_latest_workflow is not None else None,
                     request.workflow_definition,
                 )
+                self._reject_stored_keys_reading_secret_inputs(request, built_definition)
 
                 # Validate the block graph before persisting (detects orphans, cycles, dangling references)
                 self.validate_workflow_block_graph(built_definition)

@@ -63,6 +63,7 @@ from skyvern.forge.sdk.api.llm.model_usage import model_usage_observer
 from skyvern.forge.sdk.api.llm.prompt_cache_envelope import CacheableSystemInstructions
 from skyvern.forge.sdk.artifact.models import ArtifactType
 from skyvern.forge.sdk.core import skyvern_context
+from skyvern.forge.sdk.core.http_request_authorization import CALL_REDIRECT_POLICY, with_call_redirect_policy
 from skyvern.forge.sdk.executor.run_liveness import run_write_authority
 from skyvern.forge.sdk.integrations.account_fit import block_fit, block_needs, connection_fit
 from skyvern.forge.sdk.integrations.catalog import IntegrationAction, IntegrationEntry, action_released
@@ -80,11 +81,16 @@ from skyvern.forge.sdk.workflow.block_notes import definition_step_notes
 from skyvern.forge.sdk.workflow.context_manager import WorkflowRunContext, _is_platform_smtp_aws_key
 from skyvern.forge.sdk.workflow.exceptions import InvalidWorkflowDefinition
 from skyvern.forge.sdk.workflow.models.agent_step_data_flow import (
+    DATA_FLOW_ENFORCE_FLAG,
     DATA_FLOW_FLAG,
     OUTPUT_NAMESPACES,
+    PROMPT,
     TOOL_DATA_FLOW,
+    block_reads,
+    label_outputs,
     observe_call,
     observe_prompt,
+    unchecked_refusal,
 )
 from skyvern.forge.sdk.workflow.models.agent_step_tools import (
     CATALOG_ACTION_TOOLS,
@@ -106,6 +112,7 @@ from skyvern.forge.sdk.workflow.models.block import (
     WorkflowTriggerBlock,
     _globals_free_jinja_env,
     _validate_response_against_json_schema,
+    get_all_blocks,
 )
 from skyvern.forge.sdk.workflow.models.parameter import (
     PARAMETER_TYPE,
@@ -126,7 +133,13 @@ from skyvern.schemas.agent_step_tool_names import (
     is_known_tool_name,
 )
 from skyvern.schemas.run_enums import RunEngine
-from skyvern.schemas.workflows import BlockResult, BlockStatus, BlockType, IntegrationActionBlockYAML
+from skyvern.schemas.workflows import (
+    AgentStepApprovedDestinations,
+    BlockResult,
+    BlockStatus,
+    BlockType,
+    IntegrationActionBlockYAML,
+)
 from skyvern.utils.contained_effects import contained_effect
 from skyvern.utils.secret_redaction import redact_secrets_from_text
 from skyvern.webeye.actions.action_types import ActionType
@@ -233,10 +246,17 @@ class _RunState:
     skills: SkillSession | None = None
     # The exact text appended to the instructions, so stored model requests can swap it for the public list.
     skill_list: str | None = None
-    # ADR 0040 in shadow mode: calls are observed and logged, never refused.
+    # ADR 0040: every call is observed and logged, and refused only while enforcing.
     data_flow_shadow: bool = False
+    data_flow_enforcing: bool = False
+    data_flow_refused: int = 0
     # What first put private data in the model's context, or None while the step is clean.
     private_read: str | None = None
+    # How the browser was signed in before this step, and whether an earlier block wrote a private run file.
+    signed_in: str | None = None
+    private_files: bool = False
+    approved_destinations: dict[str, AgentStepApprovedDestinations] | None = None
+    opted_in: bool = False
 
     @property
     def ending(self) -> Literal["finish", "fail"] | None:
@@ -329,6 +349,33 @@ def _running_entry(
     )
 
 
+def _judged_hops(state: _RunState, tool: str, allowed: Callable[[str], bool]) -> Callable[[str], bool]:
+    """Log and count a call's first hop off the approved hosts. Only an enforcing step refuses it."""
+    judged = False
+
+    def judge(url: str) -> bool:
+        nonlocal judged
+        if allowed(url):
+            return True
+        # Enforcing stops at the first such hop, so shadow mode counts one a call too.
+        if judged:
+            return not state.data_flow_enforcing
+        judged = True
+        LOG.info(
+            f"agent_step.data_flow.{'refused' if state.data_flow_enforcing else 'would_refuse'}",
+            tool=tool,
+            hop=True,
+            private_read=state.private_read,
+            workflow_run_id=state.workflow_run_id,
+            workflow_run_block_id=state.workflow_run_block_id,
+            organization_id=state.organization_id,
+        )
+        state.data_flow_refused += state.data_flow_enforcing
+        return not state.data_flow_enforcing
+
+    return judge
+
+
 def _in_turn(
     state: _RunState,
     invoke: Callable[[str], Awaitable[str]],
@@ -360,18 +407,55 @@ def _in_turn(
                 if state.drained and ctx.tool_name not in _ENDING_TOOLS:
                     status = BlockStatus.skipped
                     return _ENDING_ONLY
+                refusal: str | None = None
+                hop_allowed: tuple[str, Callable[[str], bool]] | None = None
+                judged = not state.data_flow_enforcing
                 if state.data_flow_shadow:
+                    # Kept unless the check returns, so a check that raises while enforcing refuses the call.
+                    if state.data_flow_enforcing:
+                        refusal = unchecked_refusal(ctx.tool_name)
                     with contained_effect("agent step data flow", workflow_run_block_id=state.workflow_run_block_id):
-                        state.private_read = observe_call(
+                        state.private_read, refusal, hop_allowed = observe_call(
                             ctx.tool_name,
                             arguments,
                             state.private_read,
                             state.results,
+                            bool(state.signed_in),
+                            state.private_files,
+                            state.approved_destinations,
+                            state.opted_in,
+                            state.data_flow_enforcing,
                             workflow_run_id=state.workflow_run_id,
                             workflow_run_block_id=state.workflow_run_block_id,
                             organization_id=state.organization_id,
                         )
-                return await invoke(arguments)
+                        judged = True
+                        if state.private_read not in (None, PROMPT):
+                            state.run_context.private_read_agent_steps.add(state.label)
+                # A call the check could not judge may have read private data, so the step is tainted from here.
+                if not judged and refusal is None and state.private_read in (None, PROMPT):
+                    state.private_read = ctx.tool_name if state.private_read is None else f"{PROMPT}+{ctx.tool_name}"
+                    state.run_context.private_read_agent_steps.add(state.label)
+                if refusal is not None:
+                    if not judged:
+                        LOG.warning(
+                            "agent_step.data_flow.refused",
+                            tool=ctx.tool_name,
+                            unchecked=True,
+                            workflow_run_id=state.workflow_run_id,
+                            workflow_run_block_id=state.workflow_run_block_id,
+                            organization_id=state.organization_id,
+                        )
+                    state.data_flow_refused += 1
+                    status = BlockStatus.skipped
+                    return refusal
+                policy = CALL_REDIRECT_POLICY.set(
+                    with_call_redirect_policy(_judged_hops(state, *hop_allowed) if hop_allowed else None)
+                )
+                try:
+                    return await invoke(arguments)
+                finally:
+                    CALL_REDIRECT_POLICY.reset(policy)
             except (asyncio.CancelledError, _RunEnded):
                 status = BlockStatus.canceled
                 raise
@@ -1687,41 +1771,119 @@ async def run_agent_step(
         ignore_workflow_system_prompt=block.ignore_workflow_system_prompt,
         workflow_system_prompt=block.workflow_system_prompt,
         tools=block.tools,
+        approved_destinations=block.approved_destinations,
+        opted_in=block.allow_open_destinations_after_private_read,
     )
     with contained_effect("agent step data flow", workflow_run_block_id=workflow_run_block_id):
         state.data_flow_shadow = await app.EXPERIMENTATION_PROVIDER.is_feature_enabled_cached(
             DATA_FLOW_FLAG, workflow_run_id, properties={"organization_id": organization_id}
         )
+        # Kept apart so that a failed read leaves the step's start taint in place.
+        with contained_effect("agent step data flow enforce flag", workflow_run_block_id=workflow_run_block_id):
+            state.data_flow_enforcing = (
+                state.data_flow_shadow
+                and await app.EXPERIMENTATION_PROVIDER.is_feature_enabled_cached(
+                    # Keyed by org. The rule flag above is keyed by run, so an org enforces on every run only
+                    # while the rule flag is on for all of its runs.
+                    DATA_FLOW_ENFORCE_FLAG,
+                    organization_id or workflow_run_id,
+                    properties={"organization_id": organization_id},
+                )
+            )
         if state.data_flow_shadow:
             definition = run_context.workflow.workflow_definition if run_context.workflow else None
             # The workflow system prompt, own and inherited, and the step's notes are rendered into the instructions too.
             templates = [block.prompt]
+            system_prompts = [
+                template
+                for template in (
+                    run_context.inherited_workflow_system_prompt,
+                    definition.workflow_system_prompt if definition else None,
+                )
+                if isinstance(template, str)
+            ]
+            step_notes = definition_step_notes(definition) if definition else {}
             if not block.ignore_workflow_system_prompt:
-                templates += [
-                    template
-                    for template in (
-                        run_context.inherited_workflow_system_prompt,
-                        definition.workflow_system_prompt if definition else None,
-                    )
-                    if isinstance(template, str)
-                ]
-            if definition and (notes := definition_step_notes(definition).get(block.label)):
+                templates += system_prompts
+            if notes := step_notes.get(block.label):
                 templates.append(notes)
             roots: set[str] = set()
             for template in templates:
                 # A template that is not valid Jinja reads nothing, and must not hide what the others read.
                 with contextlib.suppress(TemplateSyntaxError):
                     roots |= jinja2_meta.find_undeclared_variables(_globals_free_jinja_env.parse(template))
+            secrets = {key for key, value in run_context.parameters.items() if is_sensitive_workflow_parameter(value)}
+            outputs = {
+                *OUTPUT_NAMESPACES,
+                *run_context.blocks_metadata,
+                *_block_labels(run_context),
+                *(key for key, value in run_context.parameters.items() if isinstance(value, OutputParameter)),
+            }
+            labels: list[set[str]] = []
+            # Kept apart so that a failure here still leaves the prompt's own log.
+            with contained_effect("agent step output labels", workflow_run_block_id=workflow_run_block_id):
+                blocks = get_all_blocks(definition.blocks) if definition else []
+                ran = set(run_context.block_outcomes)
+                run = await app.DATABASE.workflow_runs.get_workflow_run(workflow_run_id, organization_id)
+                if browser_session_id:
+                    state.signed_in = "browser_session"
+                elif run and run.browser_profile_id:
+                    state.signed_in = "browser_profile"
+                # A login an earlier agent step ran is a child block, labelled as _child_label writes it.
+                elif any(other.block_type == BlockType.LOGIN and other.label in ran for other in blocks) or any(
+                    label.startswith(prefix) and label.removeprefix(prefix).isdigit()
+                    for label in ran - {other.label for other in blocks}
+                    for prefix in (
+                        f"{other.label}_{BlockType.LOGIN.value}_"
+                        for other in blocks
+                        if other.block_type == BlockType.AGENT_STEP
+                    )
+                ):
+                    state.signed_in = "login"
+                plain_parameters = set(run_context.parameters) - outputs
+                if definition:
+                    cached = run_context.agent_step_block_reads
+                    # Worked out again when the run gains a parameter, which a block registers just before it runs.
+                    if cached is None or cached[0] != plain_parameters:
+                        # A block that ran has its templates rendered in place, so what it reads is taken from the
+                        # saved version. Off the event loop: this parses every field of every saved block.
+                        saved = (
+                            await app.DATABASE.workflows.get_workflow(
+                                workflow_id=run.workflow_id, organization_id=organization_id
+                            )
+                            if run
+                            else None
+                        )
+                        cached = run_context.agent_step_block_reads = (
+                            frozenset(plain_parameters),
+                            *await asyncio.to_thread(
+                                block_reads,
+                                get_all_blocks(saved.workflow_definition.blocks) if saved else blocks,
+                                plain_parameters,
+                                system_prompts,
+                                step_notes,
+                            ),
+                        )
+                    _, dumps, reads = cached
+                    for private_parameters in (plain_parameters, secrets):
+                        unlabelled, state.private_files = label_outputs(
+                            blocks,
+                            ran,
+                            private_parameters,
+                            run_context.private_read_agent_steps,
+                            bool(state.signed_in),
+                            dumps,
+                            reads,
+                        )
+                        labels.append(unlabelled)
             state.private_read = observe_prompt(
                 roots,
                 set(run_context.parameters),
-                {key for key, value in run_context.parameters.items() if is_sensitive_workflow_parameter(value)},
-                {
-                    *OUTPUT_NAMESPACES,
-                    *run_context.blocks_metadata,
-                    *_block_labels(run_context),
-                    *(key for key, value in run_context.parameters.items() if isinstance(value, OutputParameter)),
-                },
+                secrets,
+                outputs,
+                *labels,
+                # False when the labels could not be worked out, where every output counts as private.
+                output_labels=len(labels) == 2,
                 workflow_run_id=workflow_run_id,
                 workflow_run_block_id=workflow_run_block_id,
                 organization_id=organization_id,
@@ -1840,7 +2002,18 @@ async def run_agent_step(
             model_calls=value["usage"]["requests"],
             llm_key=value["model"]["llm_key"],
             tool_call_counts={tool: dict(by_status) for tool, by_status in counts.items()},
-            **({"data_flow_private_read": state.private_read or "none"} if state.data_flow_shadow else {}),
+            **(
+                {
+                    "data_flow_private_read": state.private_read or "none",
+                    "data_flow_signed_in": state.signed_in or "none",
+                    "data_flow_private_files": state.private_files,
+                    "data_flow_opted_in": state.opted_in,
+                    "data_flow_enforcing": state.data_flow_enforcing,
+                    "data_flow_refused": state.data_flow_refused,
+                }
+                if state.data_flow_shadow
+                else {}
+            ),
         )
 
     async def save(value: dict[str, Any], block_status: BlockStatus | None) -> None:

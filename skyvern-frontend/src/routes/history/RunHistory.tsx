@@ -19,7 +19,8 @@ import {
   WorkflowRunStatusApiResponse,
 } from "@/api/types";
 import { StatusBadge } from "@/components/StatusBadge";
-import { Badge } from "@/components/ui/badge";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import { WorkflowRunAttemptChip } from "@/components/WorkflowRunAttemptChip";
 import { StatusFilterDropdown } from "@/components/StatusFilterDropdown";
 import { AgentFilterDropdown } from "@/components/AgentFilterDropdown";
@@ -181,6 +182,8 @@ function getRerunPath(run: TaskRunListItem): string | null {
   }
 }
 
+const HIDE_EMBER_TESTS_PARAM = "hide_ember_tests";
+
 function RunHistory() {
   const showCreator = useCreatorColumnEnabled();
   const onboarding = useOnboardingStateOptional();
@@ -210,6 +213,7 @@ function RunHistory() {
   // empty/missing value is simply "no filter", same as every other param here.
   const failureCategory =
     searchParams.get("failure_category")?.trim() || undefined;
+  const hideEmberTests = searchParams.get(HIDE_EMBER_TESTS_PARAM) === "true";
   const runTypeGroups = useMemo(
     () => parseRunTypeParam(searchParams.get("run_type")),
     [searchParams],
@@ -248,6 +252,7 @@ function RunHistory() {
     tags: effectiveTagsParam,
     workflowPermanentIds,
     failureCategory,
+    excludeEmberRuns: hideEmberTests,
     enabled: !holdForTaggingFlag,
   });
   const navigate = useNavigate();
@@ -261,6 +266,7 @@ function RunHistory() {
     tags: effectiveTagsParam,
     workflowPermanentIds,
     failureCategory,
+    excludeEmberRuns: hideEmberTests,
     enabled: !holdForTaggingFlag && runs?.length === itemsPerPage,
   });
 
@@ -334,6 +340,7 @@ function RunHistory() {
       textSearch,
       taggingEnabled,
       failureCategory,
+      hideEmberTests,
     ]),
     anchorResetKey: itemsPerPage,
   });
@@ -412,18 +419,17 @@ function RunHistory() {
       const selectableIndex = selectableIndexById.get(run.run_id) ?? -1;
       const isRowSelected = isSelected(run.run_id);
       const taggable = taggingEnabled && isWorkflowRun;
-      const isEmberTest = run.created_by === EMBER_RUN_CREATOR;
+
+      // Without a Created by column (no member directory), the row itself marks an Ember run.
+      const showEmberMarker =
+        !showCreator && run.created_by === EMBER_RUN_CREATOR;
 
       const titleContent =
-        triggerType || run.workflow_deleted || isEmberTest ? (
+        triggerType || run.workflow_deleted || showEmberMarker ? (
           <div className="flex items-center gap-2">
-            {triggerType && !isEmberTest && (
-              <TriggerTypeBadge triggerType={triggerType} />
-            )}
-            {isEmberTest && (
-              <Badge variant="secondary" className="shrink-0 px-1.5 py-0">
-                Ember test
-              </Badge>
+            {triggerType && <TriggerTypeBadge triggerType={triggerType} />}
+            {showEmberMarker && (
+              <span className="shrink-0 text-muted-foreground">via Ember</span>
             )}
             {run.workflow_deleted && (
               <Tip content="Source agent deleted">
@@ -508,7 +514,10 @@ function RunHistory() {
           </TableCell>
           {showCreator && (
             <TableCell className="max-w-0">
-              <WorkflowCreatorLabel createdBy={run.created_by} />
+              <WorkflowCreatorLabel
+                createdBy={run.created_by}
+                requestedBy={run.requested_by}
+              />
             </TableCell>
           )}
           <TableCell
@@ -604,7 +613,8 @@ function RunHistory() {
     tagTerms.length > 0 ||
     !!textSearch ||
     agentFilters.length > 0 ||
-    !!failureCategory;
+    !!failureCategory ||
+    hideEmberTests;
   const showOnboardingEmpty =
     !isFetching &&
     runs?.length === 0 &&
@@ -703,6 +713,28 @@ function RunHistory() {
                   setSearchParams(params, { replace: true });
                 }}
               />
+              <div className="flex items-center gap-2 pl-1">
+                <Switch
+                  id="hide-ember-tests"
+                  checked={hideEmberTests}
+                  onCheckedChange={(checked) => {
+                    const params = new URLSearchParams(searchParams);
+                    if (checked) {
+                      params.set(HIDE_EMBER_TESTS_PARAM, "true");
+                    } else {
+                      params.delete(HIDE_EMBER_TESTS_PARAM);
+                    }
+                    params.set("page", "1");
+                    setSearchParams(params, { replace: true });
+                  }}
+                />
+                <Label
+                  htmlFor="hide-ember-tests"
+                  className="cursor-pointer whitespace-nowrap text-sm font-normal"
+                >
+                  Hide Ember tests
+                </Label>
+              </div>
             </div>
           </div>
           <div className="overflow-hidden rounded-lg border border-border">

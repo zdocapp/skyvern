@@ -1,5 +1,6 @@
 import { ProxyLocation, RunEngine } from "@/api/types";
 import {
+  AgentStepApprovedDestinations,
   CodeBlockDataSchema,
   CodeBlockStep,
   CredentialFallbackTrigger,
@@ -79,7 +80,7 @@ export type WorkflowParameterYAML = ParameterYAMLBase & {
   parameter_type: "workflow";
   workflow_parameter_type: string;
   default_value?: unknown;
-  sensitivity?: "permissive" | "redacted";
+  sensitivity?: "permissive" | "redacted" | "secret";
 };
 
 export type BitwardenLoginCredentialParameterYAML = ParameterYAMLBase & {
@@ -369,6 +370,8 @@ export type AgentStepBlockYAML = BlockYAMLBase & {
   max_turns: number;
   model?: WorkflowModel | null;
   tools?: Array<string> | null;
+  approved_destinations?: Record<string, AgentStepApprovedDestinations> | null;
+  allow_open_destinations_after_private_read?: boolean;
   parameter_keys?: Array<string> | null;
 };
 
