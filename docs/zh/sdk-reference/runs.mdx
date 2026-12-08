@@ -318,6 +318,7 @@ await skyvern.get_runs_v2(
     status: RunStatus | Sequence[RunStatus] | None = None,
     search_key: str | None = None,
     run_type: RunType | Sequence[RunType] | None = None,
+    exclude_ember_runs: bool | None = None,
 ) -> list[TaskRunListItem]
 ```
 
@@ -350,6 +351,12 @@ skyvern.getRunsV2(request?: GetRunsV2Request): Promise<TaskRunListItem[]>
 默认值：`None`
 </ParamField>
 
+<ParamField path={"exclude_ember_runs"} type={"bool | None"}>
+排除 Ember 在构建 Agent 期间启动的测试运行。默认情况下会列出这些运行。
+
+默认值：`None`
+</ParamField>
+
 **返回值** `list[TaskRunListItem]` · TypeScript `Promise<TaskRunListItem[]>`
 
 <Accordion title="TaskRunListItem 字段">
@@ -368,6 +375,7 @@ skyvern.getRunsV2(request?: GetRunsV2Request): Promise<TaskRunListItem[]>
 | `workflow_deleted` | `bool \| None` |  |
 | `script_run` | `bool \| None` |  |
 | `trigger_type` | `"manual" \| "mcp" \| "api" \| "scheduled" \| "webhook" \| None` |  |
+| `requested_by` | `str \| None` | 由 Ember 启动运行时，请求 Ember 启动该运行的用户 ID |
 
 </Accordion>
 

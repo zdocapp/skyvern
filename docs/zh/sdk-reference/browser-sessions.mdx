@@ -503,7 +503,7 @@ skyvern.closeBrowserSession(browserSessionId: string): Promise<unknown>
 **参数**
 
 <ParamField path={"browser_session_id"} type={"str"} required>
-要关闭的浏览器会话 ID。关闭浏览器会话时会设置 `completed_at`。`browser_session_id` 以 `pbs_` 开头。
+要关闭的浏览器会话 ID。`completed_at`、录屏、下载文件以及浏览器配置档案会在会话清理完成后写入，这可能发生在此调用返回之后。`browser_session_id` 以 `pbs_` 开头。
 
 TypeScript：`browserSessionId`
 </ParamField>

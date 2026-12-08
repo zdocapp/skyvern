@@ -2993,6 +2993,18 @@
               "title": "Failure Category"
             },
             "description": "按工作流运行的首要分类器失败分类（`failure_category[0].category`）进行精确匹配筛选。仅适用于 failed、terminated 和 timed_out 状态的运行；canceled 状态的运行永远不会被此筛选条件返回。仅对 `run_type=workflow_run` 生效——与任务 run_type 组合使用时不会匹配任何结果。"
+          },
+          {
+            "name": "exclude_ember_runs",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "排除 Ember 在构建 Agent 期间启动的测试运行。默认情况下会列出这些运行。",
+              "default": false,
+              "title": "Exclude Ember Runs"
+            },
+            "description": "排除 Ember 在构建 Agent 期间启动的测试运行。默认情况下会列出这些运行。"
           }
         ],
         "responses": {
@@ -3830,13 +3842,13 @@
             "required": true,
             "schema": {
               "type": "string",
-              "description": "要关闭的浏览器会话 ID。关闭浏览器会话时将设置 completed_at。browser_session_id 以 `pbs_` 开头",
+              "description": "要关闭的浏览器会话 ID。completed_at、录屏、下载文件以及浏览器配置档案会在会话清理完成后写入，这可能发生在此调用返回之后。browser_session_id 以 `pbs_` 开头。",
               "examples": [
                 "pbs_123456"
               ],
               "title": "Browser Session Id"
             },
-            "description": "要关闭的浏览器会话 ID。关闭浏览器会话时将设置 completed_at。browser_session_id 以 `pbs_` 开头"
+            "description": "要关闭的浏览器会话 ID。completed_at、录屏、下载文件以及浏览器配置档案会在会话清理完成后写入，这可能发生在此调用返回之后。browser_session_id 以 `pbs_` 开头。"
           }
         ],
         "responses": {
@@ -3945,7 +3957,7 @@
             "description": "未授权——身份认证无效或缺失"
           },
           "409": {
-            "description": "冲突——浏览器会话已结束、即将过期、已达最大生命周期，或运行在创建时即固定生命周期的基础设施上"
+            "description": "冲突——浏览器会话正在关闭或已结束、即将过期、已达到最大生命周期，或运行在创建时即固定生命周期的基础设施上"
           },
           "202": {
             "description": "已接受——已请求延长，但暂无法确认是否生效。响应体包含最后记录的会话信息与 `warning`；请通过 GET 回查 `timeout` 而不要直接重试，因为每次重试都会再次叠加时长。"
@@ -4041,7 +4053,7 @@
             "description": "未授权——身份认证无效或缺失"
           },
           "409": {
-            "description": "冲突——浏览器会话已结束，或其 generate_browser_profile 在创建时已固定"
+            "description": "冲突——浏览器会话正在关闭或已结束，或其 generate_browser_profile 在创建时即已固定"
           },
           "422": {
             "description": "参数校验错误",
@@ -17798,9 +17810,19 @@
             ],
             "title": "Google Credential Id",
             "x-skyvern-connected-account": true,
-            "x-skyvern-connected-account-acts": true,
-            "x-skyvern-connected-account-when": {
+            "x-skyvern-connected-account-acts": {
               "download_target": "google_drive"
+            },
+            "x-skyvern-connected-account-when": {
+              "download_target": [
+                "s3",
+                "azure",
+                "sftp"
+              ],
+              "sftp_source_path": [
+                null,
+                ""
+              ]
             }
           },
           "google_drive_folder_id": {
@@ -28489,6 +28511,18 @@
             ],
             "title": "Created By",
             "description": "启动该运行的用户 ID"
+          },
+          "requested_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requested By",
+            "description": "由 Ember 启动运行时，请求 Ember 启动该运行的用户 ID"
           }
         },
         "type": "object",
@@ -34484,7 +34518,8 @@
         "type": "string",
         "enum": [
           "permissive",
-          "redacted"
+          "redacted",
+          "secret"
         ],
         "title": "WorkflowParameterSensitivity"
       },

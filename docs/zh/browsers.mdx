@@ -27,7 +27,7 @@ Skyvern 提供两种在多次运行之间保持浏览器状态的方式：
 
 <Tabs>
   <Tab title="在应用中">
-    点击侧边栏的 **Browsers → Sessions**。表格会列出组织内的所有会话，包含 **ID**（`pbs_...`）、是否处于 **Open** 和被运行 **Occupied** 状态、创建人、启动时间、**Timeout** 以及 **CDP URL**。
+    点击侧边栏的 **Browsers → Sessions**。表格会列出组织内的所有会话，包含 **ID**（`pbs_...`）、是否处于 **Open** 和被运行 **Occupied** 状态、创建人、启动时间、**Timeout** 以及 **CDP Url**。
 
     <img src="/images/cloud/browsers-page-overview.png" alt="Browsers 页面，显示 Create 按钮和会话列表" />
 
@@ -142,7 +142,7 @@ Skyvern 提供两种在多次运行之间保持浏览器状态的方式：
     | `browser_profile_id` | 从已保存的[浏览器配置档案](#browser-profiles)启动 |
     | `generate_browser_profile` | 在会话关闭时保存其状态，以便后续生成配置档案 |
 
-    会话可用时其 `status` 为 `running`，结束后变为 `completed`（已关闭）、`timeout`（已超时）或 `failed`。
+    会话启动期间其 `status` 为 `created`，可用时为 `running`，结束后变为 `completed`（已关闭）、`timeout`（已超时）或 `failed`。
 
     **同时创建多个会话。** 每个组织对同时处于启动阶段的会话数量设有上限。超出上限时，创建请求会立即返回 `429`，附带 `error_code` 为 `too_many_starting_browser_sessions` 以及指示等待秒数的 `Retry-After` 响应头。请遵循 `Retry-After` 等待后再重试。在 Python SDK 中向 `create_browser_session` 传入 `request_options={"max_retries": 3}` 即可自动等待并重试。
 
@@ -156,7 +156,7 @@ Skyvern 提供两种在多次运行之间保持浏览器状态的方式：
 
     如果你在周期性任务中固定了会话 ID，请将以上三个错误码均视为该会话 ID 的终态：改为创建新会话或省略 `browser_session_id`，而不要在下次调度时继续重试同一个 ID。
 
-    **延长运行中的会话。** 每次调用都会追加指定分钟数，从会话启动起算总时长最高可达 6 小时。请以响应中返回的新 `timeout` 为准；重试同一调用会再次累加时长。如果会话已结束、剩余时间不足两分钟，或已达到最大生命周期，调用会返回 `409`。从已保存浏览器配置档案启动的会话，其最大时长上限可能低于 6 小时：所启动的基础设施会对其初始超时与延长时长合计设限，`409` 错误信息中会注明该上限（单位为分钟）。
+    **延长运行中的会话。** 每次调用都会追加指定分钟数，从会话启动起算总时长最高可达 6 小时。如果请求的时长超出剩余可用额度，系统会授予剩余全部时长并在响应中附带 `warning`。请以响应中返回的新 `timeout` 为准；重试同一调用会再次累加时长。返回 `202` 表示已发起延长请求但尚未确认：响应体中仍显示旧的 `timeout` 并附带 `warning`，此时应通过 GET 请求回读 `timeout`，而不要重试延长请求。如果会话已结束、剩余时间不足两分钟，或已达到最大生命周期，调用会返回 `409`。从已保存浏览器配置档案启动的会话，其最大时长上限可能低于 6 小时：所启动的基础设施会对其初始超时与延长时长合计设限，`409` 错误信息中会注明该上限（单位为分钟）。
 
     <CodeGroup>
     ```python Python
@@ -301,7 +301,7 @@ Skyvern 提供两种在多次运行之间保持浏览器状态的方式：
 
     可通过 `list_browser_profiles`、`get_browser_profile`、`update_browser_profile` 和 `delete_browser_profile` 管理配置档案。
 
-    **固定 IP。** 创建配置档案时传入 `proxy_location="RESIDENTIAL_ISP"`，之后所有使用该配置档案的运行都会通过同一个住宅 IP 访问。如果该 IP 被目标网站标记，可调用 `update_browser_profile(profile_id, rotate_proxy_session_id=True)` 轮换新 IP，或通过 `PATCH /v1/browser_profiles/{id}` 发送 `"proxy_location": null` 取消固定。`proxy_session_id` 仅在与 `RESIDENTIAL_ISP` 配合使用时有效。
+    **固定 IP。** 创建配置档案时传入 `proxy_location="RESIDENTIAL_ISP"`，之后所有使用该配置档案的运行都会通过同一个住宅 IP 访问。如果该 IP 被目标网站标记，可调用 `update_browser_profile(profile_id, rotate_proxy_session_id=True)` 轮换新 IP，或通过 `PATCH /v1/browser_profiles/{id}` 发送 `"proxy_location": null` 取消固定。`proxy_session_id` 需与 `RESIDENTIAL_ISP` 配合使用：如果发送时未指定 `proxy_location`，系统会自动将其设为 `RESIDENTIAL_ISP`。如果在创建会话时将 `proxy_session_id` 与其他任何地区同时传入，请求会返回 `400`；将配置档案的 `proxy_location` 更改为其他值时，系统会自动清除其 `proxy_session_id`。
   </Tab>
 </Tabs>
 
