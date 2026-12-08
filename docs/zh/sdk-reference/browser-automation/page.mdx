@@ -1,0 +1,1302 @@
+---
+title: "页面操作"
+description: "基于 AI 与选择器的页面操作：act、extract、validate、click、fill 等。"
+slug: zh/sdk-reference/browser-automation/page
+keywords:
+  - "page.act"
+  - "page.extract"
+  - "page.click"
+  - "page.fill"
+  - "AI locator"
+---
+
+{/* Generated from the Skyvern SDK source (signatures and docstrings). Do not edit by hand; change the SDK docstrings. */}
+
+Skyvern 页面是在 Playwright `Page` 基础上扩展了 AI 方法的对象。Playwright 原有的所有方法仍然可用，下方列出的是 Skyvern 新增或扩展的方法。大多数方法均支持传入 CSS `selector`、自然语言 `prompt`，或同时传入两者（优先尝试选择器，失败时自动回退至 AI）。
+
+## AI 方法 {#ai-methods}
+
+### page.act
+
+根据自然语言提示词，使用 AI 在页面上执行操作。
+
+<CodeGroup>
+```python Python
+await page.act(
+    prompt: str,
+    skip_refresh: bool = False,
+    use_economy_tree: bool = False,
+) -> None
+```
+
+```typescript TypeScript
+page.act(prompt: string): Promise<void>
+```
+</CodeGroup>
+
+**参数**
+
+<ParamField path={"prompt"} type={"str"} required>
+对所要执行操作的自然语言描述。
+</ParamField>
+
+<ParamField path={"skip_refresh"} type={"bool"}>
+默认值：`False` · 仅 Python
+</ParamField>
+
+<ParamField path={"use_economy_tree"} type={"bool"}>
+默认值：`False` · 仅 Python
+</ParamField>
+
+**返回值** `None` · TypeScript `Promise<void>`
+
+**示例**
+
+<CodeGroup>
+```python Python
+import asyncio
+
+from skyvern import Skyvern
+
+
+async def main() -> None:
+    skyvern = Skyvern(api_key="YOUR_API_KEY")
+    browser = await skyvern.launch_cloud_browser()
+    page = await browser.get_working_page()
+    await page.goto("https://example.com")
+    await page.act(prompt="Click the 'Sign in' button")
+    await browser.close()
+
+
+asyncio.run(main())
+```
+
+```typescript TypeScript
+import { Skyvern } from "@skyvern/client";
+
+const skyvern = new Skyvern({ apiKey: "YOUR_API_KEY" });
+const browser = await skyvern.launchCloudBrowser();
+const page = await browser.getWorkingPage();
+await page.goto("https://example.com");
+await page.act("Click the 'Sign in' button");
+await browser.close();
+```
+</CodeGroup>
+
+---
+
+### page.extract
+
+使用 AI 从页面中提取结构化数据。
+
+<CodeGroup>
+```python Python
+await page.extract(
+    prompt: str,
+    schema: dict[str, Any] | list | str | None = None,
+    error_code_mapping: dict[str, str] | None = None,
+    intention: str | None = None,
+) -> dict[str, Any] | list | str | None
+```
+
+```typescript TypeScript
+page.extract(options: { prompt: string; schema?: Record<string, unknown> | unknown[] | string; errorCodeMapping?: Record<string, string>; intention?: string; data?: string | Record<string, unknown>; }): Promise<Record<string, unknown> | unknown[] | string | null>
+```
+</CodeGroup>
+
+**参数**
+
+<ParamField path={"prompt"} type={"str"} required>
+对所要提取数据的自然语言描述。
+</ParamField>
+
+<ParamField path={"schema"} type={"dict[str, Any] | list | str | None"}>
+用于定义待提取数据结构的 JSON Schema。
+
+默认值：`None`
+</ParamField>
+
+<ParamField path={"error_code_mapping"} type={"dict[str, str] | None"}>
+错误码到自定义错误信息的映射。
+
+默认值：`None` · TypeScript：`errorCodeMapping`
+</ParamField>
+
+<ParamField path={"intention"} type={"str | None"}>
+关于提取意图的补充上下文。
+
+默认值：`None`
+</ParamField>
+
+<ParamField path={"data"} type={"string | Record<string, unknown>"}>
+仅 TypeScript
+</ParamField>
+
+**返回值** `dict[str, Any] | list | str | None` · TypeScript `Promise<Record<string, unknown> | unknown[] | string | null>` — 符合所提供 Schema 的提取数据；若提取失败则返回 `None`。
+
+**示例**
+
+<CodeGroup>
+```python Python
+import asyncio
+
+from skyvern import Skyvern
+
+
+async def main() -> None:
+    skyvern = Skyvern(api_key="YOUR_API_KEY")
+    browser = await skyvern.launch_cloud_browser()
+    page = await browser.get_working_page()
+    await page.goto("https://example.com")
+    result = await page.extract(prompt="Extract the title and price of every product on the page")
+    print(result)
+    await browser.close()
+
+
+asyncio.run(main())
+```
+
+```typescript TypeScript
+import { Skyvern } from "@skyvern/client";
+
+const skyvern = new Skyvern({ apiKey: "YOUR_API_KEY" });
+const browser = await skyvern.launchCloudBrowser();
+const page = await browser.getWorkingPage();
+await page.goto("https://example.com");
+const result = await page.extract({
+    prompt: "Extract the title and price of every product on the page",
+});
+console.log(result);
+await browser.close();
+```
+</CodeGroup>
+
+---
+
+### page.validate
+
+使用 AI 校验当前页面状态。
+
+<CodeGroup>
+```python Python
+await page.validate(prompt: str, model: dict[str, Any] | str | None = None) -> bool
+```
+
+```typescript TypeScript
+page.validate(prompt: string, model?: Record<string, unknown> | string): Promise<boolean>
+```
+</CodeGroup>
+
+**参数**
+
+<ParamField path={"prompt"} type={"str"} required>
+需要检查的校验条件或标准。
+</ParamField>
+
+<ParamField path={"model"} type={"dict[str, Any] | str | None"}>
+可选的模型配置，支持两种形式：- 模型配置字典（例如 `{"model_name": "gemini-3.0-flash", "max_tokens": 2048}`） - 仅包含模型名称的字符串（例如 `"gpt-4"`）
+
+默认值：`None`
+</ParamField>
+
+**返回值** `bool` · TypeScript `Promise<boolean>` — 校验通过返回 `True`，否则返回 `False`。
+
+**示例**
+
+<CodeGroup>
+```python Python
+import asyncio
+
+from skyvern import Skyvern
+
+
+async def main() -> None:
+    skyvern = Skyvern(api_key="YOUR_API_KEY")
+    browser = await skyvern.launch_cloud_browser()
+    page = await browser.get_working_page()
+    await page.goto("https://example.com")
+    result = await page.validate(prompt="The user is signed in")
+    print(result)
+    await browser.close()
+
+
+asyncio.run(main())
+```
+
+```typescript TypeScript
+import { Skyvern } from "@skyvern/client";
+
+const skyvern = new Skyvern({ apiKey: "YOUR_API_KEY" });
+const browser = await skyvern.launchCloudBrowser();
+const page = await browser.getWorkingPage();
+await page.goto("https://example.com");
+const result = await page.validate("The user is signed in");
+console.log(result);
+await browser.close();
+```
+</CodeGroup>
+
+---
+
+### page.prompt
+
+向 LLM 发送提示词，并根据提供的 Schema 获取响应。
+
+该方法允许你在不依赖页面上下文的情况下直接与 LLM 交互，适用于借助 AI 做决策、生成文本或处理信息。
+
+<CodeGroup>
+```python Python
+await page.prompt(
+    prompt: str,
+    schema: dict[str, Any] | None = None,
+    model: dict[str, Any] | str | None = None,
+) -> dict[str, Any] | list | str | None
+```
+
+```typescript TypeScript
+page.prompt(prompt: string, schema?: Record<string, unknown>, model?: Record<string, unknown> | string): Promise<Record<string, unknown> | unknown[] | string | null>
+```
+</CodeGroup>
+
+**参数**
+
+<ParamField path={"prompt"} type={"str"} required>
+发送给 LLM 的提示词。
+</ParamField>
+
+<ParamField path={"schema"} type={"dict[str, Any] | None"}>
+用于规范响应结构的可选 JSON Schema。若提供该参数，LLM 响应将按此 Schema 进行校验。
+
+默认值：`None`
+</ParamField>
+
+<ParamField path={"model"} type={"dict[str, Any] | str | None"}>
+可选的模型配置，支持两种形式：- 模型配置字典（例如 `{"model_name": "gemini-3.0-flash", "max_tokens": 2048}`） - 仅包含模型名称的字符串（例如 `"gemini-3.0-flash"`）
+
+默认值：`None`
+</ParamField>
+
+**返回值** `dict[str, Any] | list | str | None` · TypeScript `Promise<Record<string, unknown> | unknown[] | string | null>` — 若提供了 Schema 则返回符合结构的 LLM 响应，否则返回非结构化响应。
+
+**示例**
+
+<CodeGroup>
+```python Python
+import asyncio
+
+from skyvern import Skyvern
+
+
+async def main() -> None:
+    skyvern = Skyvern(api_key="YOUR_API_KEY")
+    browser = await skyvern.launch_cloud_browser()
+    page = await browser.get_working_page()
+    await page.goto("https://example.com")
+    result = await page.prompt(prompt="What is the main heading on this page?")
+    print(result)
+    await browser.close()
+
+
+asyncio.run(main())
+```
+
+```typescript TypeScript
+import { Skyvern } from "@skyvern/client";
+
+const skyvern = new Skyvern({ apiKey: "YOUR_API_KEY" });
+const browser = await skyvern.launchCloudBrowser();
+const page = await browser.getWorkingPage();
+await page.goto("https://example.com");
+const result = await page.prompt("What is the main heading on this page?");
+console.log(result);
+await browser.close();
+```
+</CodeGroup>
+
+---
+
+### page.locator
+
+使用 CSS 选择器、AI 提示词或两者结合获取 Playwright 定位器。
+
+该方法为 Playwright 的 `locator()` 扩展了 AI 能力，支持三种模式：
+- **基于选择器**：使用 CSS 选择器获取定位器（标准 Playwright 行为）
+- **AI 驱动**：使用自然语言描述目标元素（返回惰性 `AILocator`）
+- **回退模式**（默认）：优先尝试选择器，失败时回退至 AI
+
+AI 驱动的定位器采用惰性求值——只有在实际操作该定位器（例如调用 `.click()`、`.fill()` 等）时才会调用 `ai_locate_element`。注意，使用提示词进行 AI 定位仅适用于页面上的可交互元素。
+
+<Note>仅限 Python：TypeScript SDK 无对应方法。</Note>
+
+<CodeGroup>
+```python Python
+page.locator(
+    selector: str | None = None,
+    *,
+    prompt: str | None = None,
+    ai: str | None = 'fallback',
+    **kwargs: Any,
+) -> Locator
+```
+</CodeGroup>
+
+**参数**
+
+<ParamField path={"selector"} type={"str | None"}>
+目标元素的 CSS 选择器。
+
+默认值：`None`
+</ParamField>
+
+<ParamField path={"prompt"} type={"str | None"}>
+对所要定位元素的自然语言描述。
+
+默认值：`None`
+</ParamField>
+
+<ParamField path={"ai"} type={"str | None"}>
+AI 行为模式。默认为 `"fallback"`，即先尝试选择器，再回退至 AI。
+
+默认值：`'fallback'`
+</ParamField>
+
+<ParamField path={"**kwargs"} type={"Any"}>
+所有 Playwright locator 参数（`has_text`、`has` 等）。
+
+仅在传入时发送
+</ParamField>
+
+**返回值** `Locator` — Playwright `Locator` 对象（或行为一致的 `AILocator` 代理对象）。
+
+**示例**
+
+<CodeGroup>
+```python Python
+import asyncio
+
+from skyvern import Skyvern
+
+
+async def main() -> None:
+    skyvern = Skyvern(api_key="YOUR_API_KEY")
+    browser = await skyvern.launch_cloud_browser()
+    page = await browser.get_working_page()
+    await page.goto("https://example.com")
+    result = page.locator(prompt="the search box")
+    print(result)
+    await browser.close()
+
+
+asyncio.run(main())
+```
+</CodeGroup>
+
+## 元素操作 {#element-actions}
+
+### page.click
+
+使用 CSS 选择器、AI 提示词匹配或两者结合点击元素。
+
+该方法支持三种模式：
+- **基于选择器**：点击匹配 CSS 选择器的元素
+- **AI 驱动**：使用自然语言描述要点击的元素
+- **回退模式**（默认）：优先尝试选择器，失败时回退至 AI
+
+<CodeGroup>
+```python Python
+await page.click(
+    selector: str | None = None,
+    *,
+    prompt: str | None = None,
+    ai: str | None = 'fallback',
+    mode: str | None = None,
+    desired_state: bool | None = None,
+    **kwargs: Any,
+) -> str | None
+```
+
+```typescript TypeScript
+page.click(selector: string, options?: Parameters<Page["click"]>[1]): Promise<void>
+page.click(options: { prompt: string; } & Partial<Parameters<Page["click"]>[1]>): Promise<void>
+page.click(selector: string, options: { prompt: string; } & Partial<Parameters<Page["click"]>[1]>): Promise<void>
+```
+</CodeGroup>
+
+**参数**
+
+<ParamField path={"selector"} type={"str | None"}>
+目标元素的 CSS 选择器。
+
+默认值：`None`
+</ParamField>
+
+<ParamField path={"prompt"} type={"str | None"}>
+对所要点击元素的自然语言描述。
+
+默认值：`None`
+</ParamField>
+
+<ParamField path={"ai"} type={"str | None"}>
+AI 行为模式。默认为 `"fallback"`，即先尝试选择器，再回退至 AI。
+
+默认值：`'fallback'` · 仅 Python
+</ParamField>
+
+<ParamField path={"mode"} type={"str | None"}>
+设为 `"direct"` 时执行原始 Playwright 点击，不启用 AI 回退或元素预处理。该操作仍会记录到数据库中以显示在时间线内。
+
+默认值：`None` · 仅 Python
+</ParamField>
+
+<ParamField path={"desired_state"} type={"bool | None"}>
+随操作记录的电平触发切换意图。设置该参数后，如果控件已处于目标状态，选择器优先的点击会被跳过，从而避免回放时将已满足条件的开关再次切回关闭状态。当 `mode="direct"` 时忽略该参数。
+
+默认值：`None` · 仅 Python
+</ParamField>
+
+<ParamField path={"**kwargs"} type={"Any"}>
+所有 Playwright `click` 参数（`timeout`、`force`、`modifiers` 等）。
+
+仅在传入时发送 · 仅 Python
+</ParamField>
+
+<ParamField path={"options"} type={"Parameters<Page[\"click\"]>[1]"}>
+本次调用的 Playwright 选项。
+
+仅 TypeScript
+</ParamField>
+
+**返回值** `str | None` · TypeScript `Promise<void>` — 成功用于点击该元素的选择器字符串，或 `None`。
+
+**示例**
+
+<CodeGroup>
+```python Python
+import asyncio
+
+from skyvern import Skyvern
+
+
+async def main() -> None:
+    skyvern = Skyvern(api_key="YOUR_API_KEY")
+    browser = await skyvern.launch_cloud_browser()
+    page = await browser.get_working_page()
+    await page.goto("https://example.com")
+    result = await page.click(prompt="Click the 'Sign in' button")
+    print(result)
+    await browser.close()
+
+
+asyncio.run(main())
+```
+
+```typescript TypeScript
+import { Skyvern } from "@skyvern/client";
+
+const skyvern = new Skyvern({ apiKey: "YOUR_API_KEY" });
+const browser = await skyvern.launchCloudBrowser();
+const page = await browser.getWorkingPage();
+await page.goto("https://example.com");
+await page.click({ prompt: "Click the 'Sign in' button" });
+await browser.close();
+```
+</CodeGroup>
+
+---
+
+### page.fill
+
+使用 CSS 选择器、AI 提示词匹配或两者结合填写输入框。
+
+该方法支持三种模式：
+- **基于选择器**：通过 CSS 选择器向输入框填入值
+- **AI 驱动**：使用自然语言提示词（AI 从提示词中提取目标值）
+- **回退模式**（默认）：优先尝试选择器，失败时回退至 AI
+
+<CodeGroup>
+```python Python
+await page.fill(
+    selector: str | None = None,
+    value: str | None = None,
+    *,
+    prompt: str | None = None,
+    ai: str | None = 'fallback',
+    mode: str | None = None,
+    totp_identifier: str | None = None,
+    totp_url: str | None = None,
+) -> str
+```
+
+```typescript TypeScript
+page.fill(selector: string, value: string, options?: Parameters<Page["fill"]>[2]): Promise<void>
+page.fill(options: { prompt: string; value?: string; } & Partial<Parameters<Page["fill"]>[2]>): Promise<void>
+page.fill(selector: string, value: string, options: { prompt: string; } & Partial<Parameters<Page["fill"]>[2]>): Promise<void>
+```
+</CodeGroup>
+
+**参数**
+
+<ParamField path={"selector"} type={"str | None"}>
+目标输入框元素的 CSS 选择器。
+
+默认值：`None`
+</ParamField>
+
+<ParamField path={"value"} type={"str | None"}>
+要填入输入框的文本值。
+
+默认值：`None`
+</ParamField>
+
+<ParamField path={"prompt"} type={"str | None"}>
+对要填写的字段及值的自然语言描述。
+
+默认值：`None`
+</ParamField>
+
+<ParamField path={"ai"} type={"str | None"}>
+AI 行为模式。默认为 `"fallback"`，即先尝试选择器，再回退至 AI。
+
+默认值：`'fallback'` · 仅 Python
+</ParamField>
+
+<ParamField path={"mode"} type={"str | None"}>
+设为 `"direct"` 时执行原始 Playwright 填写，不启用 AI 回退或元素预处理。该操作仍会记录到数据库中以显示在时间线内。
+
+默认值：`None` · 仅 Python
+</ParamField>
+
+<ParamField path={"totp_identifier"} type={"str | None"}>
+用于基于时间的一次性密码（TOTP）输入框的 TOTP 标识符。
+
+默认值：`None` · 仅 Python
+</ParamField>
+
+<ParamField path={"totp_url"} type={"str | None"}>
+用于获取认证所需 TOTP 验证码的 URL。
+
+默认值：`None` · 仅 Python
+</ParamField>
+
+<ParamField path={"options"} type={"Parameters<Page[\"fill\"]>[2]"}>
+本次调用的 Playwright 选项。
+
+仅 TypeScript
+</ParamField>
+
+**返回值** `str` · TypeScript `Promise<void>` — 成功填入该字段的值。
+
+**示例**
+
+<CodeGroup>
+```python Python
+import asyncio
+
+from skyvern import Skyvern
+
+
+async def main() -> None:
+    skyvern = Skyvern(api_key="YOUR_API_KEY")
+    browser = await skyvern.launch_cloud_browser()
+    page = await browser.get_working_page()
+    await page.goto("https://example.com")
+    result = await page.fill(prompt="the email field", value="jane@example.com")
+    print(result)
+    await browser.close()
+
+
+asyncio.run(main())
+```
+
+```typescript TypeScript
+import { Skyvern } from "@skyvern/client";
+
+const skyvern = new Skyvern({ apiKey: "YOUR_API_KEY" });
+const browser = await skyvern.launchCloudBrowser();
+const page = await browser.getWorkingPage();
+await page.goto("https://example.com");
+await page.fill({ prompt: "the email field", value: "jane@example.com" });
+await browser.close();
+```
+</CodeGroup>
+
+---
+
+### page.select_option
+
+使用 CSS 选择器、AI 提示词匹配或两者结合从下拉框中选择选项。
+
+该方法支持三种模式：
+- **基于选择器**：通过 CSS 选择器选中指定值的选项
+- **AI 驱动**：使用自然语言提示词（AI 从提示词中提取目标值）
+- **回退模式**（默认）：优先尝试选择器，失败时回退至 AI
+
+<CodeGroup>
+```python Python
+await page.select_option(
+    selector: str | None = None,
+    value: str | None = None,
+    *,
+    prompt: str | None = None,
+    ai: str | None = 'fallback',
+) -> str | None
+```
+
+```typescript TypeScript
+page.selectOption(selector: string, values: string | string[], options?: Parameters<Page["selectOption"]>[2]): Promise<void>
+page.selectOption(options: { prompt: string; value?: string; } & Partial<Parameters<Page["selectOption"]>[2]>): Promise<void>
+page.selectOption(selector: string, values: string | string[], options: { prompt: string; } & Partial<Parameters<Page["selectOption"]>[2]>): Promise<void>
+```
+</CodeGroup>
+
+**参数**
+
+<ParamField path={"selector"} type={"str | None"}>
+目标下拉框元素的 CSS 选择器。
+
+默认值：`None`
+</ParamField>
+
+<ParamField path={"value"} type={"str | None"}>
+要选中的选项值。
+
+默认值：`None`
+</ParamField>
+
+<ParamField path={"prompt"} type={"str | None"}>
+对要选中选项的自然语言描述。
+
+默认值：`None`
+</ParamField>
+
+<ParamField path={"ai"} type={"str | None"}>
+AI 行为模式。默认为 `"fallback"`，即先尝试选择器，再回退至 AI。
+
+默认值：`'fallback'` · 仅 Python
+</ParamField>
+
+<ParamField path={"values"} type={"string | string[]"}>
+仅 TypeScript
+</ParamField>
+
+<ParamField path={"options"} type={"Parameters<Page[\"selectOption\"]>[2]"}>
+本次调用的 Playwright 选项。
+
+仅 TypeScript
+</ParamField>
+
+**返回值** `str | None` · TypeScript `Promise<void>` — 成功选中的选项值。
+
+**示例**
+
+<CodeGroup>
+```python Python
+import asyncio
+
+from skyvern import Skyvern
+
+
+async def main() -> None:
+    skyvern = Skyvern(api_key="YOUR_API_KEY")
+    browser = await skyvern.launch_cloud_browser()
+    page = await browser.get_working_page()
+    await page.goto("https://example.com")
+    result = await page.select_option(prompt="the country dropdown", value="Canada")
+    print(result)
+    await browser.close()
+
+
+asyncio.run(main())
+```
+
+```typescript TypeScript
+import { Skyvern } from "@skyvern/client";
+
+const skyvern = new Skyvern({ apiKey: "YOUR_API_KEY" });
+const browser = await skyvern.launchCloudBrowser();
+const page = await browser.getWorkingPage();
+await page.goto("https://example.com");
+await page.selectOption({ prompt: "the country dropdown", value: "Canada" });
+await browser.close();
+```
+</CodeGroup>
+
+---
+
+### page.type
+
+使用选择器、AI 或两者结合向输入框输入文本，行为与 `fill` 相同。
+
+传入选择器时，文本会一次性填入（即 Playwright 的 `fill`），而非逐键敲击。对于需要真实按键事件的输入框，请改用 `fill_autocomplete`、`keypress`，或在 Playwright 定位器上调用 `press_sequentially`。
+
+<Note>仅限 Python：TypeScript SDK 无对应方法。</Note>
+
+<CodeGroup>
+```python Python
+await page.type(
+    selector: str | None = None,
+    value: str | None = None,
+    ai: str | None = 'fallback',
+    prompt: str | None = None,
+    totp_identifier: str | None = None,
+    totp_url: str | None = None,
+    **kwargs: Any,
+) -> str
+```
+</CodeGroup>
+
+**参数**
+
+<ParamField path={"selector"} type={"str | None"}>
+输入框的 CSS 选择器。
+
+默认值：`None`
+</ParamField>
+
+<ParamField path={"value"} type={"str | None"}>
+要输入的文本。
+
+默认值：`None`
+</ParamField>
+
+<ParamField path={"ai"} type={"str | None"}>
+AI 行为模式。默认为 `"fallback"`，即先尝试选择器，再回退至 AI。
+
+默认值：`'fallback'`
+</ParamField>
+
+<ParamField path={"prompt"} type={"str | None"}>
+对目标输入框的自然语言描述。
+
+默认值：`None`
+</ParamField>
+
+<ParamField path={"totp_identifier"} type={"str | None"}>
+当 `value` 为 TOTP 占位符时，用于指定要输入的双因素认证验证码标识符。
+
+默认值：`None`
+</ParamField>
+
+<ParamField path={"totp_url"} type={"str | None"}>
+当 `value` 为 TOTP 占位符时，Skyvern 用于获取双因素认证验证码的 URL。
+
+默认值：`None`
+</ParamField>
+
+<ParamField path={"**kwargs"} type={"Any"}>
+Playwright 选项（如 `timeout`）。
+
+仅在传入时发送
+</ParamField>
+
+**返回值** `str` — 实际输入的文本值。
+
+**示例**
+
+<CodeGroup>
+```python Python
+import asyncio
+
+from skyvern import Skyvern
+
+
+async def main() -> None:
+    skyvern = Skyvern(api_key="YOUR_API_KEY")
+    browser = await skyvern.launch_cloud_browser()
+    page = await browser.get_working_page()
+    await page.goto("https://example.com")
+    result = await page.type(selector="#search", value="skyvern")
+    print(result)
+    await browser.close()
+
+
+asyncio.run(main())
+```
+</CodeGroup>
+
+---
+
+### page.hover
+
+将鼠标悬停在 `selector` 指定的元素上。
+
+<Note>仅限 Python：TypeScript SDK 无对应方法。</Note>
+
+<CodeGroup>
+```python Python
+await page.hover(
+    selector: str,
+    *,
+    timeout: float = 5000,
+    hold_seconds: float = 0.0,
+    intention: str | None = None,
+) -> str
+```
+</CodeGroup>
+
+**参数**
+
+<ParamField path={"selector"} type={"str"} required>
+目标元素的 CSS 选择器。
+</ParamField>
+
+<ParamField path={"timeout"} type={"float"}>
+等待元素的最长超时时间（毫秒）。
+
+默认值：`5000`
+</ParamField>
+
+<ParamField path={"hold_seconds"} type={"float"}>
+鼠标悬停在元素上的保持时长（秒）。
+
+默认值：`0.0`
+</ParamField>
+
+<ParamField path={"intention"} type={"str | None"}>
+悬停意图的说明，会随操作一并记录。
+
+默认值：`None`
+</ParamField>
+
+**返回值** `str` — 悬停操作对应的选择器。
+
+**示例**
+
+<CodeGroup>
+```python Python
+import asyncio
+
+from skyvern import Skyvern
+
+
+async def main() -> None:
+    skyvern = Skyvern(api_key="YOUR_API_KEY")
+    browser = await skyvern.launch_cloud_browser()
+    page = await browser.get_working_page()
+    await page.goto("https://example.com")
+    result = await page.hover(selector="#account-menu")
+    print(result)
+    await browser.close()
+
+
+asyncio.run(main())
+```
+</CodeGroup>
+
+---
+
+### page.upload_file
+
+使用选择器、AI 或两者结合向文件输入框上传文件。
+
+<Note>仅限 Python：TypeScript SDK 无对应方法。</Note>
+
+<CodeGroup>
+```python Python
+await page.upload_file(
+    selector: str | None = None,
+    files: str | None = None,
+    *,
+    prompt: str | None = None,
+    ai: str | None = 'fallback',
+) -> str
+```
+</CodeGroup>
+
+**参数**
+
+<ParamField path={"selector"} type={"str | None"}>
+文件输入框的 CSS 选择器。
+
+默认值：`None`
+</ParamField>
+
+<ParamField path={"files"} type={"str | None"}>
+要上传文件的 URL，每次调用仅支持单个文件。
+
+默认值：`None`
+</ParamField>
+
+<ParamField path={"prompt"} type={"str | None"}>
+对目标文件输入框的自然语言描述。
+
+默认值：`None`
+</ParamField>
+
+<ParamField path={"ai"} type={"str | None"}>
+AI 行为模式。在默认的 `"fallback"` 模式下，仅传选择器时会直接通过选择器上传；传入提示词时，会先尝试选择器，随后始终由 AI 执行上传（仅在选择器有效时复用该选择器）。
+
+默认值：`'fallback'`
+</ParamField>
+
+**返回值** `str` — 已上传文件的 URL。
+
+**示例**
+
+<CodeGroup>
+```python Python
+import asyncio
+
+from skyvern import Skyvern
+
+
+async def main() -> None:
+    skyvern = Skyvern(api_key="YOUR_API_KEY")
+    browser = await skyvern.launch_cloud_browser()
+    page = await browser.get_working_page()
+    await page.goto("https://example.com")
+    result = await page.upload_file(
+        files="https://example.com/resume.pdf",
+        prompt="the resume upload field",
+    )
+    print(result)
+    await browser.close()
+
+
+asyncio.run(main())
+```
+</CodeGroup>
+
+---
+
+### page.keypress
+
+按下一个或多个按键，例如 `["Enter"]` 或 `["Control", "a"]`。
+
+<Note>仅限 Python：TypeScript SDK 无对应方法。</Note>
+
+<CodeGroup>
+```python Python
+await page.keypress(keys: list[str], hold: bool = False, duration: float = 0) -> None
+```
+</CodeGroup>
+
+**参数**
+
+<ParamField path={"keys"} type={"list[str]"} required>
+要按下的按键列表，使用 Playwright 按键名称。
+</ParamField>
+
+<ParamField path={"hold"} type={"bool"}>
+是否按住按键持续 `duration` 秒，而非点按。
+
+默认值：`False`
+</ParamField>
+
+<ParamField path={"duration"} type={"float"}>
+当 `hold` 为 `True` 时的按住时长（秒）。
+
+默认值：`0`
+</ParamField>
+
+**返回值** `None`
+
+**示例**
+
+<CodeGroup>
+```python Python
+import asyncio
+
+from skyvern import Skyvern
+
+
+async def main() -> None:
+    skyvern = Skyvern(api_key="YOUR_API_KEY")
+    browser = await skyvern.launch_cloud_browser()
+    page = await browser.get_working_page()
+    await page.goto("https://example.com")
+    await page.keypress(keys=["Enter"])
+    await browser.close()
+
+
+asyncio.run(main())
+```
+</CodeGroup>
+
+---
+
+### page.scroll
+
+按指定像素值滚动页面。
+
+<Note>仅限 Python：TypeScript SDK 无对应方法。</Note>
+
+<CodeGroup>
+```python Python
+await page.scroll(scroll_x: int, scroll_y: int) -> None
+```
+</CodeGroup>
+
+**参数**
+
+<ParamField path={"scroll_x"} type={"int"} required>
+水平滚动的像素数（负值表示向左滚动）。
+</ParamField>
+
+<ParamField path={"scroll_y"} type={"int"} required>
+垂直滚动的像素数（负值表示向上滚动）。
+</ParamField>
+
+**返回值** `None`
+
+**示例**
+
+<CodeGroup>
+```python Python
+import asyncio
+
+from skyvern import Skyvern
+
+
+async def main() -> None:
+    skyvern = Skyvern(api_key="YOUR_API_KEY")
+    browser = await skyvern.launch_cloud_browser()
+    page = await browser.get_working_page()
+    await page.goto("https://example.com")
+    await page.scroll(scroll_x=0, scroll_y=600)
+    await browser.close()
+
+
+asyncio.run(main())
+```
+</CodeGroup>
+
+---
+
+### page.drag
+
+从起点开始沿指定坐标路径拖拽鼠标。
+
+<Note>仅限 Python：TypeScript SDK 无对应方法。</Note>
+
+<CodeGroup>
+```python Python
+await page.drag(start_x: int, start_y: int, path: list[tuple[int, int]]) -> None
+```
+</CodeGroup>
+
+**参数**
+
+<ParamField path={"start_x"} type={"int"} required>
+起始水平坐标（像素）。
+</ParamField>
+
+<ParamField path={"start_y"} type={"int"} required>
+起始垂直坐标（像素）。
+</ParamField>
+
+<ParamField path={"path"} type={"list[tuple[int, int]]"} required>
+拖拽途经的坐标点 `(x, y)` 列表，在最后一个点松开鼠标。
+</ParamField>
+
+**返回值** `None`
+
+**示例**
+
+<CodeGroup>
+```python Python
+import asyncio
+
+from skyvern import Skyvern
+
+
+async def main() -> None:
+    skyvern = Skyvern(api_key="YOUR_API_KEY")
+    browser = await skyvern.launch_cloud_browser()
+    page = await browser.get_working_page()
+    await page.goto("https://example.com")
+    await page.drag(start_x=100, start_y=200, path=[[300, 200]])
+    await browser.close()
+
+
+asyncio.run(main())
+```
+</CodeGroup>
+
+---
+
+### page.move
+
+将鼠标光标移动到页面上的指定坐标点。
+
+<Note>仅限 Python：TypeScript SDK 无对应方法。</Note>
+
+<CodeGroup>
+```python Python
+await page.move(x: int, y: int) -> None
+```
+</CodeGroup>
+
+**参数**
+
+<ParamField path={"x"} type={"int"} required>
+距视口左侧的水平坐标（像素）。
+</ParamField>
+
+<ParamField path={"y"} type={"int"} required>
+距视口顶部的垂直坐标（像素）。
+</ParamField>
+
+**返回值** `None`
+
+**示例**
+
+<CodeGroup>
+```python Python
+import asyncio
+
+from skyvern import Skyvern
+
+
+async def main() -> None:
+    skyvern = Skyvern(api_key="YOUR_API_KEY")
+    browser = await skyvern.launch_cloud_browser()
+    page = await browser.get_working_page()
+    await page.goto("https://example.com")
+    await page.move(x=100, y=200)
+    await browser.close()
+
+
+asyncio.run(main())
+```
+</CodeGroup>
+
+---
+
+### page.wait
+
+暂停脚本执行固定时长，并记录为等待操作。
+
+<Note>仅限 Python：TypeScript SDK 无对应方法。</Note>
+
+<CodeGroup>
+```python Python
+await page.wait(seconds: float | None = None) -> None
+```
+</CodeGroup>
+
+**参数**
+
+<ParamField path={"seconds"} type={"float | None"}>
+等待时长（秒）。
+
+默认值：`None`
+</ParamField>
+
+**返回值** `None`
+
+**示例**
+
+<CodeGroup>
+```python Python
+import asyncio
+
+from skyvern import Skyvern
+
+
+async def main() -> None:
+    skyvern = Skyvern(api_key="YOUR_API_KEY")
+    browser = await skyvern.launch_cloud_browser()
+    page = await browser.get_working_page()
+    await page.goto("https://example.com")
+    await page.wait()
+    await browser.close()
+
+
+asyncio.run(main())
+```
+</CodeGroup>
+
+---
+
+### page.download_file
+
+在缓存脚本回放期间从 URL 下载文件并保存到本地。
+
+<Note>仅限 Python：TypeScript SDK 无对应方法。</Note>
+
+<CodeGroup>
+```python Python
+await page.download_file(
+    file_name: str | None = None,
+    download_url: str | None = None,
+) -> str
+```
+</CodeGroup>
+
+**参数**
+
+<ParamField path={"file_name"} type={"str | None"}>
+原始文件名（用于日志记录或参考）。为空时默认使用 UUID。
+
+默认值：`None`
+</ParamField>
+
+<ParamField path={"download_url"} type={"str | None"}>
+要下载文件的 URL。
+
+默认值：`None`
+</ParamField>
+
+**返回值** `str` — 文件在本地保存的路径。
+
+**示例**
+
+<CodeGroup>
+```python Python
+import asyncio
+
+from skyvern import Skyvern
+
+
+async def main() -> None:
+    skyvern = Skyvern(api_key="YOUR_API_KEY")
+    browser = await skyvern.launch_cloud_browser()
+    page = await browser.get_working_page()
+    await page.goto("https://example.com")
+    result = await page.download_file(download_url="https://example.com/invoice.pdf")
+    print(result)
+    await browser.close()
+
+
+asyncio.run(main())
+```
+</CodeGroup>
+
+---
+
+### page.reload_page
+
+重新加载当前页面，并记录为一次操作。
+
+<Note>仅限 Python：TypeScript SDK 无对应方法。</Note>
+
+<CodeGroup>
+```python Python
+await page.reload_page() -> None
+```
+</CodeGroup>
+
+**返回值** `None`
+
+**示例**
+
+<CodeGroup>
+```python Python
+import asyncio
+
+from skyvern import Skyvern
+
+
+async def main() -> None:
+    skyvern = Skyvern(api_key="YOUR_API_KEY")
+    browser = await skyvern.launch_cloud_browser()
+    page = await browser.get_working_page()
+    await page.goto("https://example.com")
+    await page.reload_page()
+    await browser.close()
+
+
+asyncio.run(main())
+```
+</CodeGroup>

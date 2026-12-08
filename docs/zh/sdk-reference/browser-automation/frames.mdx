@@ -1,0 +1,154 @@
+---
+title: "Frame 框架"
+description: "在 iframe 内部执行操作。"
+slug: zh/sdk-reference/browser-automation/frames
+keywords:
+  - "iframe"
+  - "frame_switch"
+---
+
+{/* Generated from the Skyvern SDK source (signatures and docstrings). Do not edit by hand; change the SDK docstrings. */}
+
+切换页面的工作 frame 以在 iframe 内部执行操作，完成后再切换回主页面。
+
+---
+
+## page.frame_switch
+
+将当前工作上下文切换至指定 iframe。必须且仅能传入一个参数。
+
+<Note>仅限 Python：TypeScript SDK 无对应方法。</Note>
+
+<CodeGroup>
+```python Python
+await page.frame_switch(
+    *,
+    selector: str | None = None,
+    name: str | None = None,
+    index: int | None = None,
+) -> dict[str, Any]
+```
+</CodeGroup>
+
+**参数**
+
+<ParamField path={"selector"} type={"str | None"}>
+iframe 元素的 CSS 选择器（内部使用 `content_frame()`）。
+
+默认值：`None`
+</ParamField>
+
+<ParamField path={"name"} type={"str | None"}>
+Frame 的 `name` 属性。
+
+默认值：`None`
+</ParamField>
+
+<ParamField path={"index"} type={"int | None"}>
+Frame 在 `page.frames` 列表中的索引（`0` 表示主 frame）。
+
+默认值：`None`
+</ParamField>
+
+**返回值** `dict[str, Any]` — 包含 frame 的 `name`、`url` 以及用于切换的参数的字典。
+
+**示例**
+
+<CodeGroup>
+```python Python
+import asyncio
+
+from skyvern import Skyvern
+
+
+async def main() -> None:
+    skyvern = Skyvern(api_key="YOUR_API_KEY")
+    browser = await skyvern.launch_cloud_browser()
+    page = await browser.get_working_page()
+    await page.goto("https://example.com")
+    result = await page.frame_switch(selector="#payment-iframe")
+    print(result)
+    await browser.close()
+
+
+asyncio.run(main())
+```
+</CodeGroup>
+
+---
+
+## page.frame_main
+
+切换回主页面 frame，清除当前工作 iframe。
+
+<Note>仅限 Python：TypeScript SDK 无对应方法。</Note>
+
+<CodeGroup>
+```python Python
+page.frame_main() -> dict[str, str]
+```
+</CodeGroup>
+
+**返回值** `dict[str, str]`
+
+**示例**
+
+<CodeGroup>
+```python Python
+import asyncio
+
+from skyvern import Skyvern
+
+
+async def main() -> None:
+    skyvern = Skyvern(api_key="YOUR_API_KEY")
+    browser = await skyvern.launch_cloud_browser()
+    page = await browser.get_working_page()
+    await page.goto("https://example.com")
+    result = page.frame_main()
+    print(result)
+    await browser.close()
+
+
+asyncio.run(main())
+```
+</CodeGroup>
+
+---
+
+## page.frame_list
+
+列出当前页面上的所有 frame。
+
+<Note>仅限 Python：TypeScript SDK 无对应方法。</Note>
+
+<CodeGroup>
+```python Python
+await page.frame_list() -> list[dict[str, Any]]
+```
+</CodeGroup>
+
+**返回值** `list[dict[str, Any]]` — 包含每个 frame 的 `name`、`url`、`is_main` 和 `index` 的字典列表。
+
+**示例**
+
+<CodeGroup>
+```python Python
+import asyncio
+
+from skyvern import Skyvern
+
+
+async def main() -> None:
+    skyvern = Skyvern(api_key="YOUR_API_KEY")
+    browser = await skyvern.launch_cloud_browser()
+    page = await browser.get_working_page()
+    await page.goto("https://example.com")
+    result = await page.frame_list()
+    print(result)
+    await browser.close()
+
+
+asyncio.run(main())
+```
+</CodeGroup>

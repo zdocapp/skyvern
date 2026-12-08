@@ -1,0 +1,154 @@
+---
+title: "产物"
+description: "列出运行生成的截图、录屏和日志。"
+slug: zh/sdk-reference/artifacts
+keywords:
+  - "artifact"
+  - "screenshot"
+  - "recording"
+---
+
+{/* Generated from the Skyvern SDK source (signatures and docstrings). Do not edit by hand; change the SDK docstrings. */}
+
+产物是运行过程中生成的文件，包括截图、录屏、HTML 快照和日志。
+
+本页中的每个方法都接受 `request_options`（Python）或末尾的 `requestOptions` 参数（TypeScript），用于针对单次调用覆盖超时时间、重试次数或请求头；详见[请求选项](/zh/sdk-reference/overview#request-options)。
+
+---
+
+## get_run_artifacts
+
+获取某次运行的产物
+
+<CodeGroup>
+```python Python
+await skyvern.get_run_artifacts(
+    run_id: str,
+    *,
+    artifact_type: ArtifactType | Sequence[ArtifactType] | None = None,
+) -> list[Artifact]
+```
+
+```typescript TypeScript
+skyvern.getRunArtifacts(runId: string, request?: GetRunArtifactsRequest): Promise<Artifact[]>
+```
+</CodeGroup>
+
+**参数**
+
+<ParamField path={"run_id"} type={"str"} required>
+任务运行或工作流运行的 ID。
+
+TypeScript：`runId`
+</ParamField>
+
+<ParamField path={"artifact_type"} type={"ArtifactType | Sequence[ArtifactType] | None"}>
+默认值：`None`
+</ParamField>
+
+**返回值** `list[Artifact]` · TypeScript `Promise<Artifact[]>`
+
+<Accordion title="Artifact 字段">
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `created_at` | `str` | 任务的创建时间戳。 |
+| `modified_at` | `str` | 任务的修改时间戳。 |
+| `artifact_id` | `str` |  |
+| `artifact_type` | `"recording" \| "audio" \| "session_replay" \| "eval_score" \| "eval_trajectory" \| "eval_rubrics" \| "browser_console_log" \| "browser_session_action_log" \| "skyvern_log" \| "skyvern_log_raw" \| "screenshot" \| "screenshot_llm" \| "screenshot_action" \| "screenshot_final" \| "screenshot_proxy" \| "screenshot_pre_submit" \| "llm_prompt" \| "llm_request" \| "llm_response" \| "llm_response_parsed" \| "llm_response_rendered" \| "visible_elements_id_css_map" \| "visible_elements_id_frame_map" \| "visible_elements_tree" \| "visible_elements_tree_trimmed" \| "visible_elements_tree_in_prompt" \| "hashed_href_map" \| "visible_elements_id_xpath_map" \| "html" \| "html_scrape" \| "html_action" \| "html_pre_submit" \| "trace" \| "har" \| "script_file" \| "pdf" \| "step_archive" \| "task_archive" \| "search_response" \| "download" \| "unknown"` |  |
+| `uri` | `str` |  |
+| `bundle_key` | `str \| None` |  |
+| `checksum` | `str \| None` |  |
+| `file_size` | `int \| None` |  |
+| `task_id` | `str \| None` |  |
+| `step_id` | `str \| None` |  |
+| `workflow_run_id` | `str \| None` |  |
+| `workflow_run_block_id` | `str \| None` |  |
+| `run_id` | `str \| None` |  |
+| `browser_session_id` | `str \| None` |  |
+| `observer_cruise_id` | `str \| None` |  |
+| `observer_thought_id` | `str \| None` |  |
+| `ai_suggestion_id` | `str \| None` |  |
+| `signed_url` | `str \| None` |  |
+| `archived` | `bool \| None` |  |
+| `organization_id` | `str` |  |
+
+</Accordion>
+
+**示例**
+
+<CodeGroup>
+```python Python
+import asyncio
+
+from skyvern import Skyvern
+
+
+async def main() -> None:
+    skyvern = Skyvern(api_key="YOUR_API_KEY")
+    result = await skyvern.get_run_artifacts(run_id="tsk_v2_123")
+    print(result)
+
+
+asyncio.run(main())
+```
+
+```typescript TypeScript
+import { Skyvern } from "@skyvern/client";
+
+const skyvern = new Skyvern({ apiKey: "YOUR_API_KEY" });
+const result = await skyvern.getRunArtifacts("tsk_v2_123");
+console.log(result);
+```
+</CodeGroup>
+
+---
+
+## artifacts.get_artifact_content
+
+下载产物的原始内容（支持打包产物）。
+
+<CodeGroup>
+```python Python
+await skyvern.artifacts.get_artifact_content(artifact_id: str) -> Any | None
+```
+
+```typescript TypeScript
+skyvern.artifacts.getArtifactContent(artifactId: string): Promise<unknown>
+```
+</CodeGroup>
+
+**参数**
+
+<ParamField path={"artifact_id"} type={"str"} required>
+TypeScript：`artifactId`
+</ParamField>
+
+**返回值** `Any | None` · TypeScript `Promise<unknown>` — 产物原始内容
+
+**示例**
+
+<CodeGroup>
+```python Python
+import asyncio
+
+from skyvern import Skyvern
+
+
+async def main() -> None:
+    skyvern = Skyvern(api_key="YOUR_API_KEY")
+    result = await skyvern.artifacts.get_artifact_content(artifact_id="a_123")
+    print(result)
+
+
+asyncio.run(main())
+```
+
+```typescript TypeScript
+import { Skyvern } from "@skyvern/client";
+
+const skyvern = new Skyvern({ apiKey: "YOUR_API_KEY" });
+const result = await skyvern.artifacts.getArtifactContent("a_123");
+console.log(result);
+```
+</CodeGroup>

@@ -1,0 +1,299 @@
+---
+title: 概览
+subtitle: 安装、认证并配置 Skyvern 客户端
+slug: zh/sdk-reference/overview
+keywords:
+  - install
+  - pip
+  - api key
+  - client
+  - configuration
+  - authentication
+  - environment
+  - local mode
+  - timeout
+  - request options
+---
+
+Skyvern SDK 将 REST API 封装为带类型定义的客户端，并内置基于 Playwright 的浏览器自动化能力。
+
+## 安装 {#install}
+
+<CodeGroup>
+```bash Python
+# Requires Python 3.11+
+pip install skyvern
+```
+
+```bash TypeScript
+# Requires Node.js 18+ (also compatible with Bun, Deno, and Cloudflare Workers)
+npm install @skyvern/client
+```
+</CodeGroup>
+
+<Note>
+`pip install skyvern` 是面向 Skyvern Cloud 与远程 API 调用的轻量版 SDK。如需使用嵌入式本地 SDK 功能（如 `Skyvern.local()` 与本地浏览器控制），请运行 `pip install "skyvern[local]"`。如需本地服务器和本地 stdio MCP 命令，请运行 `pip install "skyvern[server]"`。引导式快速入门和数据库迁移目前需要 Docker Compose 或源码检出。
+</Note>
+
+---
+
+## 初始化客户端 {#initialize-the-client}
+
+使用你的 API 密钥创建 `Skyvern` 实例。所有方法均为异步方法。
+
+<CodeGroup>
+```python Python
+import asyncio
+from skyvern import Skyvern
+
+async def main():
+    # All methods are coroutines - wrap in async and use asyncio.run()
+    # If inside FastAPI/Django ASGI, await directly without asyncio.run()
+    client = Skyvern(api_key="YOUR_API_KEY")
+
+    result = await client.run_task(
+        prompt="Get the title of the top post on Hacker News",
+        url="https://news.ycombinator.com",
+        wait_for_completion=True,
+    )
+    print(result.output)
+
+asyncio.run(main())
+```
+
+```typescript TypeScript
+import { Skyvern } from "@skyvern/client";
+
+// All methods return promises
+const skyvern = new Skyvern({ apiKey: "YOUR_API_KEY" });
+
+const result = await skyvern.runTask({
+  prompt: "Get the title of the top post on Hacker News",
+  url: "https://news.ycombinator.com",
+  waitForCompletion: true,
+});
+console.log(result.output);
+```
+</CodeGroup>
+
+### 构造函数参数 {#constructor-parameters}
+
+| 参数 | 类型 | 默认值 | 说明 |
+|-----------|------|---------|-------------|
+| `api_key` / `apiKey` | `str` / `string` | - | **必填。** 你的 Skyvern API 密钥，可在 [app.skyvern.com/settings](https://app.skyvern.com/settings/) 获取。 |
+| `environment` | `SkyvernEnvironment` | `CLOUD` / `Cloud` | 目标环境，参阅[环境](#environments)。 |
+| `base_url` / `baseUrl` | `str` / `string` | `None` | 用于自托管部署的自定义 API 基础 URL。 |
+| `timeout` / `timeoutInSeconds` | `float` / `number` | `None` / `60` | HTTP 请求超时时间（秒）。 |
+| `maxRetries`（仅 TypeScript） | `number` | `2` | 失败请求的重试次数。Python 构造函数不提供 `max_retries`；请改为按请求传入 `RequestOptions(max_retries=...)`（参阅[请求选项](#request-options)）。 |
+| `headers` | `dict` / `Record<string, string>` | `None` | 随每次请求附带的额外请求头。 |
+
+<Accordion title="仅限 Python 的构造函数选项">
+
+| 参数 | 类型 | 默认值 | 说明 |
+|-----------|------|---------|-------------|
+| `follow_redirects` | `bool` | `True` | 是否跟随 HTTP 重定向。 |
+| `httpx_client` | `httpx.AsyncClient` | `None` | 传入自定义的 httpx 客户端，用于自定义 TLS、代理或连接池。 |
+
+</Accordion>
+
+---
+
+## 环境 {#environments}
+
+内置三种环境 URL：
+
+<CodeGroup>
+```python Python
+from skyvern.client import SkyvernEnvironment
+```
+
+```typescript TypeScript
+import { SkyvernEnvironment } from "@skyvern/client";
+```
+</CodeGroup>
+
+| 环境 | URL | 适用场景 |
+|-------------|-----|-------------|
+| `CLOUD` / `Cloud` | `https://api.skyvern.com` | Skyvern Cloud（默认） |
+| `STAGING` / `Staging` | `https://api-staging.skyvern.com` | 预发布环境 |
+| `LOCAL` / `Local` | `http://localhost:8000` | 通过 `skyvern run server` 启动的本地服务器 |
+
+连接自定义 URL 的自托管实例：
+
+<CodeGroup>
+```python Python
+client = Skyvern(
+    api_key="YOUR_API_KEY",
+    base_url="https://skyvern.your-company.com",
+)
+```
+
+```typescript TypeScript
+const skyvern = new Skyvern({
+  apiKey: "YOUR_API_KEY",
+  baseUrl: "https://skyvern.your-company.com",
+});
+```
+</CodeGroup>
+
+---
+
+## 本地模式 {#local-mode}
+
+完全在本地机器上运行 Skyvern——无需云端服务，也无需网络调用。`Skyvern.local()` 会读取你的 `.env` 文件，在当前进程内启动引擎并将客户端连接到该引擎。
+
+**前提条件：** 运行 `pip install "skyvern[local]"` 安装本地扩展。如需本地浏览器控制，还需运行 `python -m playwright install chromium`。
+
+```python
+from skyvern import Skyvern
+
+# Python only. TypeScript requires a running Skyvern server
+client = Skyvern.local()
+
+result = await client.run_task(
+    prompt="Get the title of the top post",
+    url="https://news.ycombinator.com",
+    wait_for_completion=True,
+)
+```
+
+如果你在 `skyvern quickstart` 期间配置了有界面（headful）模式，系统会打开一个 Chromium 窗口，方便你实时观看 AI 的操作过程。
+
+| 参数 | 类型 | 默认值 | 说明 |
+|-----------|------|---------|-------------|
+| `llm_config` | `LLMConfig \| LLMRouterConfig \| None` | `None` | 覆盖 LLM 配置。若省略，则使用 `.env` 中的 `LLM_KEY`。 |
+| `settings` | `dict \| None` | `None` | 在运行时覆盖 `.env` 设置，例如：`{"MAX_STEPS_PER_RUN": 100}` |
+| `use_in_memory_db` | `bool \| None` | `None` | 设为 `True` 强制使用临时内存 SQLite 数据库；设为 `False` 强制使用持久化模式（需配置 `DATABASE_STRING` 和 `SKYVERN_API_KEY`）；设为 `None` 则自动检测：配置了 `DATABASE_STRING` 时使用持久化模式，否则使用内存模式。 |
+
+---
+
+## 等待完成 {#waiting-for-completion}
+
+默认情况下，任务和 Agent 运行在入队后会立即返回。你会获得一个运行 ID，需要自行轮询结果。传入 `wait_for_completion` 可让 SDK 自动轮询，直到运行进入终态（`completed`、`failed`、`terminated`、`timed_out` 或 `canceled`）：
+
+<CodeGroup>
+```python Python
+# Returns only after the task finishes (up to 30 min by default)
+result = await client.run_task(
+    prompt="Fill out the contact form",
+    url="https://example.com/contact",
+    wait_for_completion=True,
+    timeout=600,  # give up after 10 minutes
+)
+
+# Without wait_for_completion -- returns immediately
+task = await client.run_task(
+    prompt="Fill out the contact form",
+    url="https://example.com/contact",
+)
+print(task.run_id)  # poll with client.get_run(task.run_id)
+```
+
+```typescript TypeScript
+// Returns only after the task finishes (up to 30 min by default)
+const result = await skyvern.runTask({
+  prompt: "Fill out the contact form",
+  url: "https://example.com/contact",
+  waitForCompletion: true,
+  timeout: 600, // give up after 10 minutes
+});
+
+// Without waitForCompletion -- returns immediately
+const task = await skyvern.runTask({
+  prompt: "Fill out the contact form",
+  url: "https://example.com/contact",
+});
+console.log(task.run_id); // poll with skyvern.getRun(task.run_id)
+```
+</CodeGroup>
+
+| 参数 | 类型 | 默认值 | 说明 |
+|-----------|------|---------|-------------|
+| `wait_for_completion` / `waitForCompletion` | `bool` / `boolean` | `false` | 轮询直至运行完成。 |
+| `timeout` | `float` / `number` | `1800` | 最大等待时间（秒）。 |
+
+支持用于任务运行、Agent 运行和登录操作。在 TypeScript 中也支持用于文件下载。
+
+---
+
+## 请求选项 {#request-options}
+
+每个方法都支持按单次请求覆盖超时时间、重试次数和请求头：
+
+<CodeGroup>
+```python Python
+from skyvern.client.core import RequestOptions
+
+result = await client.run_task(
+    prompt="Extract data",
+    url="https://example.com",
+    request_options=RequestOptions(
+        timeout_in_seconds=120,
+        max_retries=3,
+        additional_headers={"x-custom-header": "value"},
+    ),
+)
+```
+
+```typescript TypeScript
+// Pass as second argument to any method
+const result = await skyvern.runTask(
+  {
+    prompt: "Extract data",
+    url: "https://example.com",
+  },
+  {
+    timeoutInSeconds: 120,
+    maxRetries: 3,
+    headers: { "x-custom-header": "value" },
+  },
+);
+```
+</CodeGroup>
+
+| 选项 | 类型 | 说明 |
+|--------|------|-------------|
+| `timeout_in_seconds` / `timeoutInSeconds` | `int` / `number` | 该请求的 HTTP 超时时间。 |
+| `max_retries` / `maxRetries` | `int` / `number` | 该请求的重试次数。 |
+| `additional_headers` / `headers` | `dict` / `Record<string, string>` | 该请求的额外请求头。 |
+| `additional_query_parameters` | `dict` | 额外查询参数（仅 Python）。 |
+| `additional_body_parameters` | `dict` | 额外请求体参数（仅 Python）。 |
+| `abortSignal` | `AbortSignal` | 用于中止请求的信号（仅 TypeScript）。 |
+| `apiKey` | `string` | 覆盖该请求的 API 密钥（仅 TypeScript）。 |
+
+这些选项仅在当前单次调用中覆盖客户端级默认配置。
+
+---
+
+## 下一步 {#next-steps}
+
+<CardGroup cols={2}>
+  <Card
+    title="浏览器自动化"
+    icon="robot"
+    href="/zh/sdk-reference/browser-automation/browsers"
+  >
+    结合 Playwright 与 AI 控制浏览器
+  </Card>
+  <Card
+    title="任务"
+    icon="play"
+    href="/zh/sdk-reference/runs"
+  >
+    使用 `run_task` 运行浏览器自动化
+  </Card>
+  <Card
+    title="Agent"
+    icon="diagram-project"
+    href="/zh/sdk-reference/agents"
+  >
+    创建并运行多步骤自动化
+  </Card>
+  <Card
+    title="错误处理"
+    icon="triangle-exclamation"
+    href="/zh/sdk-reference/error-handling"
+  >
+    处理错误并配置重试机制
+  </Card>
+</CardGroup>

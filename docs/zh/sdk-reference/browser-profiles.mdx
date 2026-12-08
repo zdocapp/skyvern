@@ -1,0 +1,464 @@
+---
+title: "浏览器配置档案"
+description: "在多次运行之间保存并复用浏览器状态（Cookie、存储等）。"
+slug: zh/sdk-reference/browser-profiles
+keywords:
+  - "browser profile"
+  - "cookies"
+---
+
+{/* Generated from the Skyvern SDK source (signatures and docstrings). Do not edit by hand; change the SDK docstrings. */}
+
+浏览器配置档案是已保存的浏览器状态快照。从已完成的运行或会话中创建一个浏览器配置档案后，将其 `browser_profile_id`（`bp_…`）传入后续运行，即可直接以已登录状态启动。
+
+本页中的每个方法都接受 `request_options`（Python）或末尾的 `requestOptions` 参数（TypeScript），用于针对单次调用覆盖超时时间、重试次数或请求头；详见[请求选项](/zh/sdk-reference/overview#request-options)。
+
+---
+
+## create_browser_profile
+
+创建一个空白浏览器配置档案，或基于持久化浏览器会话或工作流运行创建浏览器配置档案。
+
+<CodeGroup>
+```python Python
+await skyvern.create_browser_profile(
+    *,
+    name: str,
+    description: str | None = ...,
+    browser_session_id: str | None = ...,
+    workflow_run_id: str | None = ...,
+    proxy_location: CreateBrowserProfileRequestProxyLocation | None = ...,
+    proxy_session_id: str | None = ...,
+) -> BrowserProfile
+```
+
+```typescript TypeScript
+skyvern.createBrowserProfile(request: CreateBrowserProfileRequest): Promise<BrowserProfile>
+```
+</CodeGroup>
+
+**参数**
+
+<ParamField path={"name"} type={"str"} required>
+浏览器配置档案的名称。
+</ParamField>
+
+<ParamField path={"description"} type={"str | None"}>
+可选的配置档案描述。
+
+仅在传入时发送
+</ParamField>
+
+<ParamField path={"browser_session_id"} type={"str | None"}>
+要转换为浏览器配置档案的持久化浏览器会话。省略此参数将创建空白配置档案。
+
+仅在传入时发送
+</ParamField>
+
+<ParamField path={"workflow_run_id"} type={"str | None"}>
+要捕获其持久化会话的工作流运行。省略此参数将创建空白配置档案。
+
+仅在传入时发送
+</ParamField>
+
+<ParamField path={"proxy_location"} type={"CreateBrowserProfileRequestProxyLocation | None"}>
+该配置档案固定代理身份的可选代理地区。
+
+仅在传入时发送
+</ParamField>
+
+<ParamField path={"proxy_session_id"} type={"str | None"}>
+该配置档案固定代理身份的显式粘性会话 ID。
+
+仅在传入时发送
+</ParamField>
+
+**返回值** `BrowserProfile` · TypeScript `Promise<BrowserProfile>`
+
+<Accordion title="BrowserProfile 字段">
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `browser_profile_id` | `str` |  |
+| `organization_id` | `str` |  |
+| `name` | `str` |  |
+| `description` | `str \| None` |  |
+| `source_browser_type` | `str \| None` |  |
+| `proxy_location` | `"RESIDENTIAL" \| "US-CA" \| "US-NY" \| "US-TX" \| "US-FL" \| "US-WA" \| "RESIDENTIAL_ES" \| "RESIDENTIAL_IE" \| "RESIDENTIAL_GB" \| "RESIDENTIAL_IN" \| "RESIDENTIAL_JP" \| "RESIDENTIAL_FR" \| "RESIDENTIAL_DE" \| "RESIDENTIAL_NZ" \| "RESIDENTIAL_ZA" \| "RESIDENTIAL_AR" \| "RESIDENTIAL_AU" \| "RESIDENTIAL_BR" \| "RESIDENTIAL_TR" \| "RESIDENTIAL_CA" \| "RESIDENTIAL_MX" \| "RESIDENTIAL_IT" \| "RESIDENTIAL_NL" \| "RESIDENTIAL_PH" \| "RESIDENTIAL_KR" \| "RESIDENTIAL_SA" \| "RESIDENTIAL_ISP" \| "NONE" \| Any \| GeoTarget \| dict[str, Any \| None] \| None` |  |
+| `proxy_session_id` | `str \| None` |  |
+| `is_managed` | `bool \| None` |  |
+| `workflow_permanent_id` | `str \| None` |  |
+| `browser_profile_key_digest` | `str \| None` |  |
+| `created_at` | `datetime` |  |
+| `modified_at` | `datetime` |  |
+| `deleted_at` | `datetime \| None` |  |
+
+</Accordion>
+
+**示例**
+
+<CodeGroup>
+```python Python
+import asyncio
+
+from skyvern import Skyvern
+
+
+async def main() -> None:
+    skyvern = Skyvern(api_key="YOUR_API_KEY")
+    result = await skyvern.create_browser_profile(
+        name="Signed-in profile",
+        browser_session_id="pbs_123",
+    )
+    print(result)
+
+
+asyncio.run(main())
+```
+
+```typescript TypeScript
+import { Skyvern } from "@skyvern/client";
+
+const skyvern = new Skyvern({ apiKey: "YOUR_API_KEY" });
+const result = await skyvern.createBrowserProfile({
+    name: "Signed-in profile",
+    browser_session_id: "pbs_123",
+});
+console.log(result);
+```
+</CodeGroup>
+
+---
+
+## get_browser_profile
+
+按 ID 获取指定的浏览器配置档案
+
+<CodeGroup>
+```python Python
+await skyvern.get_browser_profile(profile_id: str) -> BrowserProfile
+```
+
+```typescript TypeScript
+skyvern.getBrowserProfile(profileId: string): Promise<BrowserProfile>
+```
+</CodeGroup>
+
+**参数**
+
+<ParamField path={"profile_id"} type={"str"} required>
+浏览器配置档案 ID。`browser_profile_id` 以 `bp_` 开头。
+
+TypeScript：`profileId`
+</ParamField>
+
+**返回值** `BrowserProfile` · TypeScript `Promise<BrowserProfile>`
+
+<Accordion title="BrowserProfile 字段">
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `browser_profile_id` | `str` |  |
+| `organization_id` | `str` |  |
+| `name` | `str` |  |
+| `description` | `str \| None` |  |
+| `source_browser_type` | `str \| None` |  |
+| `proxy_location` | `"RESIDENTIAL" \| "US-CA" \| "US-NY" \| "US-TX" \| "US-FL" \| "US-WA" \| "RESIDENTIAL_ES" \| "RESIDENTIAL_IE" \| "RESIDENTIAL_GB" \| "RESIDENTIAL_IN" \| "RESIDENTIAL_JP" \| "RESIDENTIAL_FR" \| "RESIDENTIAL_DE" \| "RESIDENTIAL_NZ" \| "RESIDENTIAL_ZA" \| "RESIDENTIAL_AR" \| "RESIDENTIAL_AU" \| "RESIDENTIAL_BR" \| "RESIDENTIAL_TR" \| "RESIDENTIAL_CA" \| "RESIDENTIAL_MX" \| "RESIDENTIAL_IT" \| "RESIDENTIAL_NL" \| "RESIDENTIAL_PH" \| "RESIDENTIAL_KR" \| "RESIDENTIAL_SA" \| "RESIDENTIAL_ISP" \| "NONE" \| Any \| GeoTarget \| dict[str, Any \| None] \| None` |  |
+| `proxy_session_id` | `str \| None` |  |
+| `is_managed` | `bool \| None` |  |
+| `workflow_permanent_id` | `str \| None` |  |
+| `browser_profile_key_digest` | `str \| None` |  |
+| `created_at` | `datetime` |  |
+| `modified_at` | `datetime` |  |
+| `deleted_at` | `datetime \| None` |  |
+
+</Accordion>
+
+**示例**
+
+<CodeGroup>
+```python Python
+import asyncio
+
+from skyvern import Skyvern
+
+
+async def main() -> None:
+    skyvern = Skyvern(api_key="YOUR_API_KEY")
+    result = await skyvern.get_browser_profile(profile_id="bp_123")
+    print(result)
+
+
+asyncio.run(main())
+```
+
+```typescript TypeScript
+import { Skyvern } from "@skyvern/client";
+
+const skyvern = new Skyvern({ apiKey: "YOUR_API_KEY" });
+const result = await skyvern.getBrowserProfile("bp_123");
+console.log(result);
+```
+</CodeGroup>
+
+---
+
+## list_browser_profiles
+
+获取当前组织下的所有浏览器配置档案
+
+<CodeGroup>
+```python Python
+await skyvern.list_browser_profiles(
+    *,
+    page: int | None = None,
+    page_size: int | None = None,
+    include_deleted: bool | None = None,
+    search_key: str | None = None,
+    managed: bool | None = None,
+) -> list[BrowserProfile]
+```
+
+```typescript TypeScript
+skyvern.listBrowserProfiles(request?: ListBrowserProfilesRequest): Promise<BrowserProfile[]>
+```
+</CodeGroup>
+
+**参数**
+
+<ParamField path={"page"} type={"int | None"}>
+默认值：`None`
+</ParamField>
+
+<ParamField path={"page_size"} type={"int | None"}>
+默认值：`None`
+</ParamField>
+
+<ParamField path={"include_deleted"} type={"bool | None"}>
+是否包含已删除的浏览器配置档案。
+
+默认值：`None`
+</ParamField>
+
+<ParamField path={"search_key"} type={"str | None"}>
+不区分大小写的子串搜索，覆盖浏览器配置档案名称和描述。只要任一字段匹配，即返回该配置档案。
+
+默认值：`None`
+</ParamField>
+
+<ParamField path={"managed"} type={"bool | None"}>
+省略时返回所有配置档案；`false` 仅返回用户创建的配置档案；`true` 仅返回自动托管的配置档案。
+
+默认值：`None`
+</ParamField>
+
+**返回值** `list[BrowserProfile]` · TypeScript `Promise<BrowserProfile[]>`
+
+<Accordion title="BrowserProfile 字段">
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `browser_profile_id` | `str` |  |
+| `organization_id` | `str` |  |
+| `name` | `str` |  |
+| `description` | `str \| None` |  |
+| `source_browser_type` | `str \| None` |  |
+| `proxy_location` | `"RESIDENTIAL" \| "US-CA" \| "US-NY" \| "US-TX" \| "US-FL" \| "US-WA" \| "RESIDENTIAL_ES" \| "RESIDENTIAL_IE" \| "RESIDENTIAL_GB" \| "RESIDENTIAL_IN" \| "RESIDENTIAL_JP" \| "RESIDENTIAL_FR" \| "RESIDENTIAL_DE" \| "RESIDENTIAL_NZ" \| "RESIDENTIAL_ZA" \| "RESIDENTIAL_AR" \| "RESIDENTIAL_AU" \| "RESIDENTIAL_BR" \| "RESIDENTIAL_TR" \| "RESIDENTIAL_CA" \| "RESIDENTIAL_MX" \| "RESIDENTIAL_IT" \| "RESIDENTIAL_NL" \| "RESIDENTIAL_PH" \| "RESIDENTIAL_KR" \| "RESIDENTIAL_SA" \| "RESIDENTIAL_ISP" \| "NONE" \| Any \| GeoTarget \| dict[str, Any \| None] \| None` |  |
+| `proxy_session_id` | `str \| None` |  |
+| `is_managed` | `bool \| None` |  |
+| `workflow_permanent_id` | `str \| None` |  |
+| `browser_profile_key_digest` | `str \| None` |  |
+| `created_at` | `datetime` |  |
+| `modified_at` | `datetime` |  |
+| `deleted_at` | `datetime \| None` |  |
+
+</Accordion>
+
+**示例**
+
+<CodeGroup>
+```python Python
+import asyncio
+
+from skyvern import Skyvern
+
+
+async def main() -> None:
+    skyvern = Skyvern(api_key="YOUR_API_KEY")
+    result = await skyvern.list_browser_profiles()
+    print(result)
+
+
+asyncio.run(main())
+```
+
+```typescript TypeScript
+import { Skyvern } from "@skyvern/client";
+
+const skyvern = new Skyvern({ apiKey: "YOUR_API_KEY" });
+const result = await skyvern.listBrowserProfiles();
+console.log(result);
+```
+</CodeGroup>
+
+---
+
+## update_browser_profile
+
+更新浏览器配置档案的名称和/或描述
+
+<CodeGroup>
+```python Python
+await skyvern.update_browser_profile(
+    profile_id: str,
+    *,
+    name: str | None = ...,
+    description: str | None = ...,
+    proxy_location: UpdateBrowserProfileRequestProxyLocation | None = ...,
+    proxy_session_id: str | None = ...,
+    rotate_proxy_session_id: bool | None = ...,
+) -> BrowserProfile
+```
+
+```typescript TypeScript
+skyvern.updateBrowserProfile(profileId: string, request?: UpdateBrowserProfileRequest): Promise<BrowserProfile>
+```
+</CodeGroup>
+
+**参数**
+
+<ParamField path={"profile_id"} type={"str"} required>
+要更新的浏览器配置档案 ID。`browser_profile_id` 以 `bp_` 开头。
+
+TypeScript：`profileId`
+</ParamField>
+
+<ParamField path={"name"} type={"str | None"}>
+浏览器配置档案的新名称。
+
+仅在传入时发送
+</ParamField>
+
+<ParamField path={"description"} type={"str | None"}>
+浏览器配置档案的新描述。
+
+仅在传入时发送
+</ParamField>
+
+<ParamField path={"proxy_location"} type={"UpdateBrowserProfileRequestProxyLocation | None"}>
+该配置档案固定代理身份的可选代理地区。
+
+仅在传入时发送
+</ParamField>
+
+<ParamField path={"proxy_session_id"} type={"str | None"}>
+由 Skyvern 管理的代理粘性会话 ID（不透明标识符）。
+
+仅在传入时发送
+</ParamField>
+
+<ParamField path={"rotate_proxy_session_id"} type={"bool | None"}>
+轮换该配置档案由 Skyvern 管理的代理粘性会话 ID。
+
+仅在传入时发送
+</ParamField>
+
+**返回值** `BrowserProfile` · TypeScript `Promise<BrowserProfile>`
+
+<Accordion title="BrowserProfile 字段">
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `browser_profile_id` | `str` |  |
+| `organization_id` | `str` |  |
+| `name` | `str` |  |
+| `description` | `str \| None` |  |
+| `source_browser_type` | `str \| None` |  |
+| `proxy_location` | `"RESIDENTIAL" \| "US-CA" \| "US-NY" \| "US-TX" \| "US-FL" \| "US-WA" \| "RESIDENTIAL_ES" \| "RESIDENTIAL_IE" \| "RESIDENTIAL_GB" \| "RESIDENTIAL_IN" \| "RESIDENTIAL_JP" \| "RESIDENTIAL_FR" \| "RESIDENTIAL_DE" \| "RESIDENTIAL_NZ" \| "RESIDENTIAL_ZA" \| "RESIDENTIAL_AR" \| "RESIDENTIAL_AU" \| "RESIDENTIAL_BR" \| "RESIDENTIAL_TR" \| "RESIDENTIAL_CA" \| "RESIDENTIAL_MX" \| "RESIDENTIAL_IT" \| "RESIDENTIAL_NL" \| "RESIDENTIAL_PH" \| "RESIDENTIAL_KR" \| "RESIDENTIAL_SA" \| "RESIDENTIAL_ISP" \| "NONE" \| Any \| GeoTarget \| dict[str, Any \| None] \| None` |  |
+| `proxy_session_id` | `str \| None` |  |
+| `is_managed` | `bool \| None` |  |
+| `workflow_permanent_id` | `str \| None` |  |
+| `browser_profile_key_digest` | `str \| None` |  |
+| `created_at` | `datetime` |  |
+| `modified_at` | `datetime` |  |
+| `deleted_at` | `datetime \| None` |  |
+
+</Accordion>
+
+**示例**
+
+<CodeGroup>
+```python Python
+import asyncio
+
+from skyvern import Skyvern
+
+
+async def main() -> None:
+    skyvern = Skyvern(api_key="YOUR_API_KEY")
+    result = await skyvern.update_browser_profile(profile_id="bp_123", name="Signed-in profile")
+    print(result)
+
+
+asyncio.run(main())
+```
+
+```typescript TypeScript
+import { Skyvern } from "@skyvern/client";
+
+const skyvern = new Skyvern({ apiKey: "YOUR_API_KEY" });
+const result = await skyvern.updateBrowserProfile("bp_123", { name: "Signed-in profile" });
+console.log(result);
+```
+</CodeGroup>
+
+---
+
+## delete_browser_profile
+
+删除浏览器配置档案（软删除）
+
+<CodeGroup>
+```python Python
+await skyvern.delete_browser_profile(profile_id: str) -> None
+```
+
+```typescript TypeScript
+skyvern.deleteBrowserProfile(profileId: string): Promise<void>
+```
+</CodeGroup>
+
+**参数**
+
+<ParamField path={"profile_id"} type={"str"} required>
+要删除的浏览器配置档案 ID。`browser_profile_id` 以 `bp_` 开头。
+
+TypeScript：`profileId`
+</ParamField>
+
+**返回值** `None` · TypeScript `Promise<void>`
+
+**示例**
+
+<CodeGroup>
+```python Python
+import asyncio
+
+from skyvern import Skyvern
+
+
+async def main() -> None:
+    skyvern = Skyvern(api_key="YOUR_API_KEY")
+    await skyvern.delete_browser_profile(profile_id="bp_123")
+
+
+asyncio.run(main())
+```
+
+```typescript TypeScript
+import { Skyvern } from "@skyvern/client";
+
+const skyvern = new Skyvern({ apiKey: "YOUR_API_KEY" });
+await skyvern.deleteBrowserProfile("bp_123");
+```
+</CodeGroup>

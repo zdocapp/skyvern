@@ -1,0 +1,343 @@
+---
+title: 错误处理
+subtitle: 处理 API 错误、超时并配置重试机制
+description: 在 Skyvern Python SDK 中处理 API 错误、超时并配置重试机制，涵盖错误类型、异常处理、HTTP 与完成超时、重试配置，以及运行失败与 API 错误的区别。
+slug: zh/sdk-reference/error-handling
+keywords:
+  - BadRequestError
+  - ForbiddenError
+  - NotFoundError
+  - ConflictError
+  - UnprocessableEntityError
+  - timeout
+  - retry
+  - polling
+  - run status
+  - failure
+---
+
+SDK 会为 API 错误抛出带类型定义的异常。在 Python 中，所有错误均继承自 `ApiError`；在 TypeScript 中，所有错误均继承自 `SkyvernError`。两者均包含 HTTP 状态码、响应体和响应头。
+
+---
+
+## 错误类型 {#error-types}
+
+| 异常 | 状态码 | 触发条件 |
+|-----------|-------------|------------------|
+| `BadRequestError` | 400 | 请求参数无效。 |
+| `ForbiddenError` | 403 | API 密钥无效或缺失。 |
+| `NotFoundError` | 404 | 未找到目标资源（运行、工作流、会话）。 |
+| `ConflictError` | 409 | 资源冲突（例如重复创建）。 |
+| `UnprocessableEntityError` | 422 | 请求校验失败。 |
+| `RangeNotSatisfiableError` | 416 | 请求的产物内容字节范围无效。 |
+| `InternalServerError` | 500 | 服务端意外错误。 |
+| `ApiError`（Python）/ `SkyvernError`（TS） | 任意 | 所有 API 错误的基类，可作为兜底捕获。 |
+| `SkyvernTimeoutError`（仅 TS） | - | HTTP 请求超时。 |
+
+从包中导入错误类：
+
+<CodeGroup>
+```python Python
+from skyvern.client.core import ApiError
+from skyvern.client.errors import (
+    BadRequestError,
+    ForbiddenError,
+    NotFoundError,
+    ConflictError,
+    UnprocessableEntityError,
+    RangeNotSatisfiableError,
+    InternalServerError,
+)
+```
+
+```typescript TypeScript
+import { SkyvernError, SkyvernTimeoutError, SkyvernApi } from "@skyvern/client";
+
+// Base errors are top-level exports:
+//   SkyvernError          - base class for all API errors
+//   SkyvernTimeoutError   - HTTP request timed out
+
+// HTTP status error subclasses are accessed via the SkyvernApi namespace:
+//   SkyvernApi.BadRequestError          - 400
+//   SkyvernApi.ForbiddenError           - 403
+//   SkyvernApi.NotFoundError            - 404
+//   SkyvernApi.ConflictError            - 409
+//   SkyvernApi.UnprocessableEntityError - 422
+//   SkyvernApi.RangeNotSatisfiableError - 416
+//   SkyvernApi.InternalServerError      - 500
+```
+</CodeGroup>
+
+Python 的具体错误类位于 `skyvern.client.errors`，基类 `ApiError` 位于 `skyvern.client.core`。
+
+<Warning>
+**TypeScript：** `SkyvernError` 和 `SkyvernTimeoutError` 为顶层导出。具体的 HTTP 状态码错误（如 `BadRequestError` 等）继承自 `SkyvernError`，需通过 `SkyvernApi` 命名空间访问。
+</Warning>
+
+---
+
+## 捕获错误 {#catching-errors}
+
+<CodeGroup>
+```python Python
+from skyvern import Skyvern
+from skyvern.client.core import ApiError
+from skyvern.client.errors import NotFoundError
+
+client = Skyvern(api_key="YOUR_API_KEY")
+
+try:
+    run = await client.get_run("tsk_nonexistent")
+except NotFoundError as e:
+    print(f"Run not found: {e.body}")
+except ApiError as e:
+    print(f"API error {e.status_code}: {e.body}")
+```
+
+```typescript TypeScript
+import { Skyvern, SkyvernError, SkyvernApi } from "@skyvern/client";
+
+const skyvern = new Skyvern({ apiKey: "YOUR_API_KEY" });
+
+try {
+  const run = await skyvern.getRun("tsk_nonexistent");
+} catch (e) {
+  if (e instanceof SkyvernApi.NotFoundError) {
+    console.log(`Run not found: ${e.body}`);
+  } else if (e instanceof SkyvernError) {
+    console.log(`API error ${e.statusCode}: ${e.body}`);
+  }
+}
+```
+</CodeGroup>
+
+### 错误属性 {#error-properties}
+
+每个错误对象都包含以下属性：
+
+| 属性（Python） | 属性（TS） | 类型 | 说明 |
+|-------------------|---------------|------|-------------|
+| `status_code` | `statusCode` | `int \| None` | HTTP 状态码。 |
+| `body` | `body` | `Any` | 响应体（通常是包含错误详情的字典）。 |
+| `headers` | - | `dict[str, str] \| None` | 响应头。 |
+| - | `rawResponse` | `RawResponse \| undefined` | 原始 HTTP 响应（仅 TS）。 |
+| - | `message` | `string` | 人类可读的错误信息（仅 TS）。 |
+
+---
+
+## 超时 {#timeouts}
+
+适用两种不同的超时机制：
+
+### HTTP 请求超时 {#http-request-timeout}
+
+控制 SDK 等待 Skyvern API 返回 HTTP 响应的最长时间，可在构造函数或单次请求中设置：
+
+<CodeGroup>
+```python Python
+# Global timeout (applies to all requests)
+client = Skyvern(api_key="YOUR_API_KEY", timeout=30.0)
+
+# Per-request timeout
+from skyvern.client.core import RequestOptions
+
+result = await client.get_run(
+    "tsk_abc123",
+    request_options=RequestOptions(timeout_in_seconds=10),
+)
+```
+
+```typescript TypeScript
+// Global timeout (applies to all requests)
+const skyvern = new Skyvern({
+  apiKey: "YOUR_API_KEY",
+  timeoutInSeconds: 30,
+});
+
+// Per-request timeout
+const result = await skyvern.getRun("tsk_abc123", {
+  timeoutInSeconds: 10,
+});
+```
+</CodeGroup>
+
+在 TypeScript 中，HTTP 请求超时时会抛出 `SkyvernTimeoutError`。
+
+### 完成超时 {#completion-timeout}
+
+控制 `wait_for_completion` / `waitForCompletion` 在放弃前持续轮询的最长时间。该项与 HTTP 超时相互独立：
+
+<CodeGroup>
+```python Python
+try:
+    result = await client.run_task(
+        prompt="Extract data",
+        url="https://example.com",
+        wait_for_completion=True,
+        timeout=300,  # Give up after 5 minutes
+    )
+except TimeoutError:
+    print("Task didn't complete in time")
+```
+
+```typescript TypeScript
+try {
+  const result = await skyvern.runTask({
+    prompt: "Extract data",
+    url: "https://example.com",
+    waitForCompletion: true,
+    timeout: 300, // Give up after 5 minutes
+  });
+} catch (e) {
+  if (e instanceof Error && e.message.includes("Timeout")) {
+    console.log("Task didn't complete in time");
+  }
+}
+```
+</CodeGroup>
+
+在 Python 中，完成超时会抛出内置的 `TimeoutError`（通过 `asyncio.timeout`），而非 `ApiError`。在 TypeScript 中，会抛出带有超时信息的标准 `Error`。
+
+---
+
+## 重试 {#retries}
+
+为瞬态故障配置自动重试，可在构造函数或单次请求中设置：
+
+<CodeGroup>
+```python Python
+from skyvern.client.core import RequestOptions
+
+result = await client.run_task(
+    prompt="Extract product data",
+    url="https://example.com/products",
+    request_options=RequestOptions(max_retries=3),
+)
+```
+
+```typescript TypeScript
+// Global retries (default: 2)
+const skyvern = new Skyvern({
+  apiKey: "YOUR_API_KEY",
+  maxRetries: 3,
+});
+
+// Per-request retries
+const result = await skyvern.runTask(
+  {
+    prompt: "Extract product data",
+    url: "https://example.com/products",
+  },
+  { maxRetries: 5 },
+);
+```
+</CodeGroup>
+
+重试仅作用于 HTTP 请求层面（网络错误、5xx 响应）。如果任务在 AI 执行层面失败，重试不会重新执行整个任务——请使用 `get_run` / `getRun` 检查状态，并按需重新发起运行。
+
+---
+
+## 中止请求（仅 TypeScript） {#abort-requests-typescript-only}
+
+使用 `AbortSignal` 取消正在进行的请求：
+
+```typescript
+const controller = new AbortController();
+
+// Cancel after 10 seconds
+setTimeout(() => controller.abort(), 10000);
+
+try {
+  const result = await skyvern.runTask(
+    {
+      prompt: "Extract data",
+      url: "https://example.com",
+    },
+    { abortSignal: controller.signal },
+  );
+} catch (e) {
+  if (e instanceof Error && e.name === "AbortError") {
+    console.log("Request was aborted");
+  }
+}
+```
+
+---
+
+## 运行失败与 API 错误的区别 {#run-failure-vs-api-errors}
+
+存在两种截然不同的失败模式：
+
+**API 错误**——HTTP 请求本身失败，SDK 会直接抛出异常。
+
+<CodeGroup>
+```python Python
+from skyvern.client.core import ApiError
+
+try:
+    result = await client.run_task(prompt="...")
+except ApiError as e:
+    print(f"API call failed: {e.status_code}")
+```
+
+```typescript TypeScript
+import { SkyvernError } from "@skyvern/client";
+
+try {
+  const result = await skyvern.runTask({ prompt: "..." });
+} catch (e) {
+  if (e instanceof SkyvernError) {
+    console.log(`API call failed: ${e.statusCode}`);
+  }
+}
+```
+</CodeGroup>
+
+**运行失败**——API 调用本身成功，但任务或 Agent 在执行过程中失败。此时不会抛出异常，需要检查 `status` 字段：
+
+<CodeGroup>
+```python Python
+result = await client.run_task(
+    prompt="Fill out the form",
+    url="https://example.com",
+    wait_for_completion=True,
+)
+
+if result.status == "failed":
+    print(f"Task failed: {result.failure_reason}")
+elif result.status == "timed_out":
+    print("Run passed its time limit")
+elif result.status == "completed":
+    print(f"Success: {result.output}")
+```
+
+```typescript TypeScript
+const result = await skyvern.runTask({
+  prompt: "Fill out the form",
+  url: "https://example.com",
+  waitForCompletion: true,
+});
+
+if (result.status === "failed") {
+  console.log(`Task failed: ${result.failure_reason}`);
+} else if (result.status === "timed_out") {
+  console.log("Run passed its time limit");
+} else if (result.status === "completed") {
+  console.log(`Success: ${JSON.stringify(result.output)}`);
+}
+```
+</CodeGroup>
+
+### 运行状态 {#run-statuses}
+
+| 状态 | 说明 |
+|--------|-------------|
+| `created` | 运行已初始化，尚未入队。 |
+| `queued` | 正在等待可用的浏览器。 |
+| `running` | AI 正在执行。 |
+| `paused` | 工作流正在等待人工交互块，非终态。 |
+| `completed` | 成功完成。 |
+| `failed` | 发生故障，或运行耗尽了步骤上限（`failure_reason` 以 "Reached the maximum steps" 开头）。 |
+| `terminated` | Agent 判定目标无法达成，例如登录被拒绝。 |
+| `timed_out` | 超出时间限制。 |
+| `canceled` | 由你或团队成员手动停止。 |

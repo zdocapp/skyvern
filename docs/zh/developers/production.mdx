@@ -1,0 +1,500 @@
+---
+title: 生产环境部署
+description: 通过 Webhook 获取运行结果、校验签名、按错误码处理失败、借助代理通过反爬检测，并控制每次运行的成本。
+keywords:
+  - webhook_url
+  - webhook signature
+  - HMAC-SHA256
+  - retry_run_webhook
+  - error_code_mapping
+  - failure_reason
+  - CAPTCHA
+  - bot detection
+  - proxy_location
+  - GeoTarget
+  - max_steps
+  - run_with
+---
+
+import WebhookSignatureVerification from "/snippets/zh/webhook-signature-verification.mdx";
+
+运行都是异步执行的。生产环境集成的典型流程是：启动运行、接收完成通知、检查结果，并在失败时决定后续处理。本页将逐一介绍这些环节。
+
+## Webhook {#webhooks}
+
+启动运行时传入 `webhook_url`。当运行进入终态（`completed`、`failed`、`terminated`、`timed_out` 或 `canceled`）时，Skyvern 会向该 URL 发送一次 POST 请求。
+
+在 Skyvern Cloud 上，取消 Agent 运行后，对应的 Webhook 可能会在取消请求返回之后才到达。如果运行当时仍在执行，Skyvern 通常会等待其完成关闭，因此载荷中会包含该运行的录屏和已下载文件。否则（例如运行仍处于 `queued` 状态），Skyvern 会在取消完成后立即发送 Webhook，此时请勿假定载荷中一定包含录屏。
+
+求职 Recipe 运行（[Apply](/zh/api-reference/recipes/apply-to-a-job) 和 [Extract](/zh/api-reference/recipes/extract-a-job-application-posting) Recipe 端点）同样支持顶层的 `webhook_url` 以及 `proxy_location`。未提供 `webhook_url` 的 Recipe 请求不会发送 Webhook；空字符串或 `null` 均视为未提供。
+
+<CodeGroup>
+```python Python
+import os
+from skyvern import Skyvern
+
+client = Skyvern(api_key=os.environ["SKYVERN_API_KEY"])
+
+# A task
+task = await client.run_task(
+    prompt="Get the title of the top post",
+    url="https://news.ycombinator.com",
+    webhook_url="https://your-server.example.com/skyvern-webhook",
+)
+
+# An agent
+run = await client.run_workflow(
+    workflow_id="wpid_123456789",
+    parameters={"invoice_month": "2026-09"},
+    webhook_url="https://your-server.example.com/skyvern-webhook",
+)
+```
+
+```typescript TypeScript
+import { Skyvern } from "@skyvern/client";
+
+const client = new Skyvern({ apiKey: process.env.SKYVERN_API_KEY! });
+
+// A task
+const task = await client.runTask({
+  prompt: "Get the title of the top post",
+  url: "https://news.ycombinator.com",
+  webhook_url: "https://your-server.example.com/skyvern-webhook",
+});
+
+// An agent
+const run = await client.runWorkflow({
+  agent_id: "wpid_123456789",
+  parameters: { invoice_month: "2026-09" },
+  webhook_url: "https://your-server.example.com/skyvern-webhook",
+});
+```
+
+```bash cURL
+curl -X POST "https://api.skyvern.com/v1/run/tasks" \
+  -H "x-api-key: $SKYVERN_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "prompt": "Get the title of the top post",
+    "url": "https://news.ycombinator.com",
+    "webhook_url": "https://your-server.example.com/skyvern-webhook"
+  }'
+```
+</CodeGroup>
+
+如需为 Agent 的每次运行配置默认 Webhook，请在 Agent 定义中设置 `webhook_callback_url`。单次运行时传入的 `webhook_url` 会覆盖该默认值。
+
+<Warning>
+不同位置的字段名有所不同。`webhook_url` 用于单次运行请求，`webhook_callback_url` 用于 Agent 定义中。如果在 Agent 定义中误写 `webhook_url`，系统不会报错，但也永远不会发送 Webhook。
+</Warning>
+
+### 载荷结构 {#payload}
+
+请求体即为 `get_run` 返回的运行对象。Agent 运行的 Webhook 还会额外携带 `failure_category`，而 `get_run` 不会返回该字段。最常用的字段如下：
+
+```json
+{
+  "run_id": "tsk_v2_123",
+  "status": "completed",
+  "output": { "top_post_title": "Show HN: A tiny Lisp in 200 lines" },
+  "failure_reason": null,
+  "errors": [],
+  "step_count": 4,
+  "run_type": "task_v2",
+  "recording_url": "https://.../recording.webm",
+  "screenshot_urls": ["https://.../screenshot_final.png"],
+  "downloaded_files": [],
+  "app_url": "https://app.skyvern.com/runs/wr_123",
+  "created_at": "2026-09-30T15:20:42.160725",
+  "finished_at": "2026-09-30T15:23:34.992815"
+}
+```
+
+| 字段 | 含义 |
+|---|---|
+| `status` | 运行的终态。 |
+| `output` | 提取的数据。即使 Webhook 投递失败，该数据依然保留。未完成的运行此处也可能包含部分数据，因此使用前请先检查 `status`。 |
+| `failure_reason` | 运行失败的自由文本原因。仅用于日志记录，不适合作为代码分支判断条件。 |
+| `errors` | 结构化错误列表。你映射的错误码会出现在 `errors[].error_code` 中。 |
+| `recording_url`、`screenshot_urls` | 签名链接，有效期 1 小时。过期后可重新获取运行信息以刷新链接。 |
+| `app_url` | 该运行在 Skyvern 应用中的查看链接。 |
+| `attempt`、`retry_pending`、`attempts` | 仅限 Agent 运行。请参阅[重试与重放](#retries-and-replay)。 |
+
+Agent 运行还会携带 `failure_category`，详见[错误处理](#error-handling)。完整 Schema 请参阅 [API 参考](/api-reference)。
+
+Skyvern 会隐藏已保存的请求头值。在 Webhook 载荷和 API 响应中，`extra_http_headers` 和 `cdp_connect_headers` 中的每个值都会以 `***` 返回。留空的值会返回为空；而作为单个输入引用的 `extra_http_headers` 值（例如 `{{ token }}`）会按原样返回。更新 Agent 或启动其运行时，为某个键传入 `***` 可保留其已存储的值。若某个 `extra_http_headers` 键传入 `***` 但没有已存储的值，请求会被以 `422` 拒绝；若某个 `cdp_connect_headers` 键传入 `***` 但没有已存储的值，该键会被丢弃。
+
+### 校验签名 {#verify-the-signature}
+
+<WebhookSignatureVerification />
+
+### 快速响应 {#respond-fast}
+
+- 请在 30 秒内返回 `2xx` 响应。即使你最终处理完了载荷，响应超时也会被记为投递失败。建议先将任务入队，然后立即返回响应。
+- URL 必须可从公网访问。Skyvern Cloud 无法访问 `localhost`。
+- 请将重复投递视为正常情况。Skyvern 可能会多次投递同一份载荷（见下文）。
+
+## 重试与重放 {#retries-and-replay}
+
+### 投递失败时 {#when-delivery-fails}
+
+Webhook 投递与运行本身相互独立。每次投递尝试在 30 秒后超时。Skyvern 最多尝试 3 次，期间依次等待约 1 秒和 2 秒。如果你的服务端返回了 `Retry-After` 响应头，Skyvern 会按该时长等待，最长 30 秒。
+
+| 响应情况 | 是否重试 |
+|---|---|
+| 超时、连接错误、`5xx`、`403`、`408`、`425`、`429` | 是 |
+| 其他任何 `4xx` | 否，本次尝试为最终结果 |
+
+对于配置了[自动重试策略](#retry-an-agent-run-automatically)的 Agent 运行，最终 Webhook 最多可进行 15 轮上述 3 次尝试的投递。即使所有投递全部失败，运行的 `status` 和 `output` 依然完整保留，不会丢失任何数据。
+
+请保留兜底机制：如果你预期某次运行已经结束却未收到 Webhook，请调用 `get_run` 查询。
+
+<CodeGroup>
+```python Python
+run = await client.get_run("tsk_v2_123")
+print(run.status, run.output)
+```
+
+```typescript TypeScript
+const run = await client.getRun("tsk_v2_123");
+console.log(run.status, run.output);
+```
+
+```bash cURL
+curl "https://api.skyvern.com/v1/runs/tsk_v2_123" \
+  -H "x-api-key: $SKYVERN_API_KEY"
+```
+</CodeGroup>
+
+### 重放 Webhook {#replay-a-webhook}
+
+修复接收端点后，可使用 `retry_run_webhook` 重新发送载荷。传入不同的 `webhook_url` 可将其发送到其他地址。
+
+<CodeGroup>
+```python Python
+from skyvern.client import RetryRunWebhookRequest
+
+result = await client.retry_run_webhook("tsk_v2_123")
+
+# Or to a different URL
+result = await client.retry_run_webhook(
+    "tsk_v2_123",
+    request=RetryRunWebhookRequest(webhook_url="https://your-server.example.com/new-hook"),
+)
+print(result.status_code, result.error)
+```
+
+```typescript TypeScript
+const result = await client.retryRunWebhook("tsk_v2_123");
+
+// Or to a different URL
+const redirected = await client.retryRunWebhook("tsk_v2_123", {
+  webhook_url: "https://your-server.example.com/new-hook",
+});
+console.log(redirected.status_code, redirected.error);
+```
+
+```bash cURL
+curl -X POST "https://api.skyvern.com/v1/runs/tsk_v2_123/retry_webhook" \
+  -H "x-api-key: $SKYVERN_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"webhook_url": "https://your-server.example.com/new-hook"}'
+```
+</CodeGroup>
+
+重放仅尝试一次，最长等待 60 秒。响应会返回 `status_code`、`latency_ms` 和 `error`。`response_body` 虽保留在 Schema 中，但始终为 `null`：Skyvern 不会返回你端点的响应正文。重放不会自动重试，因此请检查 `status_code`，必要时再次调用。重放请求使用本次调用所用的 API 密钥进行签名。
+
+### 自动重试 Agent 运行 {#retry-an-agent-run-automatically}
+
+在 Agent 定义中添加 `retry_policy`，即可在指定结果状态下自动重新运行。重试期间 `run_id` 保持不变，每次尝试都会记录在 `attempts` 中。
+
+`retry_policy` 应放在 `workflow_definition` 内部，与 `parameters` 和 `blocks` 并列。以下示例省略了这两个字段：
+
+```json
+{
+  "workflow_definition": {
+    "retry_policy": {
+      "max_retries": 2,
+      "delay_seconds": 10,
+      "webhook_on_retry": "final_only",
+      "retry_on": [
+        { "status": "terminated", "error_codes": ["portal_timeout"] },
+        { "status": "failed" }
+      ]
+    }
+  }
+}
+```
+
+<Warning>
+如果将 `retry_policy` 放在 `workflow_definition` 外部并与之并列，请求不会报错，但运行永远不会触发重试。
+</Warning>
+
+- `max_retries` 范围为 1 到 5；`delay_seconds` 范围为 0 到 3600。
+- `webhook_on_retry` 可选 `final_only`（默认值，仅在最后一次尝试后发送一次 Webhook）或 `every_attempt`。
+- 当 `retry_pending` 为 `true` 时，结果仍可能发生变化。请以 `retry_pending: false` 的载荷为准执行后续逻辑。
+- 在重试等待期间调用 `retry_run_webhook` 会返回 `409`。
+
+<Warning>
+请将 `run_id`、`attempt` 和 `retry_pending` 组合起来作为幂等键。所有尝试共用同一个 `run_id`，如果仅以 `run_id` 去重，会丢弃最后一次尝试的结果。若运行在重试延迟期间被取消，同一次尝试会发送两份载荷，先是 `retry_pending: true`，随后是 `false`。
+</Warning>
+
+## 错误处理 {#error-handling}
+
+### 运行状态 {#statuses}
+
+| 状态 | 含义 | 是否适合原样重试？ |
+|---|---|---|
+| `completed` | 已完成，请检查 `output`。 | 无需重试 |
+| `failed` | 发生异常：浏览器、网络问题，或运行用尽了步数（`failure_reason` 以 "Reached the maximum steps" 开头）。 | 通常有效 |
+| `terminated` | Agent 判断目标无法达成，例如登录被拒。[终止块](/zh/reference/blocks#terminate)也会按你设定的规则以此状态结束运行。 | 否，请先修改输入 |
+| `timed_out` | 运行超出了时间限制。 | 简化目标后再试 |
+| `canceled` | 由你或团队成员手动停止。 | 仅在确实希望运行的情况下 |
+
+`created`、`queued`、`running` 以及 `paused`（在人工交互块处等待人工介入）都不是终态。
+
+### 将失败映射到自定义错误码 {#map-failures-to-your-own-codes}
+
+`failure_reason` 是由 AI 生成的自由文本。如需在代码中进行分支判断，请传入 `error_code_mapping`：键为你自定义的错误码，值为自然语言描述。运行失败时，Skyvern 会将页面状态与你的描述进行匹配，并将匹配的错误码写入 `errors[].error_code`。
+
+<CodeGroup>
+```python Python
+run = await client.run_task(
+    prompt="Log in and download the invoice for September 2026",
+    url="https://vendor-portal.example.com",
+    error_code_mapping={
+        "login_failed": "The login is rejected, the account is locked, or MFA is required",
+        "invoice_not_found": "No invoice exists for the requested month",
+        "maintenance": "The site is down for maintenance",
+    },
+    wait_for_completion=True,
+)
+
+codes = [e.get("error_code") for e in (run.errors or [])]
+if run.status == "completed":
+    save(run.output)
+elif "login_failed" in codes:
+    alert_owner("vendor-portal login rejected")
+elif "maintenance" in codes:
+    schedule_retry(minutes=60)
+else:
+    log_failure(run.run_id, run.failure_reason)
+```
+
+```typescript TypeScript
+const run = await client.runTask({
+  prompt: "Log in and download the invoice for September 2026",
+  url: "https://vendor-portal.example.com",
+  error_code_mapping: {
+    login_failed: "The login is rejected, the account is locked, or MFA is required",
+    invoice_not_found: "No invoice exists for the requested month",
+    maintenance: "The site is down for maintenance",
+  },
+  waitForCompletion: true,
+});
+
+const codes = (run.errors ?? []).map((e) => e.error_code);
+if (run.status === "completed") {
+  save(run.output);
+} else if (codes.includes("login_failed")) {
+  alertOwner("vendor-portal login rejected");
+} else if (codes.includes("maintenance")) {
+  scheduleRetry(60);
+} else {
+  logFailure(run.run_id, run.failure_reason);
+}
+```
+</CodeGroup>
+
+每个映射错误的结构形如 `{"error_code": "login_failed", "reasoning": "...", "confidence_float": 0.95}`。在 Agent 中，请将 `error_code_mapping` 配置在具体的块上。配置了 `complete_criterion`、`terminate_criterion` 和 `error_code_mapping` 的验证块相当于断言：一旦页面出现异常状态，就会立即以你的错误码终止 Agent。详见[块参考](/zh/reference/blocks)。
+
+Skyvern 还会自动向 `errors` 中添加内置错误码，无需手动映射：
+
+- `REACH_MAX_STEPS` 和 `REACH_MAX_RETRIES`：运行用尽了步数，或某个步骤用尽了重试次数。
+- `OTP_ERROR`、`OTP_TIMEOUT` 和 `MISSING_TOTP_SOURCE`：Skyvern 无法获取一次性验证码、验证码未在超时前到达，或未配置验证码来源。
+- `OTP_OUTCOME_UNCONFIRMED`：Skyvern 已输入一次性验证码，但页面加载超时前网站未确认结果。Skyvern 不会重复输入同一个验证码。
+- `TARGET_SITE_ERROR`：对于 `failed` 或 `terminated` 的运行，Skyvern 可将网站的 HTTP 5xx 错误关联到起始页、显式导航，或已验证的链接或 POST 表单点击（包括下载控件）。对于会打开新标签页的链接和 POST 表单，如果 Skyvern 在点击期间观察到导航启动并验证了弹窗，同样适用。后台请求以及 Skyvern 无法验证的目标（如纯 JavaScript 控件）不计入此类。页面恢复正常或下载成功后可清除该错误证据。此错误码可能与 `REACH_MAX_RETRIES` 及块上自定义的错误码同时出现。
+- `ANTI_BOT_ERROR`（仅限 Skyvern Cloud）：失败的尝试遇到了反爬拦截或未能通过人机验证。当 Skyvern 能识别具体服务时，还会附加 `RECAPTCHA_ERROR`、`HCAPTCHA_ERROR`、`CLOUDFLARE_TURNSTILE_ERROR` 或 `CLOUDFLARE_ERROR`。并非每次被拦截的运行都会返回这些错误码。
+- `browser_connection_lost`（Agent 运行中）：运行丢失了浏览器连接，导致在该块处失败。
+- 以 `net::ERR_` 开头的错误码（Agent 运行中）：该块无法加载页面。这是浏览器自身的错误码，但 `net::ERR_SKYVERN_UNRESOLVABLE_HOST` 除外——该错误码由 Skyvern 在目标网站域名没有 DNS 记录时添加。
+
+来自失败块的错误还会标识具体块信息：`workflow_run_block_id`、`block_label`、`block_type`、`loop_index`（循环外为 `null`）以及 `final_url`。失败的代码块还会额外包含 `exception_class`、`exception_message`、`failing_line` 和 `source_line`，其中任意字段均可能为 `null`。
+
+### 失败分类 {#failure-categories}
+
+以 `failed`、`terminated` 或 `timed_out` 结束的 Agent 运行会附带一个 `failure_category` 列表，它会随 Webhook 以及 Agent 运行列表接口（`GET /v1/agents/runs`、`GET /v1/agents/{workflow_id}/runs`）返回，但 `get_run` 不会返回。列表中每一项包含 `category`、`confidence_float` 和 `reasoning`，第一项为最可能的原因。应用界面会将其以徽章形式显示在运行记录上。
+
+| `category` | 常规下一步处理 |
+|---|---|
+| `ANTI_BOT_DETECTION` | 参见[反爬与验证码](#anti-bot-and-captcha)。 |
+| `PROXY_ERROR` | 重试，或更换另一个 `proxy_location`。 |
+| `AUTH_FAILURE`、`CREDENTIAL_ERROR` | 检查凭据与 2FA 配置。 |
+| `MAX_STEPS_EXCEEDED`、`BUDGET_EXHAUSTED` | 调高步数上限或缩小目标范围。 |
+| `NAVIGATION_FAILURE`、`PAGE_LOAD_TIMEOUT`、`WEBSITE_ERROR` | 检查 URL，或稍后重试。 |
+| `BROWSER_ERROR`、`INFRASTRUCTURE_ERROR`、`LLM_ERROR` | 直接重试，这类错误通常是瞬时的。 |
+| `BROWSER_SESSION_EXPIRED` | 创建新的浏览器会话，或不使用会话直接运行。 |
+
+完整的分类列表请参阅[故障排查](/zh/developers/troubleshooting#failure-categories)。
+
+### 运行启动前被拒绝的请求 {#requests-rejected-before-a-run-starts}
+
+部分 Agent 运行请求根本无法启动。API 会返回 `400` 及 `detail` 说明，且不会创建运行记录，因此既没有可轮询的运行，也不会发送 Webhook。常见原因包括：必填输入参数缺失、凭据 ID 在你的组织中不存在、参数值类型错误，或传入了疑似凭据输入拼写错误的未声明键名。修正请求后重新发送即可。
+
+## 反爬与验证码 {#anti-bot-and-captcha}
+
+Skyvern Cloud 会在运行过程中自动解决常见验证码：reCAPTCHA、hCaptcha、Cloudflare Turnstile、FunCaptcha、MTCaptcha 以及文本验证码。但不能保证 100% 通过。此外，每个浏览器启动时都会移除自动化特征标志，且浏览器时区会跟随代理地区自动对齐，确保 IP 与系统时钟一致。
+
+如果网站仍然拦截运行，请按以下顺序排查：
+
+1. **使用住宅代理。** 数据中心 IP 是最常见的拦截信号。云端默认使用 `RESIDENTIAL`。涉及登录时，建议使用 `RESIDENTIAL_ISP`，以保持单一静态 IP。
+2. **复用同一个浏览器。** [浏览器会话](/zh/browsers)可在多个步骤间保持 Cookie 和 IP 一致；[浏览器配置档案](/zh/browsers)则能恢复已经通过验证的浏览器环境。
+3. **调高 `max_steps`。** 部分验证挑战（尤其是 Cloudflare）会连续跳转多个页面。
+4. **放慢操作节奏。** 在高频操作之间插入等待块。
+5. **交由人工接管。** 在应用中打开该运行，点击实时浏览器画面上的 **Take control**，手动完成验证，再点击 **Stop controlling**，运行即可从原处继续。
+
+<img src="/images/cloud/run-take-control.png" alt="实时浏览器画面，视频流上方显示 Take control 按钮" />
+
+如需统计被拦截的运行次数，可检索 `failure_category` 中的 `ANTI_BOT_DETECTION`。
+
+<Note>
+自托管 Skyvern 不会自动解决验证码。当 Agent 遇到验证码时，会暂停等待 30 秒，方便你在浏览器窗口中手动完成验证，随后继续执行。自托管服务器可通过 `EXTENSIONS` 和 `EXTENSIONS_BASE_PATH` 配置项加载 Chrome 扩展程序。详见[浏览器设置](/zh/reference/configuration#browser-settings)。
+</Note>
+
+## 代理与地理定位 {#proxies-and-geo-targeting}
+
+可在任务、Agent 运行、Agent 定义（作为其运行的默认值）或浏览器会话（会话内所有运行共享同一 IP）上设置 `proxy_location`。代理是 Skyvern Cloud 的专属功能。
+
+<CodeGroup>
+```python Python
+run = await client.run_task(
+    prompt="Get the listed price in local currency",
+    url="https://shop.example.co.uk/product/123",
+    proxy_location="RESIDENTIAL_GB",
+)
+
+# State or city level
+run = await client.run_task(
+    prompt="Get the local delivery estimate",
+    url="https://shop.example.com/product/123",
+    proxy_location={"country": "US", "subdivision": "CA", "city": "San Francisco"},
+)
+```
+
+```typescript TypeScript
+const run = await client.runTask({
+  prompt: "Get the listed price in local currency",
+  url: "https://shop.example.co.uk/product/123",
+  proxy_location: "RESIDENTIAL_GB",
+});
+
+// State or city level
+const local = await client.runTask({
+  prompt: "Get the local delivery estimate",
+  url: "https://shop.example.com/product/123",
+  proxy_location: { country: "US", subdivision: "CA", city: "San Francisco" },
+});
+```
+</CodeGroup>
+
+| 取值 | 路由方式 |
+|---|---|
+| `RESIDENTIAL` | 随机美国住宅 IP（默认）。 |
+| `RESIDENTIAL_ISP` | 静态美国 ISP IP。最适合登录和多步骤流程。 |
+| `RESIDENTIAL_AR`、`_AU`、`_BR`、`_CA`、`_DE`、`_ES`、`_FR`、`_GB`、`_IE`、`_IN`、`_IT`、`_JP`、`_KR`、`_MX`、`_NL`、`_NZ`、`_PH`、`_SA`、`_TR`、`_ZA` | 对应国家/地区的住宅 IP，例如 `RESIDENTIAL_DE`。 |
+| `NONE` | 不使用代理。 |
+
+`US-CA`、`US-NY`、`US-TX`、`US-FL` 和 `US-WA` 已弃用，目前会路由至 `RESIDENTIAL_ISP`。如需指定美国州或城市，请改传 `GeoTarget` 对象：`country`（ISO 国家代码，必填）、`subdivision`（如 `CA`）和 `city`（英文城市名）。地理定位支持上述相同的 21 个国家/地区（美国加上表所列国家代码）。城市和州级代理池规模较小。当代理服务商反复返回所请求的城市或州没有可用出口时，Skyvern 会在该次代理请求中回退到国家级别，使浏览器从该国其他地区启动而不至于失败。这种回退不会被记住：下一次代理请求（如重试或重新启动）仍会优先尝试你指定的城市或州。
+
+<Note>
+浏览器配置档案不会保留创建时所用的代理。如果希望每次运行都从相同的 IP 访问网站，请在配置档案上固定代理。详见[浏览器](/zh/browsers)。
+</Note>
+
+## 稳定性建议 {#reliability-tips}
+
+- **明确完成与终止条件。** 在每个目标末尾写清完成规则（例如“显示确认号时 COMPLETE”）和终止规则（例如“登录被拒时 TERMINATE”）。同时显式写出提交步骤：Agent 有时会在填完表单后停下。
+- **描述页面可见元素。** “表单下方的蓝色 Submit 按钮”比元素 ID 更有效，因为 Agent 是基于截图工作的。
+- **选用粒度最窄的块。** 操作块只做一件事；导航块达成单一目标；任务块则会一直执行直到它认为整个目标已完成，因此可能会不断点击每页的 **Next**。
+- **把棘手的输入说透。** 针对自动补全字段，写明“输入‘Toronto’，选择第一个匹配建议，然后继续”；针对日期字段，给出精确格式。
+- **在关键节点加断言。** 在登录后和提交前添加验证块。注意它只读取当前页面，不会读取前面块的输出。如需比对提取出的数值，请使用代码块或在自己的代码中检查 `output`。
+- **让循环具备容错能力。** 在循环上设置 `continue_on_failure: true`，并在每次迭代开头添加回到列表页的步骤。While 循环需要一个能直接体现在页面上的退出条件。
+- **加载懒加载页面。** 设置 `max_screenshot_scrolls`，让 Agent 在读取页面前先滚动加载内容。
+
+## 成本控制 {#cost-control}
+
+- **限制步数。** 任务上的 `max_steps` 或 Agent 运行上的 `max_steps_override`（TypeScript 中为 `x-max-steps-override`）可限制运行中每个任务的最大步数。触及上限的运行会以 `failed` 结束，且 `failure_reason` 包含 "Reached the maximum steps"。可将实际 `step_count` 与上限对比，若有富余则适当调低。
+- **限制时长。** Agent 运行上的 `max_elapsed_time_minutes` 会在达到指定分钟数后将其超时结束（`timed_out`）。默认 240 分钟，上限 480 分钟。
+- **运行缓存代码（自托管）。** Agent 成功运行后，自托管服务器可将记录的操作作为代码重放，无需每步都调用 AI。传入 `run_with="code"` 启用该模式，或传入 `"agent"` 强制使用 AI。若代码执行失败且开启了 `ai_fallback`，AI 会自动接管。Skyvern Cloud 不会重放从运行生成的代码，因此在云端传入 `run_with="code"` 仍会由 Agent 执行。
+- **跳过登录。** 使用已登录状态的[浏览器配置档案](/zh/browsers)，可以省去每次运行登录所消耗的步数。
+- **从最深的有效页面启动。** 尽量传入最具体的 `url` 以及 `data_extraction_schema`，避免 Agent 四处摸索。
+- **先做目标预检。** 如果可以通过 API 提前判断某个目标不值得尝试，请在打开浏览器前先调用该 API。详见[预检门控](#pre-flight-check)。
+
+<CodeGroup>
+```python Python
+run = await client.run_workflow(
+    workflow_id="wpid_123456789",
+    max_steps_override=30,
+    max_elapsed_time_minutes=30,
+)
+```
+
+```typescript TypeScript
+const run = await client.runWorkflow({
+  agent_id: "wpid_123456789",
+  "x-max-steps-override": 30,
+  max_elapsed_time_minutes: 30,
+});
+```
+</CodeGroup>
+
+套餐方案请见 [skyvern.com/pricing](https://www.skyvern.com/pricing)，各项操作的积分消耗请见[积分使用说明](/zh/cloud/account#how-credits-are-used)。自托管服务器可通过 `MAX_STEPS_PER_RUN` 设置默认步数上限，并通过 `LLM_KEY` 选择模型，详见[配置参考](/zh/reference/configuration)。
+
+### 预检门控 {#pre-flight-check}
+
+如果某个运行直到最后一步才被网站拦截，前面所有步骤的开销仍会被消耗。当有 API 能提前判断某个目标不值得尝试时，不妨先调用它，若结果为否便直接终止运行。判断来源可以是可达性检测服务、你自己的白名单，或昨日执行结果的缓存。只需三个块即可组成这道门控，且全程无需打开浏览器：
+
+1. **HTTP 请求块**（HTTP Request），标签为 `precheck`，将目标作为参数引用传入并调用 API。
+2. **条件块**（Conditional），其中一个分支继续执行后续 Agent 流程，默认分支处理其余所有情况。
+3. 默认分支上的**终止块**（Terminate），附带原因和可用于筛选运行的错误码。
+
+```yaml
+blocks:
+  - block_type: http_request
+    label: precheck
+    next_block_label: gate
+    method: GET
+    url: "https://reachability.example.com/precheck?url={{ target_url | urlencode }}"
+    headers:
+      Accept: application/json
+    timeout: 10
+    continue_on_failure: true
+  - block_type: conditional
+    label: gate
+    branch_conditions:
+      - criteria:
+          expression: "{{ precheck_output.response_body.reachable }}"
+        next_block_label: purchase
+      - is_default: true
+        next_block_label: skip_target
+  - block_type: task
+    label: purchase
+    url: "{{ target_url }}"
+    navigation_goal: "Add the item to the cart and check out. COMPLETE when the order confirmation is shown."
+  - block_type: terminate
+    label: skip_target
+    reason: "Pre-flight reported {{ target_url }} is not reachable"
+    error_code: PRECHECK_UNREACHABLE
+```
+
+`target_url` 是 Agent 的输入参数。每个需要继续执行的块都要在 `next_block_label` 中显式指定后继块，因为一旦 Agent 中包含条件块，默认的顺序执行规则就会失效。
+
+HTTP 请求块的输出包含 `status_code`、`response_headers` 和 `response_body`。当响应为 JSON 时，`response_body` 会自动解析为 JSON 对象，因此可直接读取其字段：`{{ precheck_output.response_body.reachable }}`。如果 API 将 JSON 以字符串形式嵌套在另一个字段内，则需要先用代码块进行解析。
+
+请将正向判断信号放在继续执行的分支上，而不是将负向信号放在停止分支上。表达式为单个 `{{ ... }}` 的分支会在服务端直接求值，既不调用模型也不依赖页面，这正是它能在任何浏览器块之前运行的原因。如果字段缺失，或本应返回 JSON 却返回了 2xx HTML 页面，求值结果均不为真，因此会走默认分支终止运行。设置 `continue_on_failure: true` 还会将非 2xx 响应和超时同样导向条件块的默认分支。
+
+以此方式停止的运行最终状态为 `terminated`，并在 `failure_reason` 中记录你填写的原因、在 `errors[].error_code` 中记录你的错误码，方便你统计跳过与放行的运行比例。
+
+## 下一步 {#next}
+
+- [故障排查](/zh/developers/troubleshooting)：常见现象、原因与解决方法
+- [凭据与 2FA](/zh/credentials)：让登录稳定可靠地持续工作
+- [API 参考](/api-reference)

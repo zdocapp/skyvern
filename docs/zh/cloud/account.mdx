@@ -1,0 +1,417 @@
+---
+title: 账号、团队、API 密钥与计费
+description: 查找、复制和轮换 Skyvern API 密钥，进行 API 请求鉴权，邀请团队成员，选择套餐，追踪额度使用情况，并配置组织限制与模型。
+keywords:
+  - API key
+  - x-api-key
+  - rotate API key
+  - authentication
+  - permissions
+  - OAuth
+  - API versioning
+  - deprecation
+  - billing
+  - credits
+  - plans
+  - members
+  - invite
+  - organization settings
+  - profile
+  - password
+---
+
+Skyvern 中的所有资源（Agent、运行、凭据、API 密钥、额度）均归属于一个 **组织（organization）**。点击侧边栏主导航最底部的 **Settings** 即可打开组织设置页面。点击侧边栏顶部组织名称下的菜单同样可以进入：**Organization settings** 打开组织页面，**Account settings** 打开个人账号页面。
+
+| 分组 | 页面 | 包含内容 |
+|---|---|---|
+| Organization | **General** | 组织 ID、名称及组织资料 |
+| | **Members** | 邀请团队成员并管理其角色 |
+| | **Billing** | 套餐、额度用量、额外额度、支付方式 |
+| | **API keys** | 组织 API 密钥及 **Rotate API Key** |
+| | **Limits** | 步数限制与产物链接有效期 |
+| | **Models** | 自定义 LLM 与默认模型 |
+| Account | **Profile** | 你的姓名、邮箱地址与已关联账号 |
+| | **Security** | 密码、双因素认证、通行密钥（passkey）、活跃会话 |
+| | **Notifications** | 配置 Skyvern 发送给你的邮件类型 |
+| | **Appearance** | 浅色、深色或跟随系统主题 |
+| | **Feature previews** | 重播新手引导并体验开发中的功能 |
+
+## API 密钥 {#api-keys}
+
+你的 API 密钥用于对组织发起的所有 API、SDK、CLI 和 MCP 请求进行身份验证。所有 Admin 和 Member 均可打开此页面，除非组织启用了[基于角色的访问控制](#roles)且未授予其角色 **API keys: View** 权限。
+
+Skyvern 会在你的[试用期](#your-14-day-trial)开始或订阅套餐时创建该密钥。在组织添加银行卡之前，系统不会生成密钥，且应用中打开任何页面（包括 **Settings → API keys** 和 **Settings → Billing**）都会跳转到 **Start your 14-day trial**。在此页面添加银行卡即可开启试用。未添卡时，轮换、创建或重新签发密钥、使用 CLI 登录以及从 MCP 客户端登录都会返回 `402` 和 `Add a card to start your 14-day Skyvern trial at https://app.skyvern.com`。试用期已结束或试用额度已耗尽的组织也会收到同样的拒绝响应，且提示信息会引导至 Billing 页面[选择套餐](#plans)。
+
+<Steps>
+  <Step title="打开 API keys">
+    前往 **Settings → API keys**。侧边栏快捷入口 **Integrations → API keys** 指向同一页面。
+  </Step>
+  <Step title="查看或复制密钥">
+    密钥默认处于掩码隐藏状态。点击眼睛图标即可显示明文，或点击复制图标直接复制。
+  </Step>
+</Steps>
+
+<img src="/images/get-api-key.png" alt="Settings 中的 API keys 页面：展示掩码隐藏的密钥、显示与复制按钮以及 Rotate API Key 按钮" />
+
+<Warning>
+任何持有该密钥的人都拥有对你组织的完全访问权限：可以启动运行、读取结果和已存储的凭据以及编辑 Agent。请将其妥善保存在机密管理器或环境变量中，切勿提交到代码仓库，也不要下发到浏览器端或移动应用中。
+</Warning>
+
+在 2026 年 12 月 3 日 00:45 UTC 之后签发的密钥有效期为 730 天（两年）。过期后，使用该密钥发送的请求会收到 `403`，其 `detail` 为 `Auth token is expired`（少数端点会返回 `API key is expired`）。在此时间之前签发的密钥仍保留签发时的超长有效期。[轮换密钥](#rotate-your-key)可获取新密钥，新密钥将重新开始计算两年有效期。
+
+### 轮换密钥 {#rotate-your-key}
+
+如果密钥可能已泄露，或曾持有密钥的成员离职，请立即轮换密钥。
+
+1. 点击 **Rotate API Key**。
+2. 输入 `I want to rotate my key` 并点击 **Rotate key**。
+3. 复制新密钥，并更新所有曾使用旧密钥的脚本、Worker 和集成配置。
+
+旧密钥会立即失效，Skyvern 会向你发送确认邮件。每 60 秒最多可轮换一次。
+
+## API 访问 {#api-access}
+
+### 请求鉴权 {#authenticate-requests}
+
+通过 `x-api-key` 请求头发送密钥：
+
+```bash
+curl -X POST "https://api.skyvern.com/v1/run/tasks" \
+  -H "x-api-key: $SKYVERN_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{ "url": "https://news.ycombinator.com", "prompt": "Get the title of the top post" }'
+```
+
+SDK 会自动为你附加该请求头：
+
+<CodeGroup>
+```python Python
+import os
+from skyvern import Skyvern
+
+client = Skyvern(api_key=os.environ["SKYVERN_API_KEY"])
+```
+
+```typescript TypeScript
+import { Skyvern } from "@skyvern/client";
+
+const client = new Skyvern({ apiKey: process.env.SKYVERN_API_KEY! });
+```
+</CodeGroup>
+
+MCP 客户端可以使用 OAuth 登录来替代 API 密钥，并通过 `Authorization: Bearer <token>` 鉴权。详见 [MCP 与编程 Agent](/zh/developers/getting-started/mcp)。
+
+### OAuth
+
+Skyvern Cloud 是一个基于 Clerk 构建的 OAuth 2.0 授权服务器。支持 MCP OAuth 自动发现的客户端（如 Claude Code、Claude Desktop、Cursor、Codex CLI 和 ChatGPT）无需配置 client ID 或 secret：它们会自动完成动态注册并打开浏览器供你登录。其他 OAuth 客户端可通过以下地址读取发现元数据：
+
+```bash
+curl https://api.skyvern.com/.well-known/oauth-authorization-server
+curl https://api.skyvern.com/.well-known/oauth-protected-resource
+```
+
+| 属性 | 值 |
+| --- | --- |
+| Issuer | `https://api.skyvern.com` |
+| Authorization endpoint | `https://api.skyvern.com/oauth/authorize` |
+| Token endpoint | `https://api.skyvern.com/oauth/token` |
+| Revocation endpoint | `https://clerk.skyvern.com/oauth/token/revoke` |
+| Dynamic client registration | `https://api.skyvern.com/oauth/register` |
+| Grant types | `authorization_code`、`refresh_token` |
+| PKCE | 必须使用 `S256` |
+| Protected resource | `https://api.skyvern.com/mcp` |
+
+服务器声明的权限范围（scope）包括 `openid`、`profile`、`email`、`public_metadata`、`private_metadata`、`offline_access` 和 `user:org:read`；MCP 服务器的元数据将其收敛为 `profile` 和 `email`。这些属于身份范围，而非 API 操作权限（详见[权限](#permissions)）。
+
+访问令牌会过期；如果在授权时请求了 `offline_access`，则可通过刷新令牌续期。每个刷新令牌仅可使用一次，每次换取新令牌时都会签发新的刷新令牌；重放旧刷新令牌将导致整个令牌家族被吊销。每次刷新还会重新校验授权该客户端的用户状态：一旦该用户离开组织、变为 Billing Admin，或在组织内该客户端未持有绑定到该用户的密钥，刷新请求就会返回 `invalid_grant`，整个令牌家族将被吊销，客户端必须重新登录。吊销组织 API 密钥同样会使基于其签发的令牌失效。
+
+### 权限 {#permissions}
+
+#### 组织边界 {#the-organization-boundary}
+
+每条凭据仅归属于一个组织，只能访问该组织的 Agent、运行、凭据和数据，请求无法读取或修改其他组织的资源。
+
+- 组织 API 密钥可以调用你组织有权访问的所有端点，目前不提供只读、按端点或按 Agent 隔离的密钥。
+- OAuth 令牌以登录用户的身份、在其所属组织内、按其[角色](#roles)权限执行操作。其 OAuth 范围（如 `profile`、`email` 等）仅用于标识登录身份，并不限制令牌可执行的操作。当组织内任意成员（Admin 或 Member）登录 MCP 客户端时，客户端获得的是绑定到该用户的密钥，无法读取或轮换组织 API 密钥。通过该密钥，即便是 Admin 也无法执行无论是否开启基于角色的访问控制都仅限 Admin 的操作（详见[角色](#roles)），这些操作必须通过已登录的应用会话执行。
+- MCP 工具范围（`operate`、`build`、`browser`、`lean`、`all`）仅改变客户端可见的工具列表，并非安全边界。
+- 通过任何凭据产生的用量均计入所属组织账单。
+
+如需隔离生产与测试环境，或将不同团队/客户的数据完全分开，请使用独立的组织，各自维护独立的密钥。
+
+#### 角色 {#roles}
+
+组织内的每位成员在 [Members](#members) 中被分配为 **Admin**、**Member** 或 **Billing Admin**。
+
+| 角色 | 权限范围 |
+|---|---|
+| **Admin** | 拥有组织内的全部权限，且是唯一可以管理成员角色和开启基于角色的访问控制的角色。 |
+| **Member** | 可以构建、运行和编辑 Agent、管理凭据、查看运行与结果，以及访问 Billing 和 API keys（受下方限制约束）。 |
+| **Billing Admin** | 在开启基于角色的访问控制之前权限与 Member 相同；开启后仅保留 Billing 访问权限，除非 Admin 为其分配其他角色。 |
+
+**基于角色的访问控制（RBAC）为可选功能，需订阅 Enterprise 套餐。** 在 Admin 启用该功能之前，Member 可以访问绝大多数组织操作；但管理成员角色以及 SFTP 和 Concord 传真适配器配置（包括读写配置）始终仅限 Admin。Member 无法为自己提升权限，也无法开启基于角色的访问控制。
+
+启用后，成员列表与 **Permissions** 标签页会采用四个角色：**Admin**、**Developer**、**Builder** 和 **Read-only**。原有 Member 会转为 Builder，Admin 保持为 Admin；Billing Admin 仅保留计费访问权限，因此成员列表中对他们以及待接受的 Billing Admin 邀请仍显示为 **Billing Admin**。Admin 可在 **Permissions** 页面调整 Developer、Builder 和 Read-only 的具体权限。
+
+Admin 启用 RBAC 后，每位成员的操作权限完全由其角色决定，越权请求将返回 `403`。这涵盖事件触发器、附加组织 API 密钥、1Password 连接、[审计日志](#audit-log)导出以及组织的其他各项操作。在[集成](/zh/cloud/integrations)页面上，缺少权限的角色会在连接和配置按钮的位置看到禁用的 **Admin required** 按钮，悬停提示为 **Organization admin access is required for this action.**。在其他页面中，控件本身保持可见但呈禁用状态，悬停时显示相同提示——涵盖 Credentials 页面的垃圾桶图标与批量 **Delete** 按钮、**Settings → Models** 中的两张卡片，以及 **Settings → Limits** 中的各输入框与 **Save** 按钮。Ember 中涉及删除凭据的卡片会提示 **Ask an Admin to delete this credential.**（单个凭据）或 **Ask an Admin to delete these credentials.**（多个凭据），且仅提供 **Cancel** 按钮。对于仅允许删除自己所创建 Agent 的角色，Agent 行菜单、Agent 详情页的 **...** 菜单以及批量 **Actions** 菜单中仍会保留删除项，但在他人创建的 Agent 上该项为禁用状态并在下方提示 **You can only delete agents you created.**；若同时勾选了自己和同事的 Agent，批量删除项还会补充提示 **Deselect the others to delete the rest.**。完全没有删除 Agent 权限的角色则会看到 **Your role cannot delete agents.**。在 Skyvern 仍在检查你的角色期间，相关控件处于禁用状态，悬停提示为 **Checking permissions…**。
+
+无论是否启用基于角色的访问控制，以下限制始终生效：
+
+- API 密钥无法管理 API 密钥本身，因此泄露的密钥无法为自己创建替代密钥。组织 API 密钥同样无法管理事件触发器或成员角色。
+- 仅凭浏览器会话无法执行仅限 Admin 的操作，这些操作必须依赖已登录的应用会话。
+
+<Warning>
+在 Admin 启用基于角色的访问控制之前，所有 Admin 和 Member 均可通过 **Settings → API keys** 或登录 CLI 获取组织 API 密钥（Admin 或 Member 登录 MCP 不会返回该密钥）。该密钥除无法管理 API 密钥、事件触发器和成员角色外，可执行 Admin 的全部其他操作。因此在此之前，请将所有 Admin 和 Member 视为拥有完整 API 访问权限；如需严格隔离人员权限，请使用独立的组织。
+</Warning>
+
+### API 版本控制与弃用策略 {#api-versions-and-deprecations}
+
+Skyvern 的 REST API 通过 URL 路径进行版本控制。当前唯一受支持的版本为 **v1**，服务地址为 `https://api.skyvern.com/v1/`。
+
+```bash
+curl -X POST "https://api.skyvern.com/v1/run/tasks" \
+  -H "x-api-key: YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{ "url": "https://example.com", "prompt": "Extract the pricing table" }'
+```
+
+#### 版本控制机制 {#how-versioning-works}
+
+主版本号仅在 URL 路径的第一段出现一次，绝不会出现在请求头、查询参数或 `Accept` 媒体类型中。
+
+| 变更类型 | 发布方式 |
+| --- | --- |
+| 向后兼容变更 | 直接发布至 `v1`，不升级版本号，客户端无需改动 |
+| 破坏性变更 | 在新的路径前缀（`/v2/`）下发布，`v1` 在下述弃用窗口期内继续提供服务 |
+
+Skyvern 不使用按日期或请求头协商的版本控制方式。只要你的客户端固定使用 `https://api.skyvern.com/v1`，我们的任何部署都不会破坏你已依赖的响应结构。
+
+#### 哪些变更属于向后兼容 {#what-counts-as-backward-compatible}
+
+以下变更在 `v1` 内部属于正常演进，请确保你的客户端能够兼容：
+
+- 新增端点，或在现有路径上新增 HTTP 方法
+- 新增可选请求参数和请求体字段
+- 响应体中新增字段
+- 现有枚举类型中新增枚举值（例如新的运行状态或失败原因）
+- 错误响应中新增或调整面向人类阅读的 `detail` 文案
+- JSON 对象键的顺序变化，或无序集合中元素的顺序变化
+
+实用原则：**忽略未知字段而不是报错**，并将无法识别的枚举值视为「比当前客户端更新的状态」而非异常错误。
+
+#### 在 v1 内绝不会进行的变更 {#what-we-will-not-do-inside-v1}
+
+以下属于破坏性变更，只会在新的主版本中发布，绝不会进入 `v1`：
+
+- 移除或重命名端点、请求字段或响应字段
+- 更改现有字段的数据类型或格式
+- 将可选参数改为必填，或新增必填参数
+- 从枚举类型中移除已有值
+- 更改现有失败场景对应的 HTTP 状态码或错误码
+- 更改路由所需的鉴权方式
+
+#### 各接口层的稳定性保证 {#stability-guarantees-by-surface}
+
+| 接口层 | 稳定性说明 |
+| --- | --- |
+| `https://api.skyvern.com/v1/*` | 稳定版本，受本策略保障，完整定义见 [OpenAPI 规范](/api-reference/openapi.json) |
+| `/api/v1/*`、`/api/v2/*` | 旧版兼容路径，不包含在 OpenAPI 规范与本策略范围内。请勿基于它们开发新集成，请使用 `/v1/` |
+| 官方 SDK（Python、TypeScript） | 遵循语义化版本控制，由同一份 OpenAPI 规范生成。API 主版本升级时可能伴随 SDK 主版本升级 |
+| MCP 服务器（`https://api.skyvern.com/mcp`） | 工具名称与参数遵循与 `v1` 端点相同的兼容性规则 |
+| 未公开文档化的端点与字段 | 凡未出现在 OpenAPI 规范与本文档中的内容均属内部实现，可能随时变更且不另行通知 |
+
+#### 弃用与下线策略 {#deprecation-and-sunset-policy}
+
+当我们需要弃用部分 API 时，承诺遵循以下流程：
+
+- **至少提前 6 个月通知**：从发布弃用公告到端点停止服务（sunset）之间至少间隔 6 个月；下线整个主版本则至少提前 12 个月通知。
+- **更新日志公告**：在 [Skyvern 更新日志](/zh/changelog)中明确列出受影响的端点、替代方案及下线日期。
+- **机器可读的响应头**：所有已弃用端点的每次响应都会附带符合 [RFC 9745](https://www.rfc-editor.org/rfc/rfc9745.html)（`Deprecation`）与 [RFC 8594](https://www.rfc-editor.org/rfc/rfc8594.html)（`Sunset`）标准的响应头。
+- **OpenAPI 规范标记 `deprecated: true`**：在受影响的操作、参数或 Schema 字段上标注该标记，方便自动生成的客户端和 API 工具主动提示警告。
+- **绝不静默下线**：未经公告、未添加响应头标记、未走完完整通知窗口期的端点不会被关闭。
+
+已弃用端点的响应示例如下：
+
+```http
+HTTP/1.1 200 OK
+Deprecation: @1767225600
+Sunset: Wed, 01 Jul 2026 00:00:00 GMT
+Link: <https://skyvern.com/docs/changelog>; rel="deprecation"; type="text/html"
+```
+
+`Deprecation` 表示端点进入弃用状态的时间点，`Sunset` 表示其停止响应的时间点，`Link` 响应头指向说明迁移方案的公告页面。
+
+<Note>
+目前没有任何 `/v1` 端点处于弃用状态，因此当前响应中不会出现上述响应头。正在推进的两项弃用均为字段级，并已在对应文档中说明：`GET /v1/agents` 的 `title` 查询参数（请改用 `search_key`）以及创建任务时的 `publish_workflow`。
+</Note>
+
+#### 构建能平稳应对变更的客户端 {#building-a-client-that-survives-changes}
+
+- 固定版本前缀（`/v1/`），而不是锁定某个具体的 SDK 补丁版本。
+- 宽松解析响应：忽略未知字段，对未知枚举值走安全默认分支。
+- 对携带 `Deprecation` 或 `Sunset` 响应头的任何响应记录日志并触发告警——这是你能收到的最早的程序化信号。
+- 关注[更新日志](/zh/changelog)中的公告；如果你自行生成客户端代码，建议在 CI 中对 [OpenAPI 规范](/api-reference/openapi.json)做差异对比。
+
+#### 变更公告渠道 {#where-changes-are-announced}
+
+| 渠道 | 发布内容 |
+| --- | --- |
+| [更新日志](/zh/changelog) | 每周更新：新增功能、优化改进、问题修复以及所有弃用公告 |
+| [OpenAPI 规范](/api-reference/openapi.json) | 权威的机器可读接口契约，包含 `deprecated` 标记 |
+| `Deprecation` / `Sunset` 响应头 | 已弃用端点的逐请求提示信号 |
+
+如有迁移相关问题，请联系 [support@skyvern.com](mailto:support@skyvern.com)。
+
+## 计费与额度 {#billing-and-credits}
+
+前往 **Settings → Billing**。在 Trial 和 Hobby 套餐下，侧边栏底部的 **Upgrade plan** 链接同样打开该页面；其他套餐下该链接显示为 **Plan & usage**。所有 Admin 和 Member 均可访问 Billing，除非组织启用了[基于角色的访问控制](#roles)且未授予其角色计费操作权限。
+
+### 额度消耗方式 {#how-credits-are-used}
+
+1 额度（credit）等于 $0.001。额度按浏览器和 AI 的实际执行动作计费：
+
+| 用量类型 | 额度 |
+|---|---|
+| 操作（点击、按键、数据提取） | 30（$0.03） |
+| 缓存操作（无需 AI、通过代码直接重放） | 15（$0.015） |
+| 浏览器运行时长 | 每小时 200（$0.20） |
+| 从邮件或短信读取一次性验证码 | 10（$0.01） |
+| Agent 块工具调用，包括读取本次运行的数据（不含 `finish`） | 30（$0.03） |
+| Text Prompt 或 PDF 填写（PDF Fill）块 | 每块 30（$0.03） |
+
+简单的登录只需几次操作，而复杂的多页面运行则会消耗更多。有两个求职类 Recipe 采用独立定价：投递职位每次申请消耗 200 额度（若需要登录，无论是使用用户名和密码还是已保存的 `credential_id`，则消耗 400 额度），提取职位信息每次尝试消耗 50 额度。该费用在运行启动时扣除，因此即便运行提前中止（例如已保存的登录信息无法在目标求职登录页登录），费用也不会退还。其他 Recipe 按普通运行计费；Agent 块内部执行的子块同样按常规标准计费。
+
+在一次工作流运行中，不执行任何浏览器操作的 Code 块在首次成功执行时会按一次缓存操作计费（15 额度）；同一运行中该块的后续执行（例如循环迭代）若仍无浏览器操作则免费。重试发起的新运行可能会再次收取这一最低费用。
+
+在 **Credit Usage** 下方，你可以查看当前周期的已用与剩余额度、日均消耗速率，以及按当前速率预计耗尽余额的时间。展开 **Usage Breakdown** 可按 **Regular Actions**、**Cached Actions**、**Browser Uptime** 和 **OTP Parses** 查看明细。
+
+<Tip>
+明确的提示词能显著减少操作步数。「从 /pricing 页面的价格表中提取月付价格」会直奔目标，而「查找定价相关信息」则会让 AI 四处探索。
+</Tip>
+
+### 14 天免费试用 {#your-14-day-trial}
+
+新账号默认享有 14 天免费试用：包含 30,000 额度以及 Hobby 套餐级限制。注册时需绑定银行卡。试用期间及试用结束时均不会扣费，除非你主动选择了付费套餐——选择套餐当天才会扣款。若未订阅付费套餐，你的运行将在第 14 天停止。如需继续运行，请在 Settings → Billing 中选择 Hobby（$29/月）或 Pro（$149/月），你的 Agent、运行历史与已保存登录信息都会保留。你也可以在试用期间随时前往该页面选择套餐。
+
+一种例外情况：如果 Settings → Billing 页面提示你将在某日期自动转为指定套餐，系统会在该日期按所选套餐扣费并按月续订。你可以在该页面切换套餐、提前启用套餐或取消。取消后不会扣费，你仍可继续使用试用期直至第 14 天；如需撤销取消，在第 14 天前随时选择 Resume trial 即可。
+
+预付卡无法开启免费试用。系统会保存该卡，并在绑卡步骤提示预付卡不能用于免费试用。请改用信用卡或借记卡开启试用，或选择 **Subscribe now without a trial**。
+
+### 套餐方案 {#plans}
+
+| 套餐 | 价格 | 额度 | 并发 Agent 数 |
+|---|---|---|---|
+| **Trial** | 14 天 $0 | 试用期内 30,000 | 10 |
+| **Hobby** | $29/月 | 30,000/月 | 10 |
+| **Pro** | $149/月 | 150,000/月 | 25 |
+| **Enterprise** | 定制 | 定制 | 无限制 |
+
+试用额度不会重置，且随试用期结束而失效。点击 Hobby 或 Pro 卡片上的 **Subscribe** 即可开通套餐。订阅后，卡片按钮会变为 **Upgrade** 或 **Downgrade**，页面会展示当前套餐并提供 **Manage Subscription** 用于变更或取消订阅。Enterprise 套餐请点击 **Book a Demo**。完整功能对比请查看 [skyvern.com/pricing](https://www.skyvern.com/pricing)。
+
+### 额外额度与支付方式 {#extra-credits-and-payment}
+
+在付费套餐下，可通过 **Buy Extra Credits** 进行一次性充值（\$10、\$25、\$50、\$100 或自定义金额），每笔一次性购买都会单独开具发票。部分套餐还在 **Add more credits** 下提供按月加购的额度包。点击 **Manage Payment Methods** 可更新银行卡、查看发票及修改账单信息。试用期间，**Payment Method** 会显示你保存的银行卡以及相同的 **Manage Payment Methods** 按钮。如需在试用期间或试用结束后删除银行卡，点击卡片旁的 **...** 菜单并选择 **Remove card**。仅当不存在任何待扣费用时该菜单才会出现：即你没有付费套餐、Settings → Billing 未提示将在某日期自动转为套餐，且没有未支付账单。如果页面显示将自动转套餐，请先在该页面选择 **Cancel trial**（你仍可保留试用至第 14 天且不会被扣费）。恢复试用需要账户内绑定有银行卡。
+
+### 因额度不足被拒绝的运行 {#runs-refused-for-credits}
+
+Skyvern 在启动运行前会检查额度，若余额不足将返回 `402`。定时运行和重试同样在启动时检查，因此额度耗尽的运行会在打开浏览器前直接失败。Code、Text Prompt、PDF 填写块以及缓存操作会在执行到达对应步骤时检查额度：被拒绝的块会失败并立即中止整个运行，即使 **On block failure** 配置了继续执行也不例外。
+
+| 提示信息 | 原因 | 解决方法 |
+|---|---|---|
+| `Credits exhausted. Upgrade your plan in Billing.` | 当前周期已无剩余额度 | 购买额外额度或升级套餐 |
+| `Insufficient credit balance` | 未绑定套餐的旧版账号。每次运行按 **Max Steps Per Run** 的每步需预留 \$0.10（留空时为 \$1.00），且即将出账的费用会占用可用余额，因此账面仍有余额时也可能被拒。 | 充值额度，或调低 **Max Steps Per Run** |
+| `Not enough credit balance.` | 在运行启动、Code 块、缓存操作、AI 步骤或 SDK 浏览器操作时余额不足 | 购买额外额度或升级套餐 |
+
+## 成员管理 {#members}
+
+前往 **Settings → Members** 通过邮箱邀请团队成员并管理其角色。侧边栏顶部组织菜单中的 **Invite teammates** 同样指向此页面。成员共享组织内的 Agent、运行、凭据、API 密钥和额度。
+
+邀请时可指定角色，之后也可在成员列表中随时修改：**Admin**、**Member** 或 **Billing Admin**，各角色权限详见[角色](#roles)。启用基于角色的访问控制后，邀请对话框还会提供 **Read-only** 选项——受邀者自首次登录起即拥有 Read-only 权限（而非 **Member** 邀请对应的 Builder 权限），且其待接受行会显示为 **Read-only**。
+
+<img src="/images/cloud/cloud-settings-members.png" alt="Settings 中的 Members 页面：显示 No organization yet 及 Create organization 按钮" />
+
+如果你注册时未创建组织，Members 页面会显示 **No organization yet**。点击 **Create organization** 创建组织后即可邀请成员。
+
+<Warning>
+当成员离职时，请在此处将其移除，并在其曾接触过 API 密钥的情况下[轮换 API 密钥](#rotate-your-key)。移除成员不会自动吊销其已复制的密钥。
+</Warning>
+
+## 组织设置 {#organization-settings}
+
+- **General**：展示你的 **Organization ID** 和 **Organization Name**，可在 **Organization profile** 卡片中编辑名称和图标。
+- **Limits**：限制单次运行的资源上限：
+
+  | 设置 | 说明 | 取值范围 |
+  |---|---|---|
+  | **Max Steps Per Block** | Skyvern 在单个任务块或导航块中停止前最多执行的步数 | 1-150 |
+  | **Max Steps Per Run** | 单次 Agent 运行中所有块合计的最大步数。留空表示不设运行级上限。 | 1-1,000 |
+  | **Artifact URL Expiry (minutes)** | PDF 和导出文件下载链接的有效期。留空默认为 720 分钟（12 小时）。截图与录屏链接始终在 1 小时后过期。 | 60-10,080（7 天） |
+
+- **Models**：包含两张卡片。**Custom LLMs** 用于添加你自己的 OpenAI 兼容、Ollama 或 OpenRouter 模型；**Default Models** 用于为运行选择 **Smart LLM** 和 **Fast LLM**，或使用 **Skyvern Default**。
+
+  在自定义模型的 **Advanced parameters** 中，Skyvern 会拒绝由系统自行设置的参数名，以及可能将请求路由至 **API Base** 之外地址的参数名：`model`、`messages`、`api_key`、`api_base`、`api_version`、`model_info`、`custom_llm_provider`、`drop_params`、`stream`、`tools`、`base_url`、`fallbacks`、`context_window_fallback_dict`、`model_list`、`deployment_id` 和 `azure`。修改已保存模型的 **Provider** 或 **API Base** 时，Skyvern 会要求你重新填写 **API Key** 以及 `extra_headers` 中的请求头值，因为原有存储值仅归属于旧端点。
+- **Labels**：仅在组织启用了标签功能时显示。
+
+密码库连接（1Password、Bitwarden、Azure Key Vault、Custom Credential Service）位于[集成](/zh/cloud/integrations#password-vaults)，而非 Settings 中。
+
+## 审计日志 {#audit-log}
+
+前往 **Settings → Audit log**。默认所有 Admin 和 Member 均可查看；组织启用[基于角色的访问控制](#roles)后，需要拥有 `audit.export` 权限的角色才能打开该页面或执行导出。
+
+- **Changes**：记录组织配置与成员变更活动，包括操作人、操作类型、目标资源与时间。
+- **Runs**：记录顶层工作流运行，包括创建时间、发起人与触发方式。
+
+**Changes** 还会记录对运行数据和已存储凭据的访问行为：
+
+| 操作 | 记录内容 |
+|---|---|
+| **Run artifact access** | 请求读取了运行的产物（如截图、日志或已下载文件），或获取了它们的下载链接 |
+| **Run recording access** | 同上，针对运行的录屏、会话回放或音频 |
+| **Run network-capture access** | 同上，针对运行的网络抓包、追踪或归档数据 |
+| **Accessed stored credential** | 某次运行读取了已存储的凭据。操作人为发起该运行的用户（若非人工发起则为 **Workflow run**），**Details** 中的 **Related resource IDs** 会标明对应的运行 ID。 |
+| **Viewed by Skyvern staff** | Skyvern 工作人员在代你组织内用户操作时读取了数据 |
+| **Request sent by Skyvern staff** | Skyvern 工作人员在代你组织内用户操作时发送了其他可能读取或修改数据的请求 |
+
+**Action** 和 **Resource** 筛选器覆盖上述记录，其中资源类型包含 **Artifact** 和 **Browser session**。
+
+许多变更事件采用尽力而为（best effort）写入：如果审计存储发生故障或超时，某次成功的变更可能缺少对应日志行。RBAC 角色、权限授予及 RBAC 设置的变更会在同一事务中写入审计事件。上述访问记录同样采用尽力而为机制，且普通的工作流读取不会被审计，因此缺少条目不能作为未发生访问的证明。
+
+在信息可用的情况下，每行会展示操作人、操作内容与时间。日志设计上不包含请求负载、工作流参数值或凭据机密，但资源标识符可能包含标签键与值。点击行上的 **Details** 可查看更多信息。
+
+通过 **Date range** 可查看过去 24 小时、7 天、30 天或 90 天，或选择过去 90 天内的 **Custom range**（默认为 30 天）。在 **Changes** 标签页下，还可按 **Person**、**Action** 和 **Resource** 筛选（**Runs** 不提供这些筛选器）。点击 **Load more** 可加载更多记录。
+
+点击 **Export CSV** 可下载当前筛选后的标签页数据。单次下载上限为 25,000 行；如需导出更大数据量，请缩小日期范围或使用[分页 API](#export-with-the-api)。
+
+### 通过 API 导出 {#export-with-the-api}
+
+可使用已登录会话、拥有 `audit.export` 权限的角色或组织 API 密钥调用：
+
+- `GET /v1/audit-events/export` 导出变更记录（changes）。
+- `GET /v1/audit-events/runs/export` 导出运行记录（runs）。
+
+两个端点默认返回 JSON，传入 `format=csv` 可返回 CSV，均按时间倒序排列。默认时间窗口为最近 90 天；若传入早于 90 天前的 `since`，两个端点都会将其截断至 90 天边界，完全早于该边界的范围将返回空结果。变更事件在 90 天后会被清理，请在过期前完成导出。可通过带时区的 `since` 和 `until` 参数按时间过滤；变更导出端点还支持 `actor_user_id`、`action` 和 `resource_type`。在运行导出结果中，由 Ember 启动的运行在 CSV 的 `created_by` 列中显示为 `Ember`，而 JSON 中保留存储值 `copilot`。
+
+每页默认返回 100 行，最多 500 行（`limit`）。获取下一页时，请将 JSON 响应中的 `next` 值或 CSV 响应头中的 `X-Next-Cursor` 作为 `cursor` 传入，并在翻页过程中保持相同的筛选条件与时间范围。
+
+## 个人账号 {#your-account}
+
+- **Profile**：管理你的姓名、邮箱地址及已关联的登录账号。
+- **Security**：修改密码、配置双因素认证与通行密钥，并查看当前已登录的设备。
+- **Notifications**：选择接收哪些邮件通知：**Product tips and account updates**、**Weekly digest** 和 **Product updates**。**Security and account notices**（API 密钥变更、新成员加入、Agent 失败通知）会始终发送。
+- **Appearance**：为当前设备选择 **Light**、**Dark** 或 **System** 主题。
+- **Feature previews**：重播新手引导，或开启尚在开发中的预览功能。
+
+<img src="/images/cloud/change-password.png" alt="Settings 中的 Security 页面：显示密码设置与已登录设备列表" />
+
+## 下一步 {#next}
+
+<CardGroup cols={3}>
+  <Card title="代码快速开始" icon="code" href="/zh/developers/getting-started/quickstart">
+    使用你的 API 密钥运行第一个任务
+  </Card>
+  <Card title="集成" icon="plug" href="/zh/cloud/integrations">
+    连接 Google、密码库、MCP 与自动化平台
+  </Card>
+  <Card title="API 参考" icon="book" href="/api-reference">
+    查阅所有端点并在线调试
+  </Card>
+</CardGroup>

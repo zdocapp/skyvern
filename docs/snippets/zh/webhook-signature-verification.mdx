@@ -1,0 +1,144 @@
+Skyvern 会使用 HMAC-SHA256 和你组织中的某个 API 密钥对每个 Webhook 和 TOTP 请求进行签名，以便你在处理请求前验证其确实来自 Skyvern。该密钥可以是启动本次运行的 API 密钥，也可以是你组织的默认 API 密钥。通过 API 重放（replay）的 Webhook 会使用发起重放请求的密钥进行签名。如果你使用了多个密钥，请依次使用每个密钥运行验证器，只要任意一次校验通过即可接受该请求。
+
+**每个请求都会附带以下请求头：**
+- `x-skyvern-signature`：原始请求体的 HMAC-SHA256 签名，十六进制编码
+- `x-skyvern-timestamp`：Skyvern 对请求进行签名时的 Unix 时间戳。它不包含在签名内容中，因此请勿依赖它来检测重放请求。在单次投递中，Skyvern 最多会使用相同的时间戳重试 3 次；后续的重新投递或重放会重新签名，并使用新的时间戳。
+- `Content-Type: application/json`
+
+复制对应编程语言的验证器，只要返回 `false` 就应拒绝该请求。
+
+<Warning>
+**如果你在 2026 年 8 月之前复制过本页的验证器，请务必重新检查。** 早期版本的示例校验过于宽松：TypeScript 示例调用了 `crypto.timingSafeEqual()` 但未检查其返回值，导致任何长度匹配的签名都会被放行；而 TOTP 示例使用了 `==` 比较签名。请使用下方的验证器替换旧代码。
+</Warning>
+
+<CodeGroup>
+```python Python
+import hashlib
+import hmac
+import os
+
+from fastapi import HTTPException, Request
+
+SKYVERN_API_KEY = os.environ["SKYVERN_API_KEY"]
+
+
+def verify_skyvern_signature(raw_body: bytes, signature: str | None) -> bool:
+    if not signature:
+        return False
+    expected = hmac.new(
+        SKYVERN_API_KEY.encode("utf-8"),
+        msg=raw_body,
+        digestmod=hashlib.sha256,
+    ).hexdigest()
+    # Compared as bytes: compare_digest raises TypeError on a non-ASCII str,
+    # and the signature header is attacker-controlled.
+    return hmac.compare_digest(signature.encode("utf-8"), expected.encode("utf-8"))
+
+
+async def handle_webhook(request: Request):
+    raw_body = await request.body()
+    signature = request.headers.get("x-skyvern-signature")
+
+    if not verify_skyvern_signature(raw_body, signature):
+        raise HTTPException(status_code=401, detail="Invalid signature")
+
+    data = await request.json()
+    # Process the request...
+```
+
+```typescript TypeScript
+import crypto from "crypto";
+import express from "express";
+
+const app = express();
+
+function verifySkyvernSignature(rawBody: Buffer, signature: unknown): boolean {
+  if (typeof signature !== "string" || signature.length === 0) {
+    return false;
+  }
+  const apiKey = process.env.SKYVERN_API_KEY;
+  if (!apiKey) {
+    throw new Error("SKYVERN_API_KEY is not set");
+  }
+  const expected = crypto.createHmac("sha256", apiKey).update(rawBody).digest("hex");
+  const received = Buffer.from(signature, "utf8");
+  const digest = Buffer.from(expected, "utf8");
+  // timingSafeEqual throws unless both buffers are the same length, so compare
+  // lengths first and return its result -- never discard it.
+  return received.length === digest.length && crypto.timingSafeEqual(received, digest);
+}
+
+app.post("/webhook", express.raw({ type: "application/json" }), (req, res) => {
+  if (!verifySkyvernSignature(req.body, req.headers["x-skyvern-signature"])) {
+    return res.status(401).send("Invalid signature");
+  }
+
+  const data = JSON.parse(req.body);
+  // Process the request...
+  res.status(200).send("OK");
+});
+```
+
+```go Go
+package main
+
+import (
+    "crypto/hmac"
+    "crypto/sha256"
+    "encoding/hex"
+    "io"
+    "net/http"
+    "os"
+)
+
+func verifySkyvernSignature(rawBody []byte, signature string) bool {
+    apiKey := os.Getenv("SKYVERN_API_KEY")
+    // Without this, an unset key would sign with "" -- a key an attacker also knows.
+    if signature == "" || apiKey == "" {
+        return false
+    }
+    mac := hmac.New(sha256.New, []byte(apiKey))
+    mac.Write(rawBody)
+    expected := hex.EncodeToString(mac.Sum(nil))
+    return hmac.Equal([]byte(signature), []byte(expected))
+}
+
+func webhookHandler(w http.ResponseWriter, r *http.Request) {
+    rawBody, err := io.ReadAll(r.Body)
+    if err != nil {
+        http.Error(w, "Failed to read request body", http.StatusBadRequest)
+        return
+    }
+
+    if !verifySkyvernSignature(rawBody, r.Header.Get("x-skyvern-signature")) {
+        http.Error(w, "Invalid signature", http.StatusUnauthorized)
+        return
+    }
+
+    // Process the request...
+    w.WriteHeader(http.StatusOK)
+}
+
+func main() {
+    http.HandleFunc("/webhook", webhookHandler)
+    http.ListenAndServe(":8080", nil)
+}
+```
+</CodeGroup>
+
+<Warning>
+**务必根据比较结果执行分支判断，并拒绝缺失签名的请求。** 只有当你真正根据恒定时间比较函数的返回值做条件分支时，它才能发挥保护作用。常见的两种错误写法：一是仅依赖其副作用调用 `crypto.timingSafeEqual()`，并将“未抛出异常”误当成校验通过——该函数仅在长度不匹配时抛错，导致所有错误但长度为 64 个字符的签名都能通过；二是算出了校验结果却从未检查。对于根本未携带 `x-skyvern-signature` 请求头的请求，必须予以拒绝，而不是让处理程序崩溃。
+</Warning>
+
+<Note>
+**使用恒定时间（constant-time）比较**来防范时序攻击（timing attack）：
+- Python：`hmac.compare_digest()`
+- TypeScript：`crypto.timingSafeEqual()`
+- Go：`hmac.Equal()`
+
+切勿使用普通的相等运算符（`==` 或 `===`）比较签名，因为它们容易受到时序攻击。
+</Note>
+
+<Warning>
+**始终针对原始请求体字节进行校验。** Skyvern 在签名前会对 JSON 进行规范化处理：移除空白字符（使用紧凑分隔符），并将整数形式的浮点数转换为整数（例如 `3.0` 变为 `3`）。如果你先解析 JSON 再重新序列化，字节内容会发生变化，从而导致签名校验失败。
+</Warning>

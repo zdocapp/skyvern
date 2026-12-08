@@ -1,0 +1,380 @@
+---
+title: "浏览器：会话与配置档案"
+description: 使用浏览器会话在多次运行间保持实时浏览器开启，将已登录状态保存为可复用的浏览器配置档案，实时观看或接管正在运行的浏览器，以及让 Skyvern 驱动你的自有 Chrome。
+keywords:
+  - browser session
+  - browser profile
+  - persistent browser
+  - cookies
+  - live view
+  - take control
+  - browser serve
+  - Chrome extension
+---
+
+Skyvern 提供两种在多次运行之间保持浏览器状态的方式：
+
+| | 浏览器会话 | 浏览器配置档案 |
+|---|---|---|
+| 是什么 | 保持开启状态的实时浏览器 | 已保存的浏览器状态：Cookie、本地存储、登录态 |
+| 生命周期 | 5 分钟至 4 小时，可延长至 6 小时 | 直到你手动删除 |
+| 计费方式 | 开启期间持续计费（空闲时亦计费） | 存储期间不计费 |
+| 适用场景 | 连续运行、暂停等待人工介入、停留在当前页面 | 定时或重复运行时跳过登录、基于一次登录并发启动多个运行 |
+
+需要立刻使用一个实时浏览器时，选浏览器会话；希望登录一次后长期复用时，选浏览器配置档案。
+
+## 浏览器会话 {#browser-sessions}
+
+<Tabs>
+  <Tab title="在应用中">
+    点击侧边栏的 **Browsers → Sessions**。表格会列出组织内的所有会话，包含 **ID**（`pbs_...`）、是否处于 **Open** 和被运行 **Occupied** 状态、创建人、启动时间、**Timeout** 以及 **CDP URL**。
+
+    <img src="/images/cloud/browsers-page-overview.png" alt="Browsers 页面，显示 Create 按钮和会话列表" />
+
+    点击 **Create** 启动新会话。**Create Browser Session** 抽屉提供以下设置：
+
+    | 设置项 | 说明 |
+    |---|---|
+    | **代理地区（Proxy Location）** | 浏览器出口所在的国家/地区，默认为美国。 |
+    | **Timeout (Minutes)** | 会话保持开启的时长：5 到 240 分钟，默认 60 分钟。 |
+    | **Browser Type** | **Default**、**Microsoft Edge**、**Google Chrome** 或 **Stealth Chromium**。 |
+    | **Extensions** | **Ad Blocker** 可拦截干扰点击的广告与追踪器；**Captcha Solver**（企业版）用于自动解决验证码。 |
+
+    <img src="/images/cloud/create-session-drawer.png" alt="Create Browser Session 抽屉，包含 Proxy Location、Timeout、Browser Type 和 Extensions" width="300" />
+
+    点击 **Create** 后进入会话详情页，包含五个标签页：**Stream**（实时浏览器画面）、**Recordings**、**Downloads**（浏览器保存的文件）、**Timeline** 和 **Runs**。
+
+    <img src="/images/cloud/browser-session-detail.png" alt="Browser Session 详情页的 Stream 标签页，显示运行状态徽章、Save Profile、关闭图标和 Take control" />
+
+    如需关闭会话，点击 **Close** 图标并在确认弹窗中选择 **Stop Browser Session**。超时到达后会话也会自动关闭。会话活跃状态可能会略微延后关闭时间（不超过硬上限），因此请将超时时间设为能够覆盖最长单次运行的时长。
+  </Tab>
+  <Tab title="使用代码">
+    <CodeGroup>
+    ```python Python
+    import asyncio
+    import os
+
+    from skyvern import Skyvern
+
+
+    async def main():
+        client = Skyvern(api_key=os.environ["SKYVERN_API_KEY"])
+        session = await client.create_browser_session(timeout=30)
+        session_id = session.browser_session_id
+        try:
+            await client.run_task(
+                prompt="Sign in with the saved login",
+                url="https://portal.example.com/login",
+                browser_session_id=session_id,
+                wait_for_completion=True,
+            )
+            # Still signed in: same browser, same cookies, same page
+            result = await client.run_task(
+                prompt="Find the latest invoice and return its total",
+                browser_session_id=session_id,
+                wait_for_completion=True,
+            )
+            print(result.output)
+        finally:
+            await client.close_browser_session(browser_session_id=session_id)
+
+
+    asyncio.run(main())
+    ```
+
+    ```typescript TypeScript
+    import { Skyvern } from "@skyvern/client";
+
+    const client = new Skyvern({ apiKey: process.env.SKYVERN_API_KEY! });
+
+    const session = await client.createBrowserSession({ timeout: 30 });
+    const sessionId = session.browser_session_id;
+    try {
+      await client.runTask({
+        prompt: "Sign in with the saved login",
+        url: "https://portal.example.com/login",
+        browser_session_id: sessionId,
+        waitForCompletion: true,
+      });
+      // Still signed in: same browser, same cookies, same page
+      const result = await client.runTask({
+        prompt: "Find the latest invoice and return its total",
+        browser_session_id: sessionId,
+        waitForCompletion: true,
+      });
+      console.log(result.output);
+    } finally {
+      await client.closeBrowserSession(sessionId);
+    }
+    ```
+
+    ```bash cURL
+    # Create
+    curl -X POST "https://api.skyvern.com/v1/browser_sessions" \
+      -H "x-api-key: $SKYVERN_API_KEY" \
+      -H "Content-Type: application/json" \
+      -d '{"timeout": 30}'
+
+    # Run a task in it
+    curl -X POST "https://api.skyvern.com/v1/run/tasks" \
+      -H "x-api-key: $SKYVERN_API_KEY" \
+      -H "Content-Type: application/json" \
+      -d '{"prompt": "Find the latest invoice", "browser_session_id": "pbs_123"}'
+
+    # Close
+    curl -X POST "https://api.skyvern.com/v1/browser_sessions/pbs_123/close" \
+      -H "x-api-key: $SKYVERN_API_KEY"
+    ```
+    </CodeGroup>
+
+    在同一会话中启动下一次运行前，请等待当前运行结束（`wait_for_completion=True`）。请务必在 `finally` 块中关闭会话：空闲会话仍会持续计费。
+
+    在会话清理或浏览器访问权限回收尚未完成时，关闭请求可能返回 `504`。这表示会话仍在关闭中，重复发送关闭请求直至返回 `200` 即可。
+
+    `create_browser_session` 支持以下参数：
+
+    | 参数 | 取值说明 |
+    |---|---|
+    | `timeout` | 分钟数，范围 5 到 240，默认 60。更大的值会被限制为 240。 |
+    | `proxy_location` | 国家/地区，例如 `RESIDENTIAL`（美国）。完整列表见[代理与地理定位](/zh/developers/production#proxies-and-geo-targeting)。 |
+    | `browser_type` | `chrome`、`msedge` 或 `stealth-chromium`。省略时 Skyvern 会选用托管默认值（不一定为 Chrome）。 |
+    | `extensions` | `ad-blocker`、`captcha-solver`（仅限云端） |
+    | `browser_profile_id` | 从已保存的[浏览器配置档案](#browser-profiles)启动 |
+    | `generate_browser_profile` | 在会话关闭时保存其状态，以便后续生成配置档案 |
+
+    会话可用时其 `status` 为 `running`，结束后变为 `completed`（已关闭）、`timeout`（已超时）或 `failed`。
+
+    **同时创建多个会话。** 每个组织对同时处于启动阶段的会话数量设有上限。超出上限时，创建请求会立即返回 `429`，附带 `error_code` 为 `too_many_starting_browser_sessions` 以及指示等待秒数的 `Retry-After` 响应头。请遵循 `Retry-After` 等待后再重试。在 Python SDK 中向 `create_browser_session` 传入 `request_options={"max_retries": 3}` 即可自动等待并重试。
+
+    **向已结束的会话发送运行请求**会在创建运行前就被直接拒绝，因此不会计费，也不会出现在运行历史中。响应体会返回稳定的 `error_code` 供代码分支判断，定时任务调用方无需依赖报错文本进行匹配：
+
+    | `error_code` | 状态码 | 处理方式 |
+    |---|---|---|
+    | `browser_session_expired` | `410` | 会话已超过生命周期。继续传同一个 ID 必然失败。请创建新会话并传入新 ID，或省略 `browser_session_id` 启动全新浏览器。 |
+    | `browser_session_closed` | `410` | 会话因其他原因结束（例如被关闭）。请创建新会话。 |
+    | `browser_session_startup_timeout` | `504` | 会话在启动完成前超时。继续传同一个 ID 必然失败。请创建新会话并传入其 ID，或省略 `browser_session_id` 启动全新浏览器。 |
+
+    如果你在周期性任务中固定了会话 ID，请将以上三个错误码均视为该会话 ID 的终态：改为创建新会话或省略 `browser_session_id`，而不要在下次调度时继续重试同一个 ID。
+
+    **延长运行中的会话。** 每次调用都会追加指定分钟数，从会话启动起算总时长最高可达 6 小时。请以响应中返回的新 `timeout` 为准；重试同一调用会再次累加时长。如果会话已结束、剩余时间不足两分钟，或已达到最大生命周期，调用会返回 `409`。从已保存浏览器配置档案启动的会话，其最大时长上限可能低于 6 小时：所启动的基础设施会对其初始超时与延长时长合计设限，`409` 错误信息中会注明该上限（单位为分钟）。
+
+    <CodeGroup>
+    ```python Python
+    session = await client.extend_browser_session(
+        browser_session_id="pbs_123",
+        additional_minutes=60,
+    )
+    ```
+
+    ```typescript TypeScript
+    const session = await client.extendBrowserSession("pbs_123", {
+      additional_minutes: 60,
+    });
+    ```
+
+    ```bash cURL
+    curl -X POST "https://api.skyvern.com/v1/browser_sessions/pbs_123/extend" \
+      -H "x-api-key: $SKYVERN_API_KEY" \
+      -H "Content-Type: application/json" \
+      -d '{"additional_minutes": 60}'
+    ```
+    </CodeGroup>
+  </Tab>
+</Tabs>
+
+### 在会话中运行 Agent {#run-an-agent-in-a-session}
+
+- **在应用中**：在 Agent 的运行表单中展开 **Advanced Settings**，将 `pbs_...` ID 粘贴到 **Browser Session ID**。Agent 会直接从当前浏览器的页面和 Cookie 状态继续执行。
+- **使用代码**：与上述任务示例相同，向 `run_workflow`（Python）或 `runWorkflow`（TypeScript）传入 `browser_session_id`。
+
+如果多个步骤需要连续执行且中间无需暂停，建议直接将它们构建为同一个 Agent。同一 Agent 内的各个块默认共享浏览器，无需承担独立会话的费用。
+
+### 实时观看与接管控制 {#watch-and-take-control}
+
+每个会话以及每个带实时浏览器的运行都会推流其画面。点击画面上的 **Take control** 即可亲自操作浏览器：完成登录、关闭弹窗或通过验证码；点击 **Stop controlling** 交回控制权。这是实现“人在回路”的标准方式：先运行一个任务，暂停让人工在浏览器中核对或操作，再在同一会话中启动下一个任务。
+
+## 浏览器配置档案 {#browser-profiles}
+
+浏览器配置档案是浏览器状态的快照。基于它启动会话或运行时，浏览器打开即处于已登录状态。
+
+<Tabs>
+  <Tab title="在应用中">
+    点击 **Browsers → Profiles**。**浏览器配置档案（Browser Profiles）** 页面会列出所有配置档案及其 **Source Browser** 和创建日期。可按 **All**、**User profiles** 或 **Auto-managed** 筛选，或按名称搜索。
+
+    <img src="/images/cloud/browser-profiles-page.png" alt="Browser Profiles 页面，包含搜索框、类型筛选和 Create a Browser Profile 按钮" />
+
+    **创建配置档案：**
+
+    <Steps>
+      <Step title="启动捕获浏览器">
+        点击 **Create a Browser Profile**。勾选 **Use a consistent IP address** 以在稳定的住宅 IP 下捕获状态，降低目标网站日后对已保存登录态发起验证的概率。点击 **Create**，系统将打开一个实时浏览器会话。
+      </Step>
+      <Step title="登录">
+        点击 **Take control** 并登录你需要保存的网站。
+      </Step>
+      <Step title="保存配置档案">
+        点击会话标签栏中的 **Save Profile**，输入 **Name** 和可选的 **Description**，然后点击 **Save Profile**。保存操作会关闭会话并在后台完成归档。
+      </Step>
+    </Steps>
+
+    所有运行中的会话页面都提供相同的 **Save Profile** 按钮，方便你随时保存正在使用的浏览器状态。
+
+    当登录态过期时，可以**刷新配置档案**。点击对应行的刷新图标，再点击 **Open browser session**，重新登录或通过验证后关闭会话，离开时的浏览器状态会自动写回同一个配置档案。
+
+    每行还提供 **Rename** 和 **Delete** 图标。删除配置档案不可撤销。
+
+    **在 Agent 中使用配置档案。** 在运行表单中通过 **Advanced Settings → Browser Profile** 为该次运行加载配置档案。在 [Studio](/zh/cloud/studio) 的 Agent 设置中，**Save & reuse browser profile** 会在每次运行结束时保存浏览器状态并用于下一次运行；**Reuse browser session** 则在连续运行之间复用同一个实时浏览器。
+
+    开启了 **Save browser session for future logins** 的密码凭据也会自动为你保存已登录的浏览器状态。详见[凭据](/zh/credentials#store-a-credential)。
+  </Tab>
+  <Tab title="使用代码">
+    从会话中捕获配置档案。该会话必须开启 `generate_browser_profile`，或本身就是从某个配置档案启动的：
+
+    <CodeGroup>
+    ```python Python
+    session = await client.create_browser_session(generate_browser_profile=True)
+    await client.run_task(
+        prompt="Sign in with the saved login",
+        url="https://portal.example.com/login",
+        browser_session_id=session.browser_session_id,
+        wait_for_completion=True,
+    )
+    await client.close_browser_session(browser_session_id=session.browser_session_id)
+
+    profile = await client.create_browser_profile(
+        name="vendor-portal-admin",
+        browser_session_id=session.browser_session_id,
+    )
+    print(profile.browser_profile_id)  # bp_...
+    ```
+
+    ```typescript TypeScript
+    const session = await client.createBrowserSession({ generate_browser_profile: true });
+    await client.runTask({
+      prompt: "Sign in with the saved login",
+      url: "https://portal.example.com/login",
+      browser_session_id: session.browser_session_id,
+      waitForCompletion: true,
+    });
+    await client.closeBrowserSession(session.browser_session_id);
+
+    const profile = await client.createBrowserProfile({
+      name: "vendor-portal-admin",
+      browser_session_id: session.browser_session_id,
+    });
+    console.log(profile.browser_profile_id); // bp_...
+    ```
+    </CodeGroup>
+
+    会话关闭后会在后台上传其状态。在上传完成前，调用 `create_browser_profile` 会返回 `400` 并提示“does not have a persisted profile archive”，持续重试几秒即可。其他原因的 `400` 则为终态错误：会话未开启状态保存，或其状态已经保存过一次。创建会话时请设置 `generate_browser_profile=True`。位于外部浏览器提供商上的会话在创建时即固定该属性，若尝试对运行中的会话调用 `update_browser_session` 修改该设置，会返回 `409`。
+
+    被多个不同 Agent 的运行使用过的会话不能保存为单个配置档案，调用 `create_browser_profile` 会返回 `409`；同一 Agent 的多次运行则不受此限制。如需保存，可改用其中某次运行的 `workflow_run_id` 创建配置档案。
+
+    其他创建配置档案的方式：
+
+    - **从 Agent 运行创建**：在 Agent 定义中开启 `persist_browser_session`（注意这不是单次运行参数），执行运行后调用 `create_browser_profile(name=..., workflow_run_id=...)`。状态上传期间按同样方式重试即可。
+    - **创建空白配置档案**：不传来源，直接调用 `create_browser_profile(name=...)`。
+
+    使用配置档案：
+
+    <CodeGroup>
+    ```python Python
+    run = await client.run_workflow(
+        workflow_id="wpid_123",
+        browser_profile_id="bp_123",
+        wait_for_completion=True,
+    )
+    session = await client.create_browser_session(browser_profile_id="bp_123")
+    ```
+
+    ```typescript TypeScript
+    const run = await client.runWorkflow({
+      agent_id: "wpid_123",
+      browser_profile_id: "bp_123",
+      waitForCompletion: true,
+    });
+    const session = await client.createBrowserSession({ browser_profile_id: "bp_123" });
+    ```
+    </CodeGroup>
+
+    `POST /v1/run/tasks` 也支持 `browser_profile_id`，但仅限 `"engine": "skyvern-2.0"`（其他引擎会返回 400 错误），且 SDK 的 `run_task` / `runTask` 辅助方法暂未暴露该参数，需直接调用 REST 端点。基于配置档案启动的会话在关闭时会自动将最新状态写回该配置档案，保持其登录态新鲜。
+
+    可通过 `list_browser_profiles`、`get_browser_profile`、`update_browser_profile` 和 `delete_browser_profile` 管理配置档案。
+
+    **固定 IP。** 创建配置档案时传入 `proxy_location="RESIDENTIAL_ISP"`，之后所有使用该配置档案的运行都会通过同一个住宅 IP 访问。如果该 IP 被目标网站标记，可调用 `update_browser_profile(profile_id, rotate_proxy_session_id=True)` 轮换新 IP，或通过 `PATCH /v1/browser_profiles/{id}` 发送 `"proxy_location": null` 取消固定。`proxy_session_id` 仅在与 `RESIDENTIAL_ISP` 配合使用时有效。
+  </Tab>
+</Tabs>
+
+登录态终会过期。当使用配置档案的运行开始跳回登录页时，请刷新该配置档案或重新捕获一份。在命名中包含账号与网站信息（如 `vendor-portal-admin`）有助于快速识别对应的配置档案。
+
+## 使用自有 Chrome {#use-your-own-chrome}
+
+Skyvern 可以直接驱动你本机上的 Chrome，复用其中的 Cookie、登录态和扩展程序。有两种方式：
+
+| | `skyvern browser serve` | Skyvern Agent Chrome 扩展程序 |
+|---|---|---|
+| 驱动方 | Skyvern Cloud 运行（通过隧道） | 本地 Skyvern MCP 服务器 |
+| 目标浏览器 | Skyvern 单独启动的 Chrome 实例（可选复制你本地 Chrome 配置文件中的登录态） | 你日常使用的 Chrome 中主动共享的标签页 |
+
+### 让云端运行使用你的 Chrome {#let-cloud-runs-use-your-chrome}
+
+```bash
+skyvern browser serve --use-local-profile --tunnel --api-key "$SKYVERN_API_KEY"
+```
+
+该命令会启动 Chrome、复制你本地 Chrome 配置文件中的登录态，并打开一条 ngrok 隧道（请先安装并认证 [ngrok](https://ngrok.com/download)）。将终端打印的 **CDP URL**（`wss://…/devtools/browser/…`）作为 `browser_address` 传入，并在 `cdp_connect_headers` 中以 `x-api-key` 发送你的 `--api-key` 值：
+
+```bash
+curl -X POST "https://api.skyvern.com/v1/run/tasks" \
+  -H "x-api-key: $SKYVERN_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "prompt": "Download the latest invoice from my account",
+    "browser_address": "wss://abc123.ngrok-free.dev/devtools/browser/<id>",
+    "cdp_connect_headers": {"x-api-key": "'"$SKYVERN_API_KEY"'"}
+  }'
+```
+
+<Warning>
+如果不设置 `--api-key`，任何拿到隧道 URL 的人都能控制你的浏览器以及其中所有已登录账号。`--api-key` 也可通过环境变量 `SKYVERN_BROWSER_SERVE_API_KEY` 配置。
+</Warning>
+
+常用选项：`--port`（默认 `9222`）、`--chrome-profile-name`（从 `Default` 以外的配置文件复制，如 `Profile 1`）、`--profile-dir`（改用独立的 Chrome 数据目录）、`--headless`、`--chrome-path` 以及 `--json`（打印连接信息，不可与 `--tunnel` 同用）。完整参数请参阅 [CLI 参考](/zh/reference/cli)。
+
+### 与本地 MCP 服务器共享标签页 {#share-tabs-with-a-local-mcp-server}
+
+**Skyvern Agent** 扩展程序可让本地 MCP 服务器直接驱动你日常 Chrome 中的标签页。需要 Chrome 138 及以上版本，且 MCP 服务器需在本地通过 stdio 运行。托管版 MCP 暂不支持此方式。
+
+1. 运行 `skyvern browser extension-install` 并按提示操作：在 `chrome://extensions` 中开启 **Developer mode**，点击 **Load unpacked** 并选择命令打印的目录。
+2. 使用 `skyvern run mcp --browser-extension` 启动 MCP 服务器，或在环境变量中设置 `BROWSER_TYPE=extension-connect`。
+3. 运行 `skyvern browser extension-pair`。打开的配对页面会自动移交给扩展程序；在弹出的 **Skyvern Agent** 标签页中点击 **Approve pairing**。
+4. 将想要共享的标签页拖入 **Skyvern Controlled** 标签组，或在扩展弹窗中点击 **Add to Skyvern Controlled**。
+
+Skyvern 仅能访问该标签组内的标签页，将标签页拖出即可立即收回权限。在 Broker 模式（macOS 和 Linux 的默认模式）下，新会话会在该标签组中打开自己的新标签页。如需改用你已共享的空闲标签页，可让你的 Agent 在创建会话时向 `skyvern_browser_session_create` 传入 `use_shared_tab=true`；若无空闲标签页，则仍会打开新标签页（传统中继模式会忽略此选项）。共享标签页顶部会显示“Skyvern is controlling this tab”。该扩展暂不支持执行 JavaScript、处理文件下载或文件选择器，也不支持无痕窗口。可运行 `skyvern browser extension-status` 检查状态。MCP 客户端配置请参阅 [MCP 与编程 Agent](/zh/developers/getting-started/mcp)。
+
+扩展程序会连接至本机的 `ws://127.0.0.1:19777/extension/v1`。监听进程因操作系统而异：
+
+| 模式 | 适用平台 | 运行组件 | 配对方式 |
+|---|---|---|---|
+| Broker（默认） | macOS、Linux | 供多个 MCP 进程共享的常驻后台 Broker | 仅支持 `extension-pair`。Broker 自行保管凭据。 |
+| 传统中继（Legacy relay） | Windows（始终），或设置了 `SKYVERN_BROWSER_EXTENSION_BROKER=0` 的 macOS 与 Linux | MCP 服务器内置中继 | `extension-pair`，或手动配对：运行 `skyvern browser extension-token` 复制令牌，粘贴到扩展弹窗并点击 **Connect** |
+
+| 环境变量 | 默认值 | 说明 |
+|---|---|---|
+| `SKYVERN_BROWSER_EXTENSION_PORT` | `19777` | 桥接端口。需在扩展弹窗的 **Advanced settings** 中设置相同端口。 |
+| `SKYVERN_BROWSER_EXTENSION_BROKER` | 未设置 | 在 macOS 和 Linux 上设为 `0` 以启用传统中继，其他任意值均使用 Broker。 |
+
+| 问题 | 解决方法 |
+|---|---|
+| 扩展未连接 | 运行 `skyvern browser extension-status`。确认 MCP 服务器以扩展模式运行、重新配对，并至少将一个标签页加入 **Skyvern Controlled**。 |
+| 配对卡住 | 运行 `skyvern browser extension-pair --cancel-pending` |
+| 端口已被占用 | 运行 `skyvern browser extension-broker-status` 查看占用者；运行 `skyvern browser extension-broker-stop` 停止 Broker 并释放端口。或者通过 `SKYVERN_BROWSER_EXTENSION_PORT` 与扩展弹窗更换端口后重启 MCP 服务器。 |
+| `extension-token` 被拒绝 | 该命令仅适用于传统中继模式。在 Broker 模式下请使用 `extension-pair`。 |
+| Broker 拒绝启动 | 取消设置 `SKYVERN_BROWSER_EXTENSION_TOKEN`，该变量仅允许在传统中继模式下使用。 |
+| 打开 DevTools 或点击 Chrome 调试提示栏的 **Cancel** 后标签页断开 | 关闭 DevTools 并将标签页重新加入 **Skyvern Controlled**。Skyvern 不会自动重新附加。 |
+
+## 下一步 {#next}
+
+- [凭据、登录与 2FA](/zh/credentials)：保存供 Agent 自动登录使用的凭据。
+- [浏览器自动化](/zh/developers/browser-automation)：用你自己的 Playwright 代码驱动会话。
+- [运行与定时任务](/zh/cloud/runs)：观看运行过程与录屏。

@@ -1,0 +1,780 @@
+---
+title: "定时任务"
+description: "按 Cron 计划定时运行 Agent。"
+slug: zh/sdk-reference/schedules
+keywords:
+  - "schedule"
+  - "cron"
+---
+
+{/* Generated from the Skyvern SDK source (signatures and docstrings). Do not edit by hand; change the SDK docstrings. */}
+
+定时任务方法挂载在 `schedules` 子客户端下：`skyvern.schedules.<method>`。
+
+本页中的每个方法都接受 `request_options`（Python）或末尾的 `requestOptions` 参数（TypeScript），用于针对单次调用覆盖超时时间、重试次数或请求头；详见[请求选项](/zh/sdk-reference/overview#request-options)。
+
+---
+
+## schedules.list_all
+
+列出当前组织下的所有定时任务
+
+<CodeGroup>
+```python Python
+await skyvern.schedules.list_all(
+    *,
+    page: int | None = None,
+    page_size: int | None = None,
+    status: SchedulesListAllRequestStatus | None = None,
+    search: str | None = None,
+) -> OrganizationScheduleListResponse
+```
+
+```typescript TypeScript
+skyvern.schedules.listAll(request?: SchedulesListAllRequest): Promise<OrganizationScheduleListResponse>
+```
+</CodeGroup>
+
+**参数**
+
+<ParamField path={"page"} type={"int | None"}>
+默认值：`None`
+</ParamField>
+
+<ParamField path={"page_size"} type={"int | None"}>
+默认值：`None`
+</ParamField>
+
+<ParamField path={"status"} type={"SchedulesListAllRequestStatus | None"}>
+按状态筛选：`active` 或 `paused`。
+
+默认值：`None`
+</ParamField>
+
+<ParamField path={"search"} type={"str | None"}>
+按工作流标题或定时任务名称搜索。
+
+默认值：`None`
+</ParamField>
+
+**返回值** `OrganizationScheduleListResponse` · TypeScript `Promise<OrganizationScheduleListResponse>`
+
+<Accordion title="OrganizationScheduleListResponse 字段">
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `schedules` | `list[OrganizationScheduleItem]` |  |
+| `total_count` | `int` |  |
+| `page` | `int` |  |
+| `page_size` | `int` |  |
+
+</Accordion>
+
+**示例**
+
+<CodeGroup>
+```python Python
+import asyncio
+
+from skyvern import Skyvern
+
+
+async def main() -> None:
+    skyvern = Skyvern(api_key="YOUR_API_KEY")
+    result = await skyvern.schedules.list_all()
+    print(result)
+
+
+asyncio.run(main())
+```
+
+```typescript TypeScript
+import { Skyvern } from "@skyvern/client";
+
+const skyvern = new Skyvern({ apiKey: "YOUR_API_KEY" });
+const result = await skyvern.schedules.listAll();
+console.log(result);
+```
+</CodeGroup>
+
+---
+
+## schedules.list
+
+列出某个 Agent 的所有定时任务
+
+<CodeGroup>
+```python Python
+await skyvern.schedules.list(workflow_permanent_id: str) -> WorkflowScheduleListResponse
+```
+
+```typescript TypeScript
+skyvern.schedules.list(workflowPermanentId: string): Promise<WorkflowScheduleListResponse>
+```
+</CodeGroup>
+
+**参数**
+
+<ParamField path={"workflow_permanent_id"} type={"str"} required>
+Agent 的 ID（`wpid_…`）。
+
+TypeScript：`workflowPermanentId`
+</ParamField>
+
+**返回值** `WorkflowScheduleListResponse` · TypeScript `Promise<WorkflowScheduleListResponse>`
+
+<Accordion title="WorkflowScheduleListResponse 字段">
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `schedules` | `list[WorkflowSchedule]` |  |
+
+</Accordion>
+
+**示例**
+
+<CodeGroup>
+```python Python
+import asyncio
+
+from skyvern import Skyvern
+
+
+async def main() -> None:
+    skyvern = Skyvern(api_key="YOUR_API_KEY")
+    result = await skyvern.schedules.list(workflow_permanent_id="wpid_123")
+    print(result)
+
+
+asyncio.run(main())
+```
+
+```typescript TypeScript
+import { Skyvern } from "@skyvern/client";
+
+const skyvern = new Skyvern({ apiKey: "YOUR_API_KEY" });
+const result = await skyvern.schedules.list("wpid_123");
+console.log(result);
+```
+</CodeGroup>
+
+---
+
+## schedules.create
+
+创建一个 Cron、固定间隔或一次性定时任务，使用固定参数集自动运行指定 Agent。固定间隔定时任务会在 `first_fire_at`（或创建后一个间隔周期）首次运行。一次性定时任务会在 `run_at` 运行一次。返回已保存的定时任务及其接下来的运行时间。
+
+<CodeGroup>
+```python Python
+await skyvern.schedules.create(
+    workflow_permanent_id: str,
+    *,
+    timezone: str,
+    cron_expression: str | None = ...,
+    interval_seconds: int | None = ...,
+    first_fire_at: datetime | None = ...,
+    run_at: datetime | None = ...,
+    enabled: bool | None = ...,
+    parameters: dict[str, Any | None] | None = ...,
+    name: str | None = ...,
+    description: str | None = ...,
+) -> WorkflowScheduleResponse
+```
+
+```typescript TypeScript
+skyvern.schedules.create(workflowPermanentId: string, request: WorkflowScheduleUpsertRequest): Promise<WorkflowScheduleResponse>
+```
+</CodeGroup>
+
+**参数**
+
+<ParamField path={"workflow_permanent_id"} type={"str"} required>
+Agent 的 ID（`wpid_…`）。
+
+TypeScript：`workflowPermanentId`
+</ParamField>
+
+<ParamField path={"timezone"} type={"str"} required>
+</ParamField>
+
+<ParamField path={"cron_expression"} type={"str | None"}>
+仅在传入时发送
+</ParamField>
+
+<ParamField path={"interval_seconds"} type={"int | None"}>
+两次运行之间的固定时间间隔（单位：秒）。与 `cron_expression` 互斥。
+
+仅在传入时发送
+</ParamField>
+
+<ParamField path={"first_fire_at"} type={"datetime | None"}>
+固定间隔定时任务的首次运行时间；后续运行将从该时间起每隔 `interval_seconds` 触发一次。修改时必须为未来时间。默认为创建后一个间隔周期。
+
+仅在传入时发送
+</ParamField>
+
+<ParamField path={"run_at"} type={"datetime | None"}>
+在该时间点运行一次 Agent，格式为带 UTC 偏移量的 ISO 8601 时间戳，且至少在当前时间 60 秒之后。与 `cron_expression` 和 `interval_seconds` 互斥；仅在触发前可编辑或取消该定时任务。
+
+仅在传入时发送
+</ParamField>
+
+<ParamField path={"enabled"} type={"bool | None"}>
+仅在传入时发送
+</ParamField>
+
+<ParamField path={"parameters"} type={"dict[str, Any | None] | None"}>
+仅在传入时发送
+</ParamField>
+
+<ParamField path={"name"} type={"str | None"}>
+仅在传入时发送
+</ParamField>
+
+<ParamField path={"description"} type={"str | None"}>
+仅在传入时发送
+</ParamField>
+
+**返回值** `WorkflowScheduleResponse` · TypeScript `Promise<WorkflowScheduleResponse>`
+
+<Accordion title="WorkflowScheduleResponse 字段">
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `schedule` | `WorkflowSchedule` |  |
+| `next_runs` | `list[datetime] \| None` |  |
+
+</Accordion>
+
+**示例**
+
+<CodeGroup>
+```python Python
+import asyncio
+
+from skyvern import Skyvern
+
+
+async def main() -> None:
+    skyvern = Skyvern(api_key="YOUR_API_KEY")
+    result = await skyvern.schedules.create(
+        workflow_permanent_id="wpid_123",
+        timezone="America/New_York",
+        cron_expression="0 9 * * 1-5",
+    )
+    print(result)
+
+
+asyncio.run(main())
+```
+
+```typescript TypeScript
+import { Skyvern } from "@skyvern/client";
+
+const skyvern = new Skyvern({ apiKey: "YOUR_API_KEY" });
+const result = await skyvern.schedules.create("wpid_123", {
+    cron_expression: "0 9 * * 1-5",
+    timezone: "America/New_York",
+});
+console.log(result);
+```
+</CodeGroup>
+
+---
+
+## schedules.get
+
+获取属于某个 Agent 的单个定时任务。返回该定时任务的 Cron 表达式或间隔周期、时区、参数、启用状态以及接下来的运行时间。
+
+<CodeGroup>
+```python Python
+await skyvern.schedules.get(
+    workflow_permanent_id: str,
+    workflow_schedule_id: str,
+) -> WorkflowScheduleResponse
+```
+
+```typescript TypeScript
+skyvern.schedules.get(workflowPermanentId: string, workflowScheduleId: string): Promise<WorkflowScheduleResponse>
+```
+</CodeGroup>
+
+**参数**
+
+<ParamField path={"workflow_permanent_id"} type={"str"} required>
+Agent 的 ID（`wpid_…`）。
+
+TypeScript：`workflowPermanentId`
+</ParamField>
+
+<ParamField path={"workflow_schedule_id"} type={"str"} required>
+定时任务的 ID。
+
+TypeScript：`workflowScheduleId`
+</ParamField>
+
+**返回值** `WorkflowScheduleResponse` · TypeScript `Promise<WorkflowScheduleResponse>`
+
+<Accordion title="WorkflowScheduleResponse 字段">
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `schedule` | `WorkflowSchedule` |  |
+| `next_runs` | `list[datetime] \| None` |  |
+
+</Accordion>
+
+**示例**
+
+<CodeGroup>
+```python Python
+import asyncio
+
+from skyvern import Skyvern
+
+
+async def main() -> None:
+    skyvern = Skyvern(api_key="YOUR_API_KEY")
+    result = await skyvern.schedules.get(
+        workflow_permanent_id="wpid_123",
+        workflow_schedule_id="wfs_123",
+    )
+    print(result)
+
+
+asyncio.run(main())
+```
+
+```typescript TypeScript
+import { Skyvern } from "@skyvern/client";
+
+const skyvern = new Skyvern({ apiKey: "YOUR_API_KEY" });
+const result = await skyvern.schedules.get("wpid_123", "wfs_123");
+console.log(result);
+```
+</CodeGroup>
+
+---
+
+## schedules.update
+
+替换定时任务的 Cron 表达式、间隔周期或一次性 `run_at`、时区、运行参数及启用状态。一次性定时任务保持为一次性任务，且仅在触发前可修改；触发后调用此方法将返回 409。返回更新后的定时任务及其接下来的运行时间。
+
+<CodeGroup>
+```python Python
+await skyvern.schedules.update(
+    workflow_permanent_id: str,
+    workflow_schedule_id: str,
+    *,
+    timezone: str,
+    cron_expression: str | None = ...,
+    interval_seconds: int | None = ...,
+    first_fire_at: datetime | None = ...,
+    run_at: datetime | None = ...,
+    enabled: bool | None = ...,
+    parameters: dict[str, Any | None] | None = ...,
+    name: str | None = ...,
+    description: str | None = ...,
+) -> WorkflowScheduleResponse
+```
+
+```typescript TypeScript
+skyvern.schedules.update(workflowPermanentId: string, workflowScheduleId: string, request: WorkflowScheduleUpsertRequest): Promise<WorkflowScheduleResponse>
+```
+</CodeGroup>
+
+**参数**
+
+<ParamField path={"workflow_permanent_id"} type={"str"} required>
+Agent 的 ID（`wpid_…`）。
+
+TypeScript：`workflowPermanentId`
+</ParamField>
+
+<ParamField path={"workflow_schedule_id"} type={"str"} required>
+定时任务的 ID。
+
+TypeScript：`workflowScheduleId`
+</ParamField>
+
+<ParamField path={"timezone"} type={"str"} required>
+</ParamField>
+
+<ParamField path={"cron_expression"} type={"str | None"}>
+仅在传入时发送
+</ParamField>
+
+<ParamField path={"interval_seconds"} type={"int | None"}>
+两次运行之间的固定时间间隔（单位：秒）。与 `cron_expression` 互斥。
+
+仅在传入时发送
+</ParamField>
+
+<ParamField path={"first_fire_at"} type={"datetime | None"}>
+固定间隔定时任务的首次运行时间；后续运行将从该时间起每隔 `interval_seconds` 触发一次。修改时必须为未来时间。默认为创建后一个间隔周期。
+
+仅在传入时发送
+</ParamField>
+
+<ParamField path={"run_at"} type={"datetime | None"}>
+在该时间点运行一次 Agent，格式为带 UTC 偏移量的 ISO 8601 时间戳，且至少在当前时间 60 秒之后。与 `cron_expression` 和 `interval_seconds` 互斥；仅在触发前可编辑或取消该定时任务。
+
+仅在传入时发送
+</ParamField>
+
+<ParamField path={"enabled"} type={"bool | None"}>
+仅在传入时发送
+</ParamField>
+
+<ParamField path={"parameters"} type={"dict[str, Any | None] | None"}>
+仅在传入时发送
+</ParamField>
+
+<ParamField path={"name"} type={"str | None"}>
+仅在传入时发送
+</ParamField>
+
+<ParamField path={"description"} type={"str | None"}>
+仅在传入时发送
+</ParamField>
+
+**返回值** `WorkflowScheduleResponse` · TypeScript `Promise<WorkflowScheduleResponse>`
+
+<Accordion title="WorkflowScheduleResponse 字段">
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `schedule` | `WorkflowSchedule` |  |
+| `next_runs` | `list[datetime] \| None` |  |
+
+</Accordion>
+
+**示例**
+
+<CodeGroup>
+```python Python
+import asyncio
+
+from skyvern import Skyvern
+
+
+async def main() -> None:
+    skyvern = Skyvern(api_key="YOUR_API_KEY")
+    result = await skyvern.schedules.update(
+        workflow_permanent_id="wpid_123",
+        workflow_schedule_id="wfs_123",
+        timezone="America/New_York",
+        cron_expression="0 9 * * 1-5",
+    )
+    print(result)
+
+
+asyncio.run(main())
+```
+
+```typescript TypeScript
+import { Skyvern } from "@skyvern/client";
+
+const skyvern = new Skyvern({ apiKey: "YOUR_API_KEY" });
+const result = await skyvern.schedules.update("wpid_123", "wfs_123", {
+    cron_expression: "0 9 * * 1-5",
+    timezone: "America/New_York",
+});
+console.log(result);
+```
+</CodeGroup>
+
+---
+
+## schedules.enable
+
+启用 Agent 的定时任务
+
+<CodeGroup>
+```python Python
+await skyvern.schedules.enable(
+    workflow_permanent_id: str,
+    workflow_schedule_id: str,
+) -> WorkflowScheduleResponse
+```
+
+```typescript TypeScript
+skyvern.schedules.enable(workflowPermanentId: string, workflowScheduleId: string): Promise<WorkflowScheduleResponse>
+```
+</CodeGroup>
+
+**参数**
+
+<ParamField path={"workflow_permanent_id"} type={"str"} required>
+Agent 的 ID（`wpid_…`）。
+
+TypeScript：`workflowPermanentId`
+</ParamField>
+
+<ParamField path={"workflow_schedule_id"} type={"str"} required>
+定时任务的 ID。
+
+TypeScript：`workflowScheduleId`
+</ParamField>
+
+**返回值** `WorkflowScheduleResponse` · TypeScript `Promise<WorkflowScheduleResponse>`
+
+<Accordion title="WorkflowScheduleResponse 字段">
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `schedule` | `WorkflowSchedule` |  |
+| `next_runs` | `list[datetime] \| None` |  |
+
+</Accordion>
+
+**示例**
+
+<CodeGroup>
+```python Python
+import asyncio
+
+from skyvern import Skyvern
+
+
+async def main() -> None:
+    skyvern = Skyvern(api_key="YOUR_API_KEY")
+    result = await skyvern.schedules.enable(
+        workflow_permanent_id="wpid_123",
+        workflow_schedule_id="wfs_123",
+    )
+    print(result)
+
+
+asyncio.run(main())
+```
+
+```typescript TypeScript
+import { Skyvern } from "@skyvern/client";
+
+const skyvern = new Skyvern({ apiKey: "YOUR_API_KEY" });
+const result = await skyvern.schedules.enable("wpid_123", "wfs_123");
+console.log(result);
+```
+</CodeGroup>
+
+---
+
+## schedules.disable
+
+禁用 Agent 的定时任务
+
+<CodeGroup>
+```python Python
+await skyvern.schedules.disable(
+    workflow_permanent_id: str,
+    workflow_schedule_id: str,
+) -> WorkflowScheduleResponse
+```
+
+```typescript TypeScript
+skyvern.schedules.disable(workflowPermanentId: string, workflowScheduleId: string): Promise<WorkflowScheduleResponse>
+```
+</CodeGroup>
+
+**参数**
+
+<ParamField path={"workflow_permanent_id"} type={"str"} required>
+Agent 的 ID（`wpid_…`）。
+
+TypeScript：`workflowPermanentId`
+</ParamField>
+
+<ParamField path={"workflow_schedule_id"} type={"str"} required>
+定时任务的 ID。
+
+TypeScript：`workflowScheduleId`
+</ParamField>
+
+**返回值** `WorkflowScheduleResponse` · TypeScript `Promise<WorkflowScheduleResponse>`
+
+<Accordion title="WorkflowScheduleResponse 字段">
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `schedule` | `WorkflowSchedule` |  |
+| `next_runs` | `list[datetime] \| None` |  |
+
+</Accordion>
+
+**示例**
+
+<CodeGroup>
+```python Python
+import asyncio
+
+from skyvern import Skyvern
+
+
+async def main() -> None:
+    skyvern = Skyvern(api_key="YOUR_API_KEY")
+    result = await skyvern.schedules.disable(
+        workflow_permanent_id="wpid_123",
+        workflow_schedule_id="wfs_123",
+    )
+    print(result)
+
+
+asyncio.run(main())
+```
+
+```typescript TypeScript
+import { Skyvern } from "@skyvern/client";
+
+const skyvern = new Skyvern({ apiKey: "YOUR_API_KEY" });
+const result = await skyvern.schedules.disable("wpid_123", "wfs_123");
+console.log(result);
+```
+</CodeGroup>
+
+---
+
+## schedules.cancel
+
+取消尚未触发的一次性定时任务。取消后该定时任务仍可读取，其 `dispatch_status` 为 `canceled`。若任务已触发或已被取消则返回 409；若为周期性定时任务则返回 422。
+
+<CodeGroup>
+```python Python
+await skyvern.schedules.cancel(
+    workflow_permanent_id: str,
+    workflow_schedule_id: str,
+) -> WorkflowScheduleResponse
+```
+
+```typescript TypeScript
+skyvern.schedules.cancel(workflowPermanentId: string, workflowScheduleId: string): Promise<WorkflowScheduleResponse>
+```
+</CodeGroup>
+
+**参数**
+
+<ParamField path={"workflow_permanent_id"} type={"str"} required>
+Agent 的 ID（`wpid_…`）。
+
+TypeScript：`workflowPermanentId`
+</ParamField>
+
+<ParamField path={"workflow_schedule_id"} type={"str"} required>
+定时任务的 ID。
+
+TypeScript：`workflowScheduleId`
+</ParamField>
+
+**返回值** `WorkflowScheduleResponse` · TypeScript `Promise<WorkflowScheduleResponse>`
+
+<Accordion title="WorkflowScheduleResponse 字段">
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `schedule` | `WorkflowSchedule` |  |
+| `next_runs` | `list[datetime] \| None` |  |
+
+</Accordion>
+
+**示例**
+
+<CodeGroup>
+```python Python
+import asyncio
+
+from skyvern import Skyvern
+
+
+async def main() -> None:
+    skyvern = Skyvern(api_key="YOUR_API_KEY")
+    result = await skyvern.schedules.cancel(
+        workflow_permanent_id="wpid_123",
+        workflow_schedule_id="wfs_123",
+    )
+    print(result)
+
+
+asyncio.run(main())
+```
+
+```typescript TypeScript
+import { Skyvern } from "@skyvern/client";
+
+const skyvern = new Skyvern({ apiKey: "YOUR_API_KEY" });
+const result = await skyvern.schedules.cancel("wpid_123", "wfs_123");
+console.log(result);
+```
+</CodeGroup>
+
+---
+
+## schedules.delete
+
+删除 Agent 的定时任务
+
+<CodeGroup>
+```python Python
+await skyvern.schedules.delete(
+    workflow_permanent_id: str,
+    workflow_schedule_id: str,
+) -> DeleteScheduleResponse
+```
+
+```typescript TypeScript
+skyvern.schedules.delete(workflowPermanentId: string, workflowScheduleId: string): Promise<DeleteScheduleResponse>
+```
+</CodeGroup>
+
+**参数**
+
+<ParamField path={"workflow_permanent_id"} type={"str"} required>
+Agent 的 ID（`wpid_…`）。
+
+TypeScript：`workflowPermanentId`
+</ParamField>
+
+<ParamField path={"workflow_schedule_id"} type={"str"} required>
+定时任务的 ID。
+
+TypeScript：`workflowScheduleId`
+</ParamField>
+
+**返回值** `DeleteScheduleResponse` · TypeScript `Promise<DeleteScheduleResponse>`
+
+<Accordion title="DeleteScheduleResponse 字段">
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `ok` | `bool` |  |
+
+</Accordion>
+
+**示例**
+
+<CodeGroup>
+```python Python
+import asyncio
+
+from skyvern import Skyvern
+
+
+async def main() -> None:
+    skyvern = Skyvern(api_key="YOUR_API_KEY")
+    result = await skyvern.schedules.delete(
+        workflow_permanent_id="wpid_123",
+        workflow_schedule_id="wfs_123",
+    )
+    print(result)
+
+
+asyncio.run(main())
+```
+
+```typescript TypeScript
+import { Skyvern } from "@skyvern/client";
+
+const skyvern = new Skyvern({ apiKey: "YOUR_API_KEY" });
+const result = await skyvern.schedules.delete("wpid_123", "wfs_123");
+console.log(result);
+```
+</CodeGroup>

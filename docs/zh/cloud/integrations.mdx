@@ -1,0 +1,178 @@
+---
+title: 集成
+description: 将 Google Sheets、Google Drive、Gmail、Outlook、密码库和 MCP 客户端连接到 Skyvern，并从 Zapier、Make、n8n 或 Workato 运行你的 Agent。
+keywords:
+  - integrations
+  - Google Sheets
+  - Google Drive
+  - Gmail
+  - Outlook
+  - 1Password
+  - Bitwarden
+  - Azure Key Vault
+  - Custom Credential Service
+  - MCP
+  - Zapier
+  - Make
+  - n8n
+  - Workato
+---
+
+打开侧边栏中的 **Integrations**，即可将外部服务连接到你的 Agent。页面顶部在 **Connected** 下方列出所有已连接的集成，下方在 **Available** 中展示所有可添加的集成。如果某个集成当前没有任何可用账号，它会出现在 **Connected** 上方的 **Needs attention** 区域，且 **Connected** 计数仅统计正常可用的账号。每个分区均为列表视图，每行显示集成图标、名称、分类以及状态徽标（如有）。**Available** 中的行带有操作按钮，**Connected** 中的行点击后可展开查看其下连接的账号。你可以按名称搜索，或通过分类标签（**Workspace**、**Communication**、**Docs**、**Agent Orchestrators**、**Credentials**）进行筛选。
+
+<img src="/images/cloud/cloud-integrations-page.png" alt="Integrations 页面：包含搜索框、分类筛选器、已连接的 Google Sheets 与 Gmail 卡片以及 Available 集成列表" />
+
+所有带有 **Connect**、**Configure** 或 **Set up →** 按钮的集成均支持自助配置，无需联系销售即可自行完成连接。侧边栏的 **Integrations** 分组还提供了前往 **API keys**、**MCP**、**1Password** 和 **n8n** 的快捷入口。
+
+| 集成 | 分类 | 功能说明 | 按钮 |
+|---|---|---|---|
+| Google Sheets | Workspace | 在 Agent 中读写电子表格 | **Connect** |
+| Google Drive | Workspace | 将工作流文件和下载的文件上传到 Drive 文件夹 | **Connect** |
+| Gmail | Communication | 读取邮件（包括验证码）并从 Agent 发送邮件 | **Connect** |
+| Outlook | Communication | 在收件箱中查找验证码与邮件 | **Connect** |
+| 1Password | Credentials | 使用 1Password 密钥库中的登录信息 | **Configure** |
+| Bitwarden | Credentials | 使用 Bitwarden 密钥库中的登录信息 | **Configure** |
+| Azure Key Vault | Credentials | 从 Azure Key Vault 读取机密 | **Configure** |
+| Custom Credential Service | Credentials | 从你自建的 HTTP API 获取凭据 | **Configure** |
+| MCP | Agent Orchestrators | 连接 Claude、Cursor、Codex 及其他 AI 客户端 | **Set up →** |
+| n8n、Zapier、Make、Workato | Agent Orchestrators | 在这些自动化平台中运行 Skyvern Agent | **Learn more** |
+
+没有找到你需要的服务？点击 **Request another integration** 行上的 **Request →**。**Request an integration** 对话框会在你输入时自动补全应用名称：按 Tab 键接受建议，或直接输入任意名称，然后点击 **Submit request**。Skyvern 尚未内置的应用（如 Google Docs 和 Notion）会作为该对话框中的建议项出现，而不会直接列在主页面中。
+
+<Note>
+除非你的组织启用了[基于角色的访问控制](/zh/cloud/account#roles)，否则所有 Admin 和 Member 都可以连接 Google / Microsoft 账号或配置密码库。启用后，这些操作取决于用户角色所获得的权限，默认仅 **Admin** 角色拥有这些权限。若无相应权限，Google Sheets、Google Drive、Gmail 和 Outlook 行上的 **Connect** 会显示为 **Admin required**，**Credentials** 行上的 **Configure** 或 **Edit** 也会显示为 **Admin required**。该按钮会被禁用，悬停时会提示 **Organization admin access is required for this action.**。Member 仍然可以在 Agent 的块中选择其可见的账号。
+</Note>
+
+## Google 与 Microsoft 账号 {#google-and-microsoft-accounts}
+
+Google Sheets、Google Drive、Gmail 和 Outlook 均通过 Google 或 Microsoft 账号登录进行连接。
+
+<Steps>
+  <Step title="点击 Connect">
+    点击对应集成行上的 **Connect**。
+  </Step>
+  <Step title="为连接命名">
+    输入名称（例如“Finance Gmail”），或将 **Name** 留空。之后在 Agent 的块中可通过该名称选择对应账号。留空时将默认使用集成名称（例如“Gmail”，通过 **Add another Gmail account** 添加的第二个账号则为“Gmail 2”）；在显示邮箱地址的账号选择器中，这类默认命名的账号只会显示其邮箱地址。对于 Gmail，还需选择允许 Agent 执行的操作：**Read inbox**（默认开启）和 **Send email**。点击 **Continue to Google**（Outlook 为 **Continue to Microsoft**）。
+  </Step>
+  <Step title="批准授权">
+    登录并在授权同意页面批准全部权限。随后 Skyvern 会将你跳转回 Integrations 页面，该账号会出现在 **Connected** 下方。
+  </Step>
+</Steps>
+
+你连接的 Google 账号仅归你本人所有：它只显示在你的账号列表以及你的 Agent 的账号选择器中，其他成员不可见。行上标注为 **Shared with organization** 的账号除外：所有成员都能看到并选择该账号。新连接的账号永远不会共享。通过 API 密钥启动的运行只能使用与组织共享的账号，即使该密钥绑定到特定成员也是如此。
+
+Google Drive 存在另一种账号类型 **Connected Google Drive**，Gmail 则存在 **Connected Gmail**。目前已无法新增这两类账号：在 Gmail 和 Google Drive 行上点击 **Connect** 始终会走上述流程。组织此前已连接的此类账号现已不再可用。如需替换，请点击 Gmail 或 Google Drive 行上的 **Connect** 并按上述步骤重新连接；随后打开每个使用旧账号的 Agent，在其块中改选新账号并保存 Agent。对于每个读取旧账号的 Gmail 触发器，请先记下其配置，删除该触发器，再用新账号和相同配置重新添加。现有触发器无法更改账号，新建的触发器只会检查开启后收到的新邮件。
+
+Ember 也会在 Studio 对话中提供这些连接入口。当 Agent 需要使用 Gmail 或 Google Sheets 时，Ember 会展示一张带有 **Connect** 按钮的卡片，点击即可打开 Google 授权窗口，完成后直接在卡片上选择账号。两者各自拥有独立卡片，其中 Gmail 卡片申请的是只读邮件权限；若启用了基于角色的访问控制，未获授权的角色会在卡片按钮上看到 **Admin required**。卡片展示位置可参考[使用 Ember 构建你的第一个 Agent](/zh/cloud/quickstart)。
+
+在对话中让 Ember 创建新的 Google Sheet 时，它会请你选择一个已连接的 Google 账号，在该账号的 My Drive 中新建空白电子表格，并将表格 URL 填入所构建的每个 **Google Sheets Write** 块中（每个工作表标签页对应一个块）。在同一对话中再次请求相同的标题与账号时，它会直接复用已创建的表格。若启用了基于角色的访问控制，创建表格需要 `google_sheet.create` 权限；缺少该权限时不会创建表格，Ember 会提示缺少权限。如果直接向 Ember 提供已有表格的 URL，它会直接写入该表格而不会新建。**Google Sheets Write** 块本身永远不会创建新的电子表格。
+
+各项连接请求的权限及使用位置如下：
+
+| 集成 | 请求的权限 | 使用位置 |
+|---|---|---|
+| Google Sheets | 读写电子表格、读取 Drive 文件元数据 | **Google Sheets Read** 和 **Google Sheets Write** 块 |
+| Google Drive | 完整 Drive 访问权限 | 将 **Save files to** 设为 **Google Drive** 的 **Cloud Storage** 和 **File Download** 块；用于 Drive 链接的 **File Download** 块；块库 **Apps** 分组下的 **Google Drive** 操作（列出文件夹、创建子文件夹、移动文件及将 Drive 文件下载到运行中） |
+| Gmail | **Read inbox**：只读邮件。**Send email**：以该账号身份发送邮件。 | **Email Inbox** 块及[凭据](/zh/credentials)上的邮件 2FA（读）；将 **Send from** 设为该账号的 **Send Email** 块（发） |
+| Outlook | 读取邮件（`Mail.Read`） | **Email Inbox** 块及[凭据](/zh/credentials)上的邮件 2FA |
+
+各块的具体设置请查阅[块参考文档](/zh/reference/blocks)。
+
+### 管理已连接的账号 {#manage-a-connected-account}
+
+在 **Connected** 下方展开某个集成行，即可查看其已连接的账号。行上的徽标会显示账号数量（例如 **Connected · 1 account**）。当有账号需要处理时，徽标会改为显示警告（例如 **Needs reconnect** 或 **Needs attention**）。展开后可执行以下操作：
+
+- **添加其他账号**：点击 **Add another Gmail account**（或对应集成的同类按钮）以连接第二个邮箱或 Google 账号。
+- **重命名**或**断开连接**：打开账号行上的 **...** 菜单。你设置的名称会显示在 Agent 块的账号选择器中；未命名或直接以集成名称命名的账号在选择器中会显示其邮箱地址。重命名时必须输入非空名称。
+- **设为个人账号**（针对与组织共享的 Google 账号）：**...** 菜单仅向连接该账号的成员显示 **Make personal** 选项。**Make this account personal?** 确认框会警告：其他成员使用该账号的 Agent 将停止工作，且该账号无法再次设为组织共享。
+- **开启读取或发送权限**（Gmail）：账号行上会显示 **Read inbox** 和 **Send email**。点击尚未开启的那一项并批准额外权限即可。发送邮件需要记录账号地址，因此尚未绑定 Google 账号记录的连接会先弹出 **Set Google account?** 要求确认账号。
+- **重新连接**（通过上述步骤连接的 Google 与 Microsoft 账号）：若行上显示 **Needs reconnect**，说明授权已过期，或者（对于 Google 账号）你未批准全部权限。点击 **Reconnect** 并使用同一账号重新登录。Skyvern 会更新同一个连接，因此使用该账号的 Agent 无需修改即可恢复工作。如果使用了其他账号登录，或仍有权限未批准，原有连接将保持不变。对于 Google 账号，Skyvern 还会一并申请该连接缺失的权限。未记录账号的 Google 连接会先询问 **Set Google account?**，并将随后登录的账号记录为 Agent 所使用的账号。未记录账号的 Microsoft 连接无法使用 **Reconnect**，请重新发起连接并在 Agent 的块中选择新账号。**Connected Gmail** 或 **Connected Google Drive** 账号没有 **Reconnect** 选项，请按 [Google 与 Microsoft 账号](#google-and-microsoft-accounts) 中的说明进行替换。
+
+每个账号还会列出其能力范围：**Can:** 列出当前权限覆盖的操作，**Missing permission for:** 列出缺少权限的操作，**Show scopes** 展示账号授予的所有权限范围（scope）。若 Skyvern 从未记录过该账号的权限，则会显示 **Permissions not recorded. Reconnect to see them.**。展开行的底部还提供了 **Actions and triggers →** 链接，用于跳转到该集成的专属页面。
+
+启用基于角色的访问控制后，这些管理操作同样受角色权限控制。未获授权时，账号列表中不会显示 **Add another account**、**...** 菜单以及 Sheets/Drive 的 **Reconnect** 按钮，Gmail 的 **Read inbox**、**Send email** 和 **Reconnect** 按钮也会处于禁用状态。
+
+<Warning>
+断开连接操作不可撤销。使用该账号的 Agent 在下次运行时将会失败，直到你重新连接该账号或在对应的块中更换其他账号。
+</Warning>
+
+## 密码库 {#password-vaults}
+
+**Credentials** 分类下的四行集成可让 Agent 使用你已存储在其他地方的机密信息进行登录。点击 **Configure**，填写表单并保存。行上的徽标随后会变为 **Active**；如果 Skyvern 无法使用你填入的配置，则会显示 **Inactive**。
+
+| 密码库 | 需要填写的信息 |
+|---|---|
+| 1Password | **Service Account Token**（以 `ops_` 开头）。对话框会引导你如何创建该令牌。 |
+| Bitwarden | Bitwarden 账号的 **Email** 与 **Master Password**。 |
+| Azure Key Vault | 具备密钥库读取权限的应用注册的 **Tenant ID**、**Client ID** 和 **Client Secret**。 |
+| Custom Credential Service | 自建服务的 **API Base URL** 与 **API Token**。保存前请点击 **Test Connection** 测试连通性。 |
+
+对于 1Password，Skyvern 在保存前会先向 1Password 校验该令牌。如果令牌被 1Password 拒绝或校验耗时超过 10 秒，则不会保存：错误原因会显示在 **Service Account Token** 下方，原有令牌会继续生效。
+
+当 1Password 行变为 **Active** 后，还会提供 **Import from 1Password** 按钮，可将选中的密钥库条目导入你的凭据列表。详见[将 1Password 条目导入为凭据](/zh/credentials#import-1password-items-as-credentials)。
+
+在 Admin 启用[基于角色的访问控制](/zh/cloud/account#roles)之前，组织内任何人都可以配置全部四个密码库（包括保存或清除 1Password 的 **Service Account Token**）；启用后则由各角色的权限决定。
+
+对于 Bitwarden，默认使用 **Email** 和 **Master Password**。如果 Bitwarden 要求 Skyvern 输入验证码（新设备校验或两步登录），请补充配置 **Personal API key**。Skyvern 无法自动输入这类验证码；未配置 API 密钥时，运行会中止并给出相应说明。
+
+在 Bitwarden 网页端中，打开 **Settings > Security > Keys > View API key**，将 `client_id`（以 `user.` 开头）和 `client_secret` 复制到表单中。组织 API 密钥不适用。
+
+该密钥配合你的主密码即可在无需验证码或两步校验的情况下打开密钥库，请像保管主密码一样妥善保存和共享该密钥。
+
+配置 Personal API key 后，Skyvern 每次运行都会使用相同的设备标识符登录 Bitwarden，因此在 Bitwarden 看来始终是同一台设备，而非每次都是新设备。轮换密钥后，Skyvern 会启用新的设备标识符。在单次凭据读取过程中，如果使用当前设备标识符连续出现两次登录错误，Skyvern 会在该次读取的下一次登录尝试中切换为新的设备标识符（凭据被拒、验证提示、超时以及登录后的错误不计入此类错误）。仅配置邮箱与主密码的连接行为保持不变：每次登录均使用新的设备标识符。
+
+如需轮换密钥，请在 Bitwarden 中选择 **Rotate API key**，然后在 Skyvern 中保存新的密钥。保存操作会替换整条凭据，因此需要重新输入主密码。通过 `skyvern_bitwarden_config_set` MCP 工具保存 Bitwarden 设置同样会替换整条凭据并移除已保存的 API 密钥。
+
+如需修改或移除某个密码库，点击对应行的 **Edit**，然后更新字段或点击 **Clear Token** / **Clear Credential** / **Clear Configuration**。
+
+关于 Agent 如何在运行时选取密钥库条目以及如何在输入参数中引用，请查阅[凭据与 2FA](/zh/credentials)。
+
+## MCP
+
+点击 **MCP** 行上的 **Set up →**，或点击侧边栏中的 **Integrations → MCP**，即可在 `/integrations/mcp` 打开 **Connect Skyvern with MCP** 页面。选择你的客户端：**Claude Code**、**Cursor**、**Codex CLI**、**ChatGPT**、**Claude Desktop**、**Windsurf**、**Hermes** 或 **OpenClaw**。页面会展示针对该客户端的推荐配置方式及可直接复制的命令。浏览器登录（OAuth）方式无需 API 密钥；API 密钥方式会自动预填你的密钥，除非你的组织启用了[基于角色的访问控制](/zh/cloud/account#roles)且未授予你的角色 **API keys: View** 权限——此时页面会提示 **An organization admin manages API keys. Use an OAuth method for this client, or ask an admin for a key.**。
+
+<img src="/images/cloud/cloud-integrations-mcp.png" alt="Connect Skyvern with MCP 页面：已选中 Claude Code 并展示浏览器登录配置步骤" />
+
+各客户端的详细配置、工具权限范围与故障排查，详见 [MCP 与编程 Agent](/zh/developers/getting-started/mcp)。
+
+## 自动化平台 {#automation-platforms}
+
+在外部自动化平台添加运行操作前，请先在 Skyvern 中构建好工作流。以下四个平台的连接均使用来自 [Settings → API keys](/zh/cloud/account#api-keys) 的组织 API 密钥，并通过 `x-api-key` 请求头发送。请将密钥保存在平台的 Skyvern 连接配置中，切勿直接写入工作流输入参数。组织密钥拥有对整个组织的完全访问权限；细粒度范围的 API 密钥即将推出。
+
+Skyvern Cloud 的 API 基础 URL 为 `https://api.skyvern.com`。若使用自托管部署，请填写你的 API 源地址并确保自动化平台能够访问它。n8n 节点暴露了 **Base URL** 凭据字段（默认：`https://api.skyvern.com`），请仅填写源地址且不要包含 `/api/v1`，节点会自动拼接 API 路径。Zapier、Make 和 Workato 的官方集成页面未提供自定义基础 URL 字段；如需对接自托管实例，请在连接前联系 Skyvern Support 确认支持情况。
+
+### Zapier
+
+从 [Zapier 应用目录添加 Skyvern](https://zapier.com/apps/skyvern/integrations)，使用你的组织 API 密钥创建连接，然后在 Zap 中添加 **Run a Workflow** 操作。随后可使用 **Get a Workflow** 并传入返回的工作流运行 ID 来获取结果。当前 Run a Workflow 操作的工作流和输入参数字段可能加载不稳定；请确认目标工作流存在且连接使用了正确的密钥，不过此类应用端加载问题无法仅靠配置解决。
+
+### Make
+
+从 [Make 应用目录将 Skyvern 模块](https://www.make.com/en/integrations/skyvern-ai)添加到你的场景（scenario）中，点击 **Create a connection** 并填入组织 API 密钥，然后选择 **Run a Workflow** 或 **Run a Task**。之后可使用 **Get a Workflow** 或 **Get a Task** 配合返回的运行 ID 获取结果。
+
+### n8n
+
+[经验证的 Skyvern 节点](https://n8n.io/integrations/skyvern/)需要由 n8n 实例所有者或管理员执行一次安装：打开 Nodes 面板（+），在 **More from the community** 下找到 Skyvern 并选择 **Install**，之后实例上的所有成员都可以将其添加到工作流中。在 n8n Cloud 上，所有者通过 Cloud Admin Panel 控制已验证节点的可用性；在自托管 n8n 上，管理员通过环境变量控制。创建 Skyvern API 凭据时填入组织密钥（自托管 Skyvern 还需填入 API **Base URL**）。选择 **Workflow** 或 **Task** 资源及对应的派发操作，再结合返回的运行 ID 调用匹配的 Get 操作获取结果。使用 **Get Workflow** 时，还需在 **Workflow Name or ID** 中选择同一工作流（或填入其 ID），并在 **Workflow Run ID** 中填入返回的运行 ID。该节点的工作流选择器最多列出 100 个工作流。
+
+### Workato
+
+从 [Workato 应用目录将 Skyvern 连接器](https://www.workato.com/integrations/skyvern)添加到 Recipe 中，使用你的组织 API 密钥创建连接，并选择 **Run a Workflow** 或 **Create and Run Task**。请注意，Workato 的 **Get Workflow** 操作是按工作流 ID 查询工作流定义，并不会获取某次工作流运行的结果。请将 **Create and Run Task V2** 与 **Get Task V2**（配合其返回的 `tsk_v2_...` ID）配对使用；对于 v1 任务，请将 **Get Task** 与任务 ID 配对使用。
+
+工作流运行 ID 以 `wr_` 开头；v1 任务 ID 以 `tsk_` 开头，Task V2 ID 以 `tsk_v2_` 开头。运行可能在平台操作返回之后才结束。如果平台提供了对应的 Get 操作，请使用它轮询结果，或在 Skyvern 运行历史中查看进度。如果某个 Run 操作支持配置 Webhook 回调 URL，你也可以提供一个 Skyvern 可访问的地址以替代轮询。
+
+<Tip>
+测试期间可在 Skyvern 应用中实时查看进度。从任何自动化平台发起的运行都会像普通运行一样出现在你的运行历史中。详见[运行与定时任务](/zh/cloud/runs)。
+</Tip>
+
+## 下一步 {#next}
+
+<CardGroup cols={3}>
+  <Card title="凭据与 2FA" icon="key" href="/zh/credentials">
+    存储登录信息并在 Agent 中使用密码库条目
+  </Card>
+  <Card title="账号与 API 密钥" icon="gear" href="/zh/cloud/account">
+    查找并轮换自动化平台所需的密钥
+  </Card>
+  <Card title="MCP 与编程 Agent" icon="robot" href="/zh/developers/getting-started/mcp">
+    通过 Claude、Cursor 或 Codex 驱动 Skyvern
+  </Card>
+</CardGroup>

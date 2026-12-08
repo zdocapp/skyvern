@@ -1,0 +1,298 @@
+---
+title: 故障排查
+description: 通过运行状态、失败分类、录屏与日志，排查运行失败或返回错误结果的原因并加以修复。
+keywords:
+  - failed run
+  - failure_reason
+  - failure_category
+  - Reached the maximum steps
+  - recording
+  - artifacts
+  - login failure
+  - CAPTCHA
+  - element not found
+  - self-hosted errors
+---
+
+## 从这里开始 {#start-here}
+
+<Steps>
+  <Step title="查看运行详情">
+    调用 `get_run`，检查 `status`、`failure_reason` 和 `errors`。对于 Agent 运行，`failure_category` 会出现在 Webhook 载荷及 Agent 运行列表接口（`GET /v1/agents/runs`、`GET /v1/agents/{workflow_id}/runs`）中，但不会包含在 `get_run` 的返回值里。
+  </Step>
+  <Step title="观看录屏">
+    在应用中打开 `app_url`，或下载 `recording`。大多数失败只要看一眼 Agent 看到的页面就能立刻定位。
+  </Step>
+  <Step title="对照下方查找原因">
+    按失败分类或具体现象查找对应条目，然后应用修复方案。
+  </Step>
+</Steps>
+
+<CodeGroup>
+```python Python
+import os
+from skyvern import Skyvern
+
+client = Skyvern(api_key=os.environ["SKYVERN_API_KEY"])
+
+run = await client.get_run("tsk_v2_123")
+print(run.status, run.failure_reason, run.errors, run.step_count, run.app_url)
+```
+
+```typescript TypeScript
+import { Skyvern } from "@skyvern/client";
+
+const client = new Skyvern({ apiKey: process.env.SKYVERN_API_KEY! });
+
+const run = await client.getRun("tsk_v2_123");
+console.log(run.status, run.failure_reason, run.errors, run.step_count, run.app_url);
+```
+
+```bash cURL
+curl "https://api.skyvern.com/v1/runs/tsk_v2_123" \
+  -H "x-api-key: $SKYVERN_API_KEY" \
+  | jq '{status, failure_reason, errors, step_count, app_url}'
+```
+</CodeGroup>
+
+各状态的含义及是否适合重试，请参阅[生产环境部署](/zh/developers/production#statuses)。
+
+## 失败分类 {#failure-categories}
+
+当 Agent 运行以 `failed`、`terminated` 或 `timed_out` 结束时，Skyvern 会对失败原因进行分类。应用界面会将对应标签以徽章形式显示在运行记录上。Webhook 和 Agent 运行列表接口（`GET /v1/agents/runs`、`GET /v1/agents/{workflow_id}/runs`）会在 `failure_category[0].category` 中返回分类代码；`get_run` 不包含该字段。
+
+| 分类代码 | 应用内标签 | 原因 | 解决方法 |
+|---|---|---|---|
+| `ANTI_BOT_DETECTION` | Blocked by bot protection | 运行遇到未能通过的验证码或反爬检测。 | 参见[反爬与验证码](/zh/developers/production#anti-bot-and-captcha)。 |
+| `PROXY_ERROR` | Proxy connection failed | 运行无法通过所选代理建立连接。 | 重试，或改用其他 `proxy_location`。 |
+| `BROWSER_ERROR` | Browser error | 浏览器崩溃或页面异常关闭。 | 重试。 |
+| `BROWSER_SESSION_EXPIRED` | Browser session expired | 浏览器会话在运行开始前已超时，导致运行未能启动。 | 创建新的浏览器会话，或不使用会话直接运行。使用同一会话重试仍会以相同方式失败。 |
+| `NAVIGATION_FAILURE` | Couldn't open the page | 页面无法加载或发生异常重定向（例如 404）。 | 检查 URL。 |
+| `PAGE_LOAD_TIMEOUT` | Page load timed out | 页面未在规定时间内完成加载。 | 检查 URL，或在目标网站响应较慢时重试。 |
+| `ELEMENT_STATE_TIMEOUT` | Element never became ready | 目标元素始终未变为可见或可点击状态。 | 更清晰地描述该元素，或添加等待步骤。 |
+| `AUTH_FAILURE` | Login failed | 目标网站拒绝了登录或 2FA 验证步骤。 | 参见[登录与 2FA](#login-and-2fa)。 |
+| `CREDENTIAL_ERROR` | Credential problem | 运行所需的凭据缺失或不可用。 | 检查该运行所使用的凭据。 |
+| `LLM_ERROR` | AI model error | 模型返回错误或无响应。 | 重试，通常是临时性故障。 |
+| `LLM_REASONING_ERROR` | AI chose the wrong action | AI 误读了页面或选择了错误的操作。 | 将目标描述得更具体。 |
+| `DATA_EXTRACTION_FAILURE` | Couldn't extract data | 无法从页面中读取所需数据。 | 检查页面是否加载完成，以及目标描述和 Schema。 |
+| `ELEMENT_NOT_FOUND` | Element not found | 页面上不存在运行所需的元素。 | 参见[找不到元素](#page-and-element-problems)。 |
+| `WRONG_PAGE_STATE` | Unexpected page | 网站展示了与预期不符的页面。 | 添加能够回到正确页面的步骤。 |
+| `MAX_STEPS_EXCEEDED` | Step limit reached | 运行用尽了全部步数。 | 调高 `max_steps`，或缩小目标范围。 |
+| `BUDGET_EXHAUSTED` | Step or time limit reached | 触发了步数或时间上限（并非计费问题）。 | 调高上限，或缩小目标范围。 |
+| `WEBSITE_ERROR` | Website error | 目标网站自身出错，例如 502 或正在维护。 | 稍后重试，你的 Agent 本身没有问题。 |
+| `INFRASTRUCTURE_ERROR` | Temporary system issue | Skyvern 侧出现临时网络或容量问题。 | 重试。 |
+| `PARAMETER_BINDING_ERROR` | Parameter setup failed | 运行输入参数的内部初始化步骤失败。 | 重试，如仍失败请联系支持团队。 |
+| `UNKNOWN` | Unknown failure | Skyvern 无法确定具体原因。 | 查看 `failure_reason` 并观看录屏。 |
+
+如果出现未列于上表的分类，那是你在 `error_code_mapping` 中自定义的错误码，系统会原样展示。
+
+## 常见问题 {#common-problems}
+
+### 运行结果 {#run-results}
+
+<AccordionGroup>
+<Accordion title="运行已完成，但输出错误或为空">
+**原因：** Agent 停在了错误的页面、选错了相似元素，或目标描述不够明确。
+
+**解决方法：** 查看 `screenshot_final` 确认最终页面。为 Schema 字段补充清晰的描述，例如 `"description": "Price in USD, without the currency symbol"`。也可加入视觉线索，例如“价格以粗体显示在商品标题下方”。
+</Accordion>
+
+<Accordion title="输出中包含页面上并不存在的数据">
+**解决方法：** 在指令中补充“仅提取页面上实际可见的值。如果某项缺失，则返回 null。”同时将可能缺失的 Schema 字段设为可选。
+</Accordion>
+
+<Accordion title='提示“Reached the maximum steps”'>
+**原因：** 运行耗尽了 `max_steps` 配额。状态为 `failed`，且 `errors` 中包含 `REACH_MAX_STEPS`。常见原因包括：目标缺少明确的结束条件、Agent 陷入循环，或任务本身确实需要更多步数。
+
+**解决方法：** 添加完成规则（“看到‘Order confirmed’时 COMPLETE”）。观看录屏排查是否存在重复循环。调高 `max_steps`（任务）或 `max_steps_override`（Agent 运行），或将流程拆分为多个块。
+</Accordion>
+
+<Accordion title="运行超时">
+**原因：** Agent 运行超过了 `max_elapsed_time_minutes`（默认 240 分钟）。
+
+**解决方法：** 缩小目标范围、拆分 Agent，或调高时长上限（最高 480 分钟）。
+</Accordion>
+
+<Accordion title="Agent 过早停止或停不下来">
+**解决方法：** 明确写出终点条件，包括最后一次点击：“点击 Submit 且看到确认提示后 COMPLETE。”同时补充终止规则：“尝试三次仍不成功时 TERMINATE。”如果你只希望点击一次，但任务块却翻遍了所有页面，请改用操作块或导航块。
+</Accordion>
+
+<Accordion title="运行一直停留在 queued 状态">
+**原因：** 你的组织已达到并发上限，或者该 Agent 开启了 **Prevent Overlapping Runs**，且使用相同 **Sequential Key (optional)** 的前一次运行尚未结束。
+
+**解决方法：** 等待前置运行完成，或手动取消卡住的运行。
+</Accordion>
+
+<Accordion title="API 返回 400 且未创建运行">
+**原因：** 请求无法启动：必填输入参数未传值、凭据 ID 在你的组织中不存在，或参数值类型不匹配。`detail` 信息会指出具体的输入项。
+
+**解决方法：** 修正请求内容。原样重试只会继续返回 `400`。
+</Accordion>
+</AccordionGroup>
+
+### 页面与元素问题 {#page-and-element-problems}
+
+<AccordionGroup>
+<Accordion title="找不到元素，或点错了元素">
+**原因：** 元素加载较慢、位于 iframe 或首屏下方，或者页面上有多个外观相似的元素。
+
+**解决方法：** 按页面可见特征进行描述，例如“January 2026 所在行的蓝色 Download 按钮”。设置 `max_screenshot_scrolls` 让 Agent 读取页面前先滚动。查看 `visible_elements_tree` 确认 Skyvern 是否检测到了该元素。如果标准的可见元素始终未被检测到，请向我们反馈。
+</Accordion>
+
+<Accordion title="自动补全输入框内容不断变化">
+**解决方法：** 明确步骤：“输入‘Toronto’，选择第一个匹配的建议项，然后直接移到下一个字段，不要再修改。”
+</Accordion>
+
+<Accordion title="日期输入格式错误">
+**解决方法：** 明确指定格式：“输入 15/01/2026 (DD/MM/YYYY)。”对于日期选择器：“打开日期选择器并选择 January 15, 2026。”
+</Accordion>
+
+<Accordion title="未触发下载，或下载了错误的文件">
+**解决方法：** 指明具体控件：“点击 PDF 按钮，不要点击 Excel 按钮。”检查运行结果中的 `downloaded_files`。
+</Accordion>
+
+<Accordion title="需要使用键盘快捷键">
+Agent 支持按单个按键（如 Enter、Tab、Escape），但无法使用浏览器或操作系统组合快捷键。优先点击可见按钮（“点击 X 关闭弹窗”）。如果网站没有替代操作，请使用代码块：`await page.keyboard.press("Escape")`。
+</Accordion>
+
+<Accordion title="网站显示错误的语言或地区">
+**原因：** 目标网站根据 IP 地址自动切换语言和地区。
+
+**解决方法：** 选择匹配的 `proxy_location`，或直接打开带语言路径的 URL（如 `https://example.com/en/`）。
+</Accordion>
+</AccordionGroup>
+
+### 登录与 2FA {#login-and-2fa}
+
+<AccordionGroup>
+<Accordion title="完全没有执行登录">
+**原因：** 凭据未关联到 Agent 的登录块、凭据 ID 有误，或密码管理器连接失败。
+
+**解决方法：** 调用 `GET /v1/credentials/{credential_id}` 确认凭据存在，并核对登录块是否正确引用了它。如果使用 Bitwarden 或 1Password，请检查密码库连接状态。详见[凭据与 2FA](/zh/credentials)。
+</Accordion>
+
+<Accordion title='提示“Invalid username or password”'>
+**解决方法：** 用相同的值手动登录一次。核对网站要求的是邮箱还是用户名，并清除已存储值末尾多余的空格。
+</Accordion>
+
+<Accordion title="2FA 验证码被拒绝或已过期">
+当 TOTP 验证码剩余有效期不足 20 秒且需要填入多个输入框时，Skyvern 会自动等待下一轮新验证码。推送到 Skyvern 的验证码可保留使用 10 分钟，但网站自身的验证码可能更快过期，因此收到验证码后请尽快转发。自托管服务器需要保持精准的系统时钟（NTP）。如果 Skyvern 输入了验证码但页面加载超时前网站未确认结果，`errors` 中会出现 `OTP_OUTCOME_UNCONFIRMED`。
+</Accordion>
+
+<Accordion title="始终收不到 2FA 验证码">
+**原因：** 推送请求未送达 Skyvern、运行与推送所使用的 `totp_identifier` 不一致，或你的 `totp_url` 接口返回错误。`errors` 会显示 `OTP_TIMEOUT` 或 `OTP_ERROR`。
+
+**解决方法：** 调用 `GET /v1/credentials/totp?totp_identifier=...` 查看已收到的验证码，确保标识符完全一致。详见[凭据与 2FA](/zh/credentials)。
+</Accordion>
+
+<Accordion title="通过 Google 或 Microsoft 登录失败">
+**解决方法：** 如果网站提供直接的用户名和密码登录方式，优先使用该方式。否则，在[浏览器会话或浏览器配置档案](/zh/browsers)中手动登录一次并复用。
+</Accordion>
+</AccordionGroup>
+
+### 反爬检测、代理与会话 {#bot-checks-proxies-and-sessions}
+
+<AccordionGroup>
+<Accordion title="被验证码或反爬检测拦截">
+参见[反爬与验证码](/zh/developers/production#anti-bot-and-captcha)。简而言之：使用住宅或 ISP 代理、复用已保存的浏览器配置档案、调高步数上限、放慢操作节奏，或点击 **Take control** 手动完成验证。
+</Accordion>
+
+<Accordion title="城市或州级代理不可用">
+Skyvern 会自动放宽代理范围：当代理服务商反复返回所请求的城市或州没有可用出口时，该次代理请求会回退到国家级别，使浏览器从该国其他地区启动。下一次代理请求（如重试或重新启动）仍会优先尝试你指定的城市或州。
+
+**解决方法：** 如果运行仍然无法获取代理，请在 `GeoTarget` 中仅传 `country`，或稍后重试。
+</Accordion>
+
+<Accordion title="创建浏览器会话时返回 504">
+**解决方法：** 等待几秒后重试。如果是自托管服务器，请检查 CPU 和内存占用。如果问题持续存在，请带上会话 ID 或运行 ID 联系支持团队。
+</Accordion>
+
+<Accordion title="创建浏览器会话时返回 429">
+**解决方法：** 你的组织已达到同时启动会话数的上限。等待 `Retry-After` 响应头指定的秒数后重新创建，或将大批量启动分散到几分钟内执行。详见[浏览器会话](/zh/browsers#browser-sessions)。
+</Accordion>
+
+<Accordion title="始终未收到 Webhook">
+**解决方法：** 直接调用 `get_run`，因为无论投递是否成功，运行结果都会保留。随后修复接收端点并调用 `retry_run_webhook`。详见[重试与重放](/zh/developers/production#retries-and-replay)。
+</Accordion>
+</AccordionGroup>
+
+### 自托管 {#self-hosted}
+
+<AccordionGroup>
+<Accordion title='API 返回 403 “Invalid credentials”'>
+**解决方法：** 在 `x-api-key` 请求头中传入生成的原始密钥，不要附带末尾换行符。使用 Docker Compose 时，密钥对应 `.skyvern/credentials.toml` 中的 `cred` 值。
+</Accordion>
+
+<Accordion title="容器启动后立即退出">
+**解决方法：** 运行 `docker compose logs skyvern` 查看日志。常见原因是缺少 LLM 密钥，或数据库尚未进入健康状态（可通过 `docker compose ps` 检查）。
+</Accordion>
+
+<Accordion title="UI 白屏或无法连接 API">
+**解决方法：** 检查 `skyvern-frontend/.env` 中的 `VITE_API_BASE_URL` 和 `VITE_WSS_BASE_URL`，然后运行 `docker compose up -d skyvern-ui`。注意 `docker compose restart` 会沿用容器最初启动时的环境变量。
+</Accordion>
+
+<Accordion title="切换模型后服务器仍在调用 OpenAI">
+**解决方法：** 将 `LLM_KEY` 设置为目标模型提供商的键（例如 `OLLAMA`）并启用该提供商，然后重启服务器（使用 Docker Compose 时运行 `docker compose up -d`）。详见[自托管](/zh/developers/self-hosted/overview#use-a-local-model)。
+</Accordion>
+
+<Accordion title="连接宿主机上的模型或浏览器时被拒绝">
+**原因：** 在容器内部，`localhost` 指向容器自身而非宿主机。
+
+**解决方法：** 改用 `http://host.docker.internal:<port>`。
+</Accordion>
+</AccordionGroup>
+
+## 使用产物 {#use-artifacts}
+
+每次运行都会记录完整过程：录屏视频、截图、AI 的提示词与响应、所见页面结构、日志以及网络流量。调用 `get_run_artifacts` 即可获取，并可按类型筛选。
+
+<CodeGroup>
+```python Python
+artifacts = await client.get_run_artifacts(
+    "tsk_v2_123",
+    artifact_type=["recording", "screenshot_final", "skyvern_log"],
+)
+for artifact in artifacts:
+    print(artifact.artifact_type, artifact.signed_url)
+```
+
+```typescript TypeScript
+const artifacts = await client.getRunArtifacts("tsk_v2_123", {
+  artifact_type: ["recording", "screenshot_final", "skyvern_log"],
+});
+for (const artifact of artifacts) {
+  console.log(artifact.artifact_type, artifact.signed_url);
+}
+```
+
+```bash cURL
+curl "https://api.skyvern.com/v1/runs/tsk_v2_123/artifacts?artifact_type=recording&artifact_type=screenshot_final" \
+  -H "x-api-key: $SKYVERN_API_KEY"
+```
+</CodeGroup>
+
+截图和录屏的 `signed_url` 有效期为 1 小时；其他链接遵循组织的 **产物 URL 有效期（Artifact URL Expiry）** 设置（默认 12 小时）。过期后重新调用即可刷新链接。在启用本地存储的自托管服务器上，`signed_url` 为该文件在服务器磁盘上的路径。
+
+| 想了解的问题 | 对应产物 |
+|---|---|
+| 停在了哪个页面？ | `screenshot_final` |
+| 整个过程中发生了什么？ | `recording`、`screenshot_action` |
+| AI 看到了什么画面？ | `screenshot_llm`、`visible_elements_tree_in_prompt` |
+| 为什么会做出这个操作？ | `llm_prompt`、`llm_response_parsed` |
+| 实际选择了哪个 URL？ | `llm_response_rendered`（`llm_response_parsed` 中的 URL 会被缩写为占位符） |
+| 目标元素到底有没有被检测到？ | `visible_elements_tree`，iframe 内查看 `visible_elements_id_frame_map` |
+| 每一步具体执行了什么？ | `skyvern_log`（易读文本）、`skyvern_log_raw`（JSON） |
+| 是否有网络请求失败？ | `har`、`browser_console_log` |
+| 能否重放调试？ | `trace`（可在 Playwright Trace Viewer 中打开） |
+
+如需查看 Agent 运行中具体是哪个块失败了，请调用 `get_run_timeline`。
+
+## 获取帮助 {#get-help}
+
+联系支持团队时，请提供 `run_id`、预期结果和实际现象。你可以通过应用内聊天联系我们、发送邮件至 [support@skyvern.com](mailto:support@skyvern.com)，或在 [Discord](https://discord.gg/skyvern) 社区提问。
+
+## 下一步 {#next}
+
+- [生产环境部署](/zh/developers/production)：Webhook、错误码与代理
+- [凭据与 2FA](/zh/credentials)
+- [浏览器](/zh/browsers)：浏览器会话与配置档案

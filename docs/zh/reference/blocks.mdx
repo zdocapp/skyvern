@@ -1,0 +1,804 @@
+---
+title: 块类型与配置
+subtitle: Agent 编辑器中所有可用块的参考指南
+description: Skyvern Cloud UI 中每种 Agent 块类型的参考指南，涵盖浏览器任务、提取、登录、循环、条件、代码、HTTP 请求、Google Sheets、PDF 填写、Agent 触发器等。
+slug: zh/reference/blocks
+keywords:
+  - navigation block
+  - action block
+  - extract block
+  - loop block
+  - while loop block
+  - code block
+  - HTTP request block
+  - text prompt block
+  - login block
+  - validation block
+  - file download block
+  - cloud storage block
+  - conditional block
+  - terminate block
+  - agent trigger block
+  - Google Sheets block
+  - Power BI block
+  - PDF fill block
+  - split PDF block
+---
+
+Agent 由一个个块组合而成。每个块负责一项具体操作：浏览页面、提取数据、调用 API 或进行逻辑分支。本页按类别介绍 Cloud UI [Studio 编辑器](/zh/cloud/studio) 中可用的所有块类型。
+
+如果你是通过代码编写自动化脚本，对应的能力是页面（Page）方法和 Agent 方法，请参阅[操作参考](/zh/reference/actions)了解与这些块对应的代码接口。
+
+<Frame caption="要在 Agent 中添加块，请点击 **+** 按钮，选择 Add block，然后从菜单中选取块类型。">
+<img src="/images/cloud/add-block-ui.png" alt="如何在 Skyvern 中向 Agent 添加块" />
+</Frame>
+
+## 快速参考 {#quick-reference}
+
+| 分类 | 块类型 |
+|----------|--------|
+| [浏览器自动化](#browser-automation) | 浏览器任务（Browser Task）、浏览器操作（Browser Action）、提取（Extraction）、登录（Login）、打开 URL（Go to URL）、打印页面（Print Page） |
+| [数据与提取](#data-and-extraction) | 网页搜索（Web Search）、文本提示（Text Prompt）、文件解析（File Parser）、Google Sheets 读取（Google Sheets Read）、Google Sheets 写入（Google Sheets Write）、Power BI 查询（Power BI Query） |
+| [控制流](#control-flow) | 循环（Loop）、条件（Conditional）、AI 验证（AI Validation）、代码（Code）、Agent、Agent 触发器（Agent Trigger）、等待（Wait）、终止（Terminate） |
+| [文件](#files) | 文件下载（File Download）、云存储（Cloud Storage）、PDF 填写（PDF Fill）、拆分 PDF（Split PDF） |
+| [通信](#communication) | 发送邮件（Send Email）、HTTP 请求（HTTP Request）、人工交互（Human Interaction）、电子邮箱收件箱（Email Inbox） |
+
+---
+
+## 通用字段 {#common-fields}
+
+以下字段出现在大多数块中：
+
+| 字段 | 说明 |
+|-------|-------------|
+| **Label** | 画布上的显示名称，同时也决定下游块如何引用该块的输出（`{{ label_output }}`）。 |
+| **Continue on Failure** | 允许 Agent 在该块失败后继续执行 |
+| **On block failure** | 仅在循环内部出现，用于替代 **Continue on Failure**。可选 **Stop the loop**、**Continue to next block in this iteration** 或 **Skip to next iteration**。 |
+| **Model** | 覆盖该块的默认 LLM 模型（大多数块中位于 Advanced Settings 下） |
+
+基于浏览器的块（浏览器任务、浏览器操作、提取、登录、文件下载）还会额外包含以下部分字段：
+
+| 字段 | 适用块 | 说明 |
+|-------|----------|-------------|
+| **URL** | 除提取外的所有块 | 起始 URL。留空则从上一个块停留的页面继续。 |
+| **Engine** | 全部五个块 | 该块使用的 AI 引擎。在 Skyvern Cloud 上，自 2026 年 10 月 1 日起创建的 Agent 中，**Default** 默认运行 Skyvern 3.0。选择器会将 Skyvern 3.0 标为 **Recommended**，将 Skyvern 1.0 和 2.0 标为 **Legacy**。详见[按块选择引擎](/zh/cloud/studio#choose-an-engine-per-block)。 |
+| **Max Steps Override** | 除浏览器操作外的所有块 | 限制 AI 推理步数上限 |
+| **2FA Identifier** | 除提取外的所有块 | 将 2FA 验证码关联到该块的标识符。留空时，若所选凭据配置了标识符，则沿用该凭据的标识符。 |
+| **2FA Verification URL** | 除提取外的所有块 | 该块在需要 2FA 验证码时轮询的端点 |
+| **Error Messages** | 除提取外的所有块 | 将错误条件映射为自定义错误码（JSON） |
+
+<Note>
+请务必在可能遇到 2FA 的块上配置 **2FA Verification URL**。运行级别的 `totp_url` 不会自动填充到块的空字段中。
+</Note>
+
+---
+
+## 浏览器自动化 {#browser-automation}
+
+### 浏览器任务（Browser Task） {#browser-task}
+
+浏览器自动化的主力块。接收自然语言提示词，自主操作浏览器完成目标。
+
+除 Skyvern 2.0 外，所有引擎显示的字段均相同。Skyvern 2.0 仅在原本已使用该引擎的存量块上提供，这类块仍可编辑，但字段集合较为精简。
+
+**除 Skyvern 2.0 外的所有引擎：**
+
+| 字段 | 类型 | 说明 |
+|-------|------|-------------|
+| **URL** | text | 起始 URL（可选） |
+| **Prompt** | text | 给 AI 的自然语言指令 |
+
+**存量 Skyvern 2.0 块：**
+
+| 字段 | 类型 | 说明 |
+|-------|------|-------------|
+| **URL** | text | 起始 URL（可选） |
+| **Prompt** | text | 给 AI 的自然语言指令 |
+| **Max Steps** | number | 最大 AI 步数 |
+
+**Advanced Settings** 中的附加字段（不适用于 Skyvern 2.0 块）：
+
+| 字段 | 类型 | 说明 |
+|-------|------|-------------|
+| **Complete if...** | text | 判定该块已完成的条件 |
+| **Include Action History** | switch | 验证完成条件时纳入先前的操作历史 |
+| **Complete on Download** | switch | 触发文件下载后立即将块标记为完成 |
+| **File Name** | text | 下载文件的自定义文件名 |
+
+*另含[通用浏览器字段](#common-fields)。*
+
+<Frame>
+<img width="400" src="/images/cloud/br_task_block.png" alt="浏览器任务块配置，包含 URL 和 Prompt 字段" />
+</Frame>
+
+<Tip>
+浏览器任务块是绝大多数浏览器自动化场景的首选，无论是填写表单还是跨多页导航都适用。建议在提示词中直接写明成功标准，让 AI 清楚何时应当结束。
+</Tip>
+
+### 浏览器操作（Browser Action） {#browser-action}
+
+执行单个浏览器操作。最适合精准的单步动作，例如点击特定按钮或在输入框中填入文本。
+
+| 字段 | 类型 | 说明 |
+|-------|------|-------------|
+| **URL** | text | 起始 URL（可选） |
+| **Action Instruction** | text | 指定要执行的单个操作 |
+
+**Advanced Settings** 中的附加字段：
+
+| 字段 | 类型 | 说明 |
+|-------|------|-------------|
+| **Complete on Download** | switch | 触发文件下载后立即将块标记为完成 |
+| **File Name** | text | 下载文件的自定义文件名 |
+
+*另含[通用浏览器字段](#common-fields)。*
+
+### 提取（Extraction） {#extraction}
+
+使用 AI 从当前页面提取结构化数据。
+
+| 字段 | 类型 | 说明 |
+|-------|------|-------------|
+| **Data Extraction Goal** | text | 要提取哪些数据 |
+| **数据 Schema（Data Schema）** | JSON | 定义输出格式的 [JSON Schema](https://json-schema.org/)。勾选复选框以展开编辑器，点击 **Generate with AI** 可根据提取目标自动生成推荐 Schema。 |
+
+在 **Export** 区域中开启 **Export as Parquet**，即可同时将提取的数据写入可下载的 Parquet 文件，无需单独添加数据导出块。开启后会新增以下字段：
+
+| 字段 | 类型 | 说明 |
+|-------|------|-------------|
+| **数据 Schema** | JSON | 导出记录的 Schema。如可推导，默认沿用提取的数据 Schema。 |
+| **Filename (optional)** | text | Parquet 文件名。留空时使用块的 Label。在循环中，每次迭代生成的文件会以序号结尾，例如 `-0001`。 |
+| **Records (optional)** | text | 要导出的数据内容。默认导出该块提取的数据；使用 `{{ parameter_name }}` 可导出其他数据。 |
+
+*另含[通用浏览器字段](#common-fields)。*
+
+<Frame>
+<img width="400" src="/images/cloud/extract_block.png" alt="提取块配置，包含 Data Extraction Goal 和 Data Schema 字段" />
+</Frame>
+
+### 登录（Login） {#login}
+
+使用已存储的凭据登录网站。默认预填了通用的登录目标，可处理包含 2FA 在内的常见登录流程。
+
+| 字段 | 类型 | 说明 |
+|-------|------|-------------|
+| **URL** | text | 登录页面 URL |
+| **Login Goal** | text | 登录指令（已预填完整的默认指令） |
+| **凭据（Credential）** | selector | 选择用于认证的已存储凭据 |
+
+**Advanced Settings** 中的附加字段：
+
+| 字段 | 类型 | 说明 |
+|-------|------|-------------|
+| **Complete if...** | text | 判断登录成功的条件 |
+
+*另含[通用浏览器字段](#common-fields)。*
+
+<Frame>
+<img width="400" src="/images/cloud/login_block.png" alt="登录块配置，包含 URL、Login Goal 和 Credential 字段" />    
+</Frame>
+
+### 打开 URL（Go to URL） {#go-to-url}
+
+直接将浏览器导航到指定 URL，不经过 AI 交互。
+
+| 字段 | 类型 | 说明 |
+|-------|------|-------------|
+| **URL** | text | **（必填）** 要导航至的 URL。支持[参数引用](/zh/cloud/studio#inputs)。 |
+
+<Frame>
+<img width="400" src="/images/cloud/url_block.png" alt="Go to URL 块配置，包含 URL 字段" />
+</Frame>
+
+### 打印页面（Print Page） {#print-page}
+
+将当前浏览器页面打印为 PDF 文件，并保存为可下载产物。
+
+| 字段 | 类型 | 说明 |
+|-------|------|-------------|
+| **Page Format** | select | 纸张尺寸：A4、Letter、Legal 或 Tabloid |
+| **Print Background** | boolean | 在 PDF 中包含 CSS 背景色和背景图 |
+| **Headers & Footers** | boolean | 在 PDF 中添加日期、标题、URL 和页码 |
+
+**Advanced Settings** 中的附加字段：
+
+| 字段 | 类型 | 说明 |
+|-------|------|-------------|
+| **Custom Filename** | text | 生成 PDF 的自定义文件名 |
+| **Landscape** | boolean | 使用横向页面方向 |
+
+<Frame>
+<img width="400" src="/images/cloud/print_block.png" alt="Print Page 块配置，包含纸张尺寸、打印背景和页眉页脚选项" />
+</Frame>
+
+---
+
+## 数据与提取 {#data-and-extraction}
+
+### 网页搜索（Web Search） {#web-search}
+
+通过 API 搜索 Google 或 Exa。在查询中加入 `site:example.com` 可限定站内搜索。此块不会打开浏览器，也不会抓取结果链接的页面内容。
+
+Google 支持站点限定。当查询包含单个 `site:domain` 或 `site:domain/path` 过滤器时，该块会剔除范围之外的结果；如果 Google 返回的全部结果都不在该范围内，最多会重新搜索两次。对于包含引号、括号、`|`、`OR` 或多个 `site:` 过滤器的查询，该块不会执行额外过滤。Exa 支持单个正向 `site:domain` 过滤器；不支持的 Exa 表达式会直接失败，而不会扩大搜索范围。
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| **Search Query** | text | 必填查询词。支持输入与输出参数引用。 |
+| **Search Provider** | selector | Automatic（默认）、Google 或 Exa（Google 通过 SerpAPI 提供）。 |
+| **Maximum Results** | integer | 1 到 100 之间，默认 10。提供商实际返回的结果数可能更少。 |
+| **Prompt (optional)** | text | 用于汇总、排序、提取或转换结果的指令。 |
+| **Model** | selector | 用于执行 Prompt、数据 Schema 和错误检测的模型。 |
+| **数据 Schema** | JSON | 可选的输出结构，可单独使用或与 Prompt 配合使用。 |
+| **Error Messages** | mapping | 供模型对照执行结果进行检查的错误码与描述映射。 |
+
+Automatic 模式会优先使用 Google；仅当 Google 在返回结果前发生故障且服务器配置了 Exa 密钥时，才会回退到 Exa。搜索结果为空不会触发回退。手动选择 Google 或 Exa 则仅使用对应提供商。
+
+Prompt 会收到查询词、归一化后的搜索结果（包括空列表）以及 `local_results`、`knowledge_graph` 和 `shopping_results`。未配置数据 Schema 时，Prompt 的输出为文本；仅配置数据 Schema 时，模型会按该结构返回结果。处理结果保存在 `prompt_output` 中。无效的 Schema 会在保存时被拒绝；包含参数引用的 Schema 会在引用填充后校验。若响应未通过校验，会在块失败前自动重试一次。
+
+将 Prompt 和数据 Schema 均留空可跳过结果处理。但只要块或工作流配置了 Error Messages，系统仍会发起一次 LLM 调用。块级条目会覆盖同错误码的工作流级条目。模型会对照这些描述检查搜索结果、处理后的输出以及块级失败（包括搜索开始前的失败）。
+
+当没有任何错误码匹配时，成功的搜索即视为完成（即使返回零条结果）。如果命中错误码，成功的搜索会被终止。若搜索或 Prompt 本身失败或超时，匹配的错误码会附加到该次失败上，但不会改变其状态或系统失败原因。如果错误检测本身出错，该块会保留原有搜索结果而不附加错误码。
+
+旧版 `no_results_error_code` 和 `no_match_error_code` 字段已弃用，已保存的值会被视作 Error Messages 读取（分别对应空结果与不满足 Prompt 的结果）。显式配置的同错误码 Error Messages 条目优先级更高。
+
+块的输出始终包含以下字段：
+
+- `query`：渲染后的查询词（若渲染失败则为原始配置查询词）。
+- `provider`：`google` 或 `exa`。
+- `results`：对象列表，每项包含 `title`、`link`、`snippet`、`display_link` 以及从 1 开始的 `position`。
+- `total_count`：返回的结果总数。
+- `local_results`：Google 本地商户结果，每项包含 `title`、`website`、`phone`、`address` 和 `rating`。
+- `knowledge_graph`：Google 知识图谱面板，包含 `title`、`type`、`website`、`phone`、`address` 和 `description`，无则为 `null`。
+- `shopping_results`：Google 购物商品结果，每项包含 `title`、`source`、`price` 和 `link`（无直接网页链接时 `link` 为 `null`）。
+- `prompt_output`：`null`、文本或由数据 Schema 定义的 JSON 值。
+
+`local_results`、`knowledge_graph` 和 `shopping_results` 来自 Google 的第一页结果，页面未提供的值为 `null`。对于 Exa，以及如上所述被块过滤到单一站点的查询，这三项均为空列表或 `null`。提供商的完整响应（已移除凭据）会作为块运行的 `search_response` 产物存储，而不会放入输出中。产物存储遵循尽力而为原则：即使存储失败，也不会影响块的状态和输出。
+
+使用 Exa 时，如果 Exa 没有目标页面的缓存副本，或请求页面高亮片段失败，结果的 `snippet` 会为空。
+
+例如，可在下游块中使用 `{{ web_search_1_output.results }}`。后续分页失败时会保留已验证的部分结果并完成搜索；Prompt 失败时会保留这些结果，但块本身记为失败。
+
+失败或终止的输出还会包含 `status`、`failure_reason` 和 `errors`，并携带 `failure_category`（对于积分不足等执行拒绝类错误，其值为 `null`）。检测到的错误码及其说明会出现在运行的 `errors` 列表中。开启 **Continue on Failure** 可让下一个块继续检查该输出。仅当该搜索块导致整个运行结束时，其失败分类才会应用到运行级别。
+
+被终止的搜索块在时间线中会显示其失败原因，而非结果数量。
+
+```yaml
+block_type: web_search
+label: web_search_1
+query: "site:example.com annual report"
+provider: auto
+num_results: 10
+prompt: null
+json_schema: null
+error_code_mapping: null
+```
+
+Skyvern Cloud 已内置提供商凭据。自托管部署需要在服务器环境中配置 `SERPAPI_API_KEY` 和 `EXA_API_KEY`。Google 分页抓取可能会在单次块运行中消耗多次 API 搜索请求。
+
+---
+
+### 文本提示（Text Prompt） {#text-prompt}
+
+不涉及浏览器交互，直接将文本发送给 LLM 处理。适合在浏览器步骤之间对数据进行汇总、转换或分析。
+
+| 字段 | 类型 | 说明 |
+|-------|------|-------------|
+| **Prompt** | text | 发送给 LLM 的文本提示词 |
+| **Model** | selector | 要使用的 LLM 模型 |
+| **数据 Schema** | JSON | 期望的输出结构。勾选复选框以展开编辑器，点击 **Generate with AI** 可自动生成推荐 Schema。 |
+
+<Frame>
+<img width="400" src="/images/cloud/text_block.png" alt="Text Prompt 块配置，包含 Prompt、Model 和 Data Schema 字段" />
+</Frame>
+
+### 文件解析（File Parser） {#file-parser}
+
+解析 PDF、CSV、Excel 文件、图像、DOCX 文件以及 ZIP 压缩包。
+
+输入为 ZIP 时会自动解压，并输出解压后的文件列表，包含 `file_name`、`file_path`、`file_size` 和 `run_file`。每个解压出的文件都会成为本次运行的下载文件，命名为 `run_file`。ZIP 输入会忽略数据 Schema；如需解析压缩包内的单个文件，请遍历文件列表并将每个 `file_path` 传入另一个文件解析块。
+
+解析 CSV 时，Skyvern 会从逗号、制表符、分号、竖线和冒号中自动识别分隔符；若均不适用，则默认使用逗号（`.tsv` 文件使用制表符）。单列文件保持单列，空格分隔的文件也按单列解析。但有一种例外：如果文件的前几行（最多前五行）每行都包含相同数量的冒号（至少一个），例如不带表头的 URL 列表或时间列表，Skyvern 会按冒号分列；若表头行不含冒号，则仍保持单列。UTF-8 字节顺序标记（BOM）会被自动去除，确保第一列的列名与文件实际显示的表头一致。
+
+超大文件可能超出解析器的时间预算并导致块失败。CSV 或 Excel 文件在超出解析上限时同样会失败，默认上限为 250,000 行、5,000,000 个单元格，或解码后 200 MiB 数据。工作表的单元格数按 A1 到最后一个非空单元格计算，压缩格式的工作簿（`.xlsx`、`.xlsm`、`.xlsb`、`.ods`）按解压后大小计算。报错信息会指出具体触发的上限，请将文件拆分或删除无用行列后重试。当文件解析块位于循环内时，建议在 Advanced Settings 中将 **On block failure** 设为 *Skip to next iteration*，这样遇到无法解析的文件时会自动跳过，继续处理列表中的其余文件。
+
+| 字段 | 类型 | 说明 |
+|-------|------|-------------|
+| **File URL** | text | 文件的 URL 或参数引用 |
+| **File Type** | select | **Auto detect**、**CSV**、**Excel**、**PDF**、**Image**、**DOCX** 或 **ZIP**。Auto detect 会尽可能根据 URL 扩展名识别类型。 |
+| **Worksheet** | text | 仅限 Excel：要读取的工作表精确名称。留空则读取第一个工作表。如果工作簿中不存在该名称的工作表，运行将失败。 |
+| **数据 Schema** | JSON | 提取输出的 Schema。勾选复选框以展开编辑器。 |
+| **Model** | selector | 要使用的 LLM 模型 |
+
+**Advanced Settings** 中的附加字段：
+
+| 字段 | 类型 | 说明 |
+|-------|------|-------------|
+| **Force OCR** | switch | 仅限 PDF：忽略 PDF 的文本层，改用视觉 OCR 读取页面。当文本层为空或乱码时 Skyvern 已会自动启用 OCR；仅在文本层因其他原因不可读时手动开启。OCR 速度较慢、成本更高，且最多读取前 50 页。 |
+
+<Frame>
+<img width="400" src="/images/cloud/file_parse_block.png" alt="文件解析块配置，包含 File URL、Data Schema 和 Model 字段" />
+</Frame>
+
+### Google Sheets 读取（Google Sheets Read） {#google-sheets-read}
+
+从 Google Sheet 读取单元格数据。需先在[集成](/zh/cloud/integrations#google-and-microsoft-accounts)页面连接具备 Google Sheets 权限的 Google 账号。
+
+| 字段 | 类型 | 说明 |
+|-------|------|-------------|
+| **Google Account** | selector | 用于打开电子表格的已连接账号 |
+| **Spreadsheet** | selector | 搜索你的电子表格或粘贴表格 URL |
+| **Sheet Name** | text | 要读取的工作表名称，例如 `Sheet1` |
+| **Range** | text | 可选。A1 表示法范围（如 `A1:D10`）或命名范围。留空则读取所有行。 |
+| **Has Header Row** | switch | 将第一行作为列名（默认开启） |
+
+输出包含 `values`（二维列表，每行一个单元格值列表）。开启 **Has Header Row** 时，`rows` 会包含以表头为键的其余各行对象；关闭时 `rows` 为 `null`。输出还包含 `spreadsheet_id`、`range`、`sheet_title`、`cells` 和 `merges`。
+
+### Google Sheets 写入（Google Sheets Write） {#google-sheets-write}
+
+向 Google Sheet 写入行数据，复用与 Google Sheets 读取相同的 Google Sheets 连接。
+
+| 字段 | 类型 | 说明 |
+|-------|------|-------------|
+| **Google Account** | selector | 用于打开电子表格的已连接账号 |
+| **Spreadsheet** | selector | 搜索你的电子表格或粘贴表格 URL |
+| **Write Mode** | select | `Append rows`（默认）在现有数据下方追加行；`Update range` 覆盖 **Range** 指定的单元格。 |
+| **Sheet Name** | text | 要写入的工作表名称 |
+| **Range** | text | 在 `Update range` 模式下，使用 A1 表示法（如 `A2:D5`）或命名范围指定要覆盖的单元格，数据维度必须与范围匹配；在 `Append rows` 模式下，可指定起始列（如 `D:D`）。 |
+| **Values** | text | JSON 数组，或解析为数组的引用（如上游块的输出）。二维列表会将每个内层列表从左到右写入一行。 |
+| **Column Mapping** | mapping | 当 **Values** 为对象列表时必填，将每个字段映射到列字母（`A`、`B`）或表头名称。 |
+
+在 **Advanced Settings** 中开启 **Create sheet if missing**，可在写入前自动创建尚不存在的工作表。当工作表名随迭代变化（如 `sheet_{{ current_index }}`）时需要开启此项。
+
+输出包含 `rows_written`、`updated_range`、`write_mode` 和 `spreadsheet_id`。
+
+### Power BI 查询（Power BI Query） {#power-bi-query}
+
+针对 Power BI 数据集执行只读 DAX 查询。Power BI 功能仅限企业版套餐使用。
+
+| 字段 | 类型 | 说明 |
+|-------|------|-------------|
+| **Power BI account** | selector | 具备该数据集读取权限的已连接 Power BI 账号 |
+| **Dataset / semantic model** | selector | 要查询的数据集。点击 **Use a workflow parameter** 可改为通过输入参数传入其 ID。 |
+| **DAX query** | text | 只读查询语句，例如 `EVALUATE 'Table'` |
+| **Maximum rows** | number | 1 到 100,000（默认 1000）。结果行数超出此上限时查询会直接失败，而非返回截断结果。 |
+
+DAX 查询必须是字面文本；数据集可以是字面文本或单个输入参数引用（如 `{{ dataset_id }}`）。仅当连接该 Power BI 账号的本人从 Agent 编辑器启动运行时，该块才会执行，其他运行将失败。输出为行对象列表。
+
+---
+
+## 控制流 {#control-flow}
+
+### 循环（Loop） {#loop}
+
+重复执行一组块。子块在画布上直接放置于循环块内部。循环块提供两个标签页：**For each** 对列表中的每一项执行一次，**While** 则在条件保持为真时持续执行。
+
+**For each** 字段：
+
+| 字段 | 类型 | 说明 |
+|-------|------|-------------|
+| **Loop Value** | text | 要遍历的列表。可使用参数引用（如 `{{ my_list }}`）或自然语言描述（如“提取前 5 篇帖子的链接”，系统会自动添加一个提取步骤来生成列表）。 |
+| **数据 Schema** | JSON | 提取项的结构定义。仅当 **Loop Value** 为自然语言描述时适用。 |
+| **Continue if Empty** | boolean | 列表为空时将循环记为成功并继续执行后续 Agent 流程 |
+| **Continue Workflow if Loop Fails** | boolean | 循环以失败结束时仍允许 Agent 的其余部分继续运行 |
+| **Skip Iterations that Fail** | boolean | 某次迭代失败时，跳过该次迭代的剩余块并开始下一次迭代 |
+
+**While** 字段：
+
+| 字段 | 类型 | 说明 |
+|-------|------|-------------|
+| **Loop Condition** | expression | 每次迭代前检查的 Jinja 表达式或自然语言条件，默认为 `{{ true }}`。 |
+| **Continue Workflow if Loop Fails** | boolean | 循环以失败结束时仍允许 Agent 的其余部分继续运行 |
+| **Skip Iterations that Fail** | boolean | 某次迭代失败时，跳过该次迭代的剩余块并开始下一次迭代 |
+
+如果首次检查条件即为假，子块一次都不会执行，循环直接以空输出成功结束。两种循环在达到 1000 次迭代后都会停止，并报错 `Reached max_loop_iterations limit of 1000`。
+
+在循环块内部可使用以下[保留变量](/zh/cloud/studio#values-every-agent-has)：
+- `{{ current_value }}`：当前遍历项（`{{ current_item }}` 与之等价）。
+- `{{ current_index }}`：当前迭代序号（从 0 开始）
+
+**While** 循环仅提供 `{{ current_index }}`。
+
+<Frame>
+<img width="400" src="/images/cloud/block-loop-config.png" alt="循环块配置" />
+</Frame>
+
+当循环开始前列表就已确定时（例如从表格提取的行、用户上传的文件或作为 Agent 参数传入的 URL 列表），请使用 **For each**。
+
+当迭代次数需在运行过程中动态确定时（例如翻页抓取、轮询状态或重试直到页面恢复正常），请使用 **While**。翻页场景的常见模式是：在循环内提取一个 `has_next_page` 布尔值，点击下一页，再由下一次条件检查决定是否继续。
+
+### 条件（Conditional） {#conditional}
+
+按条件对 Agent 进行分支。界面以标签页形式展示各个分支（A、B、C 等）。每个分支都有一个表达式来决定是否命中，支持 Jinja2 模板或自然语言提示词。
+
+| 字段 | 类型 | 说明 |
+|-------|------|-------------|
+| **Branches** | tabs | 一个或多个条件分支，每个分支包含一个 **Expression** 字段。点击 **+** 添加分支。 |
+| **Else branch** | auto | 自动添加。当其他所有条件均不匹配时执行。 |
+
+**Jinja2 表达式示例：**
+```
+{{ extraction_output.price > 100 }}
+```
+
+<Frame>
+<img width="400" src="/images/cloud/conditional_block.png" alt="条件块配置，包含分支表达式" />
+</Frame>
+
+### AI 验证（AI Validation） {#ai-validation}
+
+使用 AI 断言条件，未通过时立即中止 Agent。适合在继续执行前验证前序块是否产出了预期结果。
+
+| 字段 | 类型 | 说明 |
+|-------|------|-------------|
+| **Complete if...** | text | 表示验证通过的条件 |
+| **Terminate if...** | text | 表示验证失败的条件 |
+
+**Advanced Settings** 中的附加字段：
+
+| 字段 | 类型 | 说明 |
+|-------|------|-------------|
+| **Error Messages** | JSON | 针对不同失败原因的自定义错误码 |
+| **Inputs** | select | 要参与评估的参数 |
+
+<Frame>
+<img width="400" src="/images/cloud/ai_val_block.png" alt="AI 验证块配置，包含 Complete if 和 Terminate if 字段" />
+</Frame>
+
+### 代码（Code） {#code}
+
+执行自定义 Python 代码。块的输入参数可直接作为全局变量访问，代码中的顶层变量会成为该块的输出。
+
+| 字段 | 类型 | 说明 |
+|-------|------|-------------|
+| **View** | toggle | **Plain** 视图显示 Goal、返回的数据 Schema 和步骤大纲；**Code** 视图显示步骤大纲、Inputs 和代码。新建块默认打开 **Plain** 视图。 |
+| **Goal** | text | 位于 **Plain** 视图。用自然语言描述该块要完成的功能。点击 **Generate**（已有代码后变为 **Regenerate**）会让 Ember 根据 Goal 生成代码和步骤，并打开 Ember 面板。 |
+| **Returned data schema** | read-only | 位于 **Plain** 视图（当块具有输出 Schema 时显示）。以列表或 JSON 形式展示块的输出字段。 |
+| **Steps** | list | 代码的自然语言大纲，在保存时根据代码自动重建。在 **Code** 视图中点击某一步可高亮对应代码行。 |
+| **Inputs** | select | 位于 **Code** 视图。作为全局变量注入代码的输入参数 |
+| **Code Input** | code editor | 位于 **Code** 视图。要执行的 Python 代码 |
+| **Error Messages** | JSON | 代码可能抛出的错误码及其对应条件。在代码中使用 `raise ErrorCode("code", "reason")` 抛出；未列入此表的错误码会像普通异常一样导致块失败。 |
+
+修改 Goal 后，**Generate** 按钮会变为 **Goal changed — not applied yet**；点击 **Apply new Goal** 让 Ember 重新生成匹配的代码，点击 **Undo** 恢复旧 Goal。如果修改了带有 Goal 的块的代码，界面会提示 **Code changed — Goal may be out of date**，并提供 **Update Goal** 和 **Keep Goal** 选项。
+
+代码允许导入 `asyncio`、`datetime`、`html`、`json` 和 `re`。它们绑定的都是沙箱内置版本，提供标准库的部分能力且不加载外部模块；这些名称无需 `import` 也已默认可用。
+
+| 模块 | 提供的成员 |
+|---|---|
+| `asyncio` | `sleep` |
+| `datetime` | `datetime`、`date`、`timedelta`、`timezone`、`UTC` |
+| `html` | `escape` |
+| `json` | `dumps`、`loads` |
+| `re` | `match`、`search`、`findall`、`finditer`、`fullmatch`、`sub`、`compile`、`split`、`escape`，以及标志位 `I`、`S`、`IGNORECASE`、`MULTILINE` 和 `DOTALL` |
+
+其他所有模块均会被拒绝；从允许模块执行 `import *` 或导入以下划线开头的名称也会被拒绝。如果保存 Agent 时新增或修改的代码包含被拒绝的导入，系统会返回 `422` 并指明具体块名；此前已保存的代码仍可继续保存。通过 `import` 绑定的名称不会出现在块的输出中。
+
+密码凭据输入参数会暴露明文字段，例如 `login_credential.username` 和 `login_credential.password`。这些值在运行器的 Python 代码中是可读的，并非不透明句柄，请仅在必要处使用（如直接传给浏览器操作）。
+
+获取一次性验证码时，请使用 `await login_credential.otp()`，这是两条执行路径均支持的标准用法。不要依赖 `.totp` 或顶层 `otp(...)` 辅助函数，它们在不同路径下的行为不一致。如果未配置 OTP 来源，`login_credential.otp()` 会抛出明确的一次性验证码不可用错误。
+
+```python
+await page.fill("#username", login_credential.username)
+await page.fill("#password", login_credential.password)
+await page.fill("#otp", await login_credential.otp())
+```
+
+沙箱不会拦截打印、返回或转换凭据值的代码。在持久化成功的块输出或对外展示的失败原因中的字符串之前，Skyvern 会对完全匹配的已注册机密进行脱敏；长度不少于五个字符的已注册机密在更长字符串内部也会被脱敏。经过派生或转换的值可能无法再被匹配，因此请勿通过输出或错误信息泄露凭据。
+
+### Agent
+
+Agent 块允许模型自主选择要调用的工具，直到能够返回数据 Schema 所要求的字段。
+
+<Note>
+Agent 块目前面向部分组织开放。如需启用请联系支持团队。
+</Note>
+
+| 字段 | 类型 | 说明 |
+|-------|------|-------------|
+| **Prompt** | text | 模型需要查明或完成的任务。使用 `{{ input_name }}` 引用输入参数值 |
+| **数据 Schema** | JSON | 块返回答案的 JSON 对象 Schema。默认包含一个必填字符串字段 `answer`。后续块可通过 `{{ <label>_output.output }}` 读取答案，条件块也可据此分支 |
+| **Inputs** | select | 该块使用的输入参数和上游块输出。Login 工具只能使用此处列出的凭据进行登录。模型无论如何都可读取本次运行中的所有输入和上游输出（机密值会被脱敏） |
+| **Max Turns** | number | 模型可执行的轮次上限，范围 1 到 200，默认 25。轮次用尽后，模型会获得最后一轮机会，只能返回答案或以失败结束该块；若均未做到，块将记为失败 |
+| **Tools** | multi-select | 模型可调用的工具列表 |
+
+模型始终拥有读取本次运行数据（`read_run_data`）、返回答案（`finish`）以及附带原因结束块为失败（`fail`）这三个内置能力。如果未选择 Tools 列表，模型将没有其他工具。新建 Agent 块默认勾选：**Browser Task**、**Code**、**Download**、**File Download**、**Login**、**Web Search**、**Go to URL**、**Click**、**Input Text** 和 **Extract Data**。编辑器中的 Tools 勾选列表展示了所有可选工具，勾选即提供给模型——但 **Login** 除外，它还要求 Inputs 中存在凭据。读取已连接账号的工具（如 **Email Inbox**）也会在运行缺少可用权限的已连接账号时被自动隐藏，避免模型调用必然失败的工具。块的系统指令会向模型说明哪些工具被隐藏了。
+
+与现有块同名的工具（如 **Browser Task** 或 **HTTP Request**）会按普通块运行并照常计费。**Go to URL**、**Click**、**Input Text** 和 **Extract Data** 直接作用于运行的当前页面。**Browser Task**、**File Download** 和 **Login** 则各自启动一个独立的浏览器 Agent，并遵循组织的默认步数上限。
+
+如需执行登录，请在 Tools 中勾选 **Login** 并在 Inputs 中添加凭据。**Login** 默认勾选，但仅当 Inputs 中包含凭据时才会提供给模型。Skyvern 会在模型读取的工具结果及记录的工具调用中对本次运行的已注册机密进行脱敏。答案会按模型返回的内容原样保存，因此切勿要求模型在答案中返回机密信息。
+
+[Ember](/zh/cloud/studio#build-with-ember) 可以为你的 Agent 添加 Agent 块并配置所需工具。
+
+<Frame>
+<img width="400" src="/images/cloud/agent_block.png" alt="Agent 块配置，包含 Prompt、Data Schema、Inputs、Max Turns 和 Tools 字段" />
+</Frame>
+
+### Agent 触发器（Agent Trigger） {#agent-trigger}
+
+从当前 Agent 启动另一个 Agent。
+
+| 字段 | 类型 | 说明 |
+|-------|------|-------------|
+| **Target Agent** | selector | 要启动的目标 Agent（列表中不包含当前 Agent）。 |
+| **Payload** | fields | 对应目标 Agent 的每个输入参数。取值支持[参数引用](/zh/cloud/studio#inputs)。 |
+| **浏览器会话（Browser Session）** | select | `Continue in the same session`（默认）与被触发的 Agent 共享标签页、Cookie 和登录状态；`Create a new browser` 为其开启全新浏览器。点击 **Use dynamic value** 可改为传入动态浏览器会话 ID（如 `{{ browser_session_id }}`）。 |
+| **Wait for Completion** | switch | 是否等待被触发的 Agent 执行完毕后再运行下一个块（默认开启） |
+
+开启 **Wait for Completion** 时，仅当被触发的运行成功完成，该块才会成功。输出包含 `workflow_run_id`、`workflow_permanent_id`、`status`、`failure_reason` 以及 `outputs`（按块名索引的被触发 Agent 各块输出）。
+
+关闭该开关时，被触发的 Agent 在后台启动，下一个块立即继续执行。输出包含 `workflow_run_id`、`workflow_permanent_id` 和 `status: "queued"`。此时 `Continue in the same session` 不可用，因为当前 Agent 可能在被触发的 Agent 结束前就关闭了浏览器。
+
+Agent 之间相互触发的最大嵌套深度为 10 层。
+
+### 等待（Wait） {#wait}
+
+按指定时长暂停 Agent 执行。
+
+| 字段 | 类型 | 说明 |
+|-------|------|-------------|
+| **Wait Time (in seconds)** | number | 等待秒数，范围 1 到 1800 |
+
+<Frame>
+<img width="400" src="/images/cloud/wait_block.png" alt="Wait 块配置，包含 Wait Time (in seconds) 字段" />
+</Frame>
+
+### 终止（Terminate） {#terminate}
+
+以你填写的原因将运行结束为 `terminated`。可将其放在条件分支上，在进入消耗步数的环节之前提前终止运行，详见[预检门控](/zh/developers/production#pre-flight-check)。
+
+| 字段 | 类型 | 说明 |
+|-------|------|-------------|
+| **Reason** | text | 必填。说明运行在此处停止的原因，将成为运行的 `failure_reason`。支持[参数引用](/zh/cloud/studio#inputs)，例如 `No account matches {{ account_number }}`。 |
+| **Error Code (Optional)** | text | 写入运行 `errors` 的错误码，便于重试规则、运行列表筛选器或 Webhook 识别此次终止。最多 128 个字符，仅允许 ASCII 字母、数字、下划线、点、冒号和连字符。支持参数引用。 |
+
+这两个字段均不能引用凭据或机密。包含此类引用的模板会被丢弃，但运行仍会在此停止并在原因中指明该块名称。**Continue on Failure** 对此块不生效：运行必然在此结束。
+
+```yaml
+block_type: terminate
+label: skip_target
+reason: "Pre-flight reported {{ target_url }} is not reachable"
+error_code: PRECHECK_UNREACHABLE
+```
+
+---
+
+## 文件 {#files}
+
+### 文件下载（File Download） {#file-download}
+
+操作浏览器下载文件。该块可将文件保存在 Skyvern 中或上传至云存储，也可改为从 SFTP 服务器而非网站读取文件。
+
+当 **URL** 直接指向文件时，浏览器会直接启动下载而非加载网页。Skyvern 会获取该文件一次、等待其保存完毕并完成该块。若浏览器无法保存下载文件，块将失败。
+
+| 字段 | 类型 | 说明 |
+|-------|------|-------------|
+| **URL** | text | 起始 URL（可选）。从 SFTP 读取时无需填写。 |
+| **Download Goal** | text | 查找并下载文件的指令。从 SFTP 读取时隐藏。 |
+| **Download Timeout (sec)** | number | 等待下载完成的秒数，留空默认 120 秒。从 SFTP 读取时隐藏。 |
+| **Save files to** | select | **Keep in Skyvern** 将下载文件保留在 Skyvern 中；**AWS S3**、**Azure Blob Storage**、**Google Drive** 和 **SFTP** 会将文件发送至对应存储，其配置字段与[云存储](#cloud-storage)块相同。 |
+| **Files to Send (Optional)** | text | 当 **Save files to** 不是 **Keep in Skyvern** 时显示。描述要发送哪些下载文件（例如仅发送文件名包含“invoice”的 PDF）。留空则发送全部下载文件。 |
+| **Google Drive Source Account (Optional)** | selector | 当 URL 为 Google Drive 链接且目标为 AWS S3、Azure Blob Storage 或 SFTP 时显示。对于私有 Drive 链接，系统会通过该已连接账号直接获取文件，而不经过浏览器。 |
+
+**Advanced Settings** 中的附加字段：
+
+| 字段 | 类型 | 说明 |
+|-------|------|-------------|
+| **SFTP Source Path** | text | 位于 **Read from SFTP (Optional)** 下：从 SFTP 服务器读取文件的路径，替代通过浏览器查找下载。填写后会替换 URL、Download Goal 和 Download Timeout，并显示 SFTP 连接字段（此时 **Host Key** 为必填）。若保存目标同样是 SFTP，两边会共用同一连接。 |
+| **File Name** | text | 自定义下载文件名，用于替换网站原始文件名并保留扩展名。引用 `{{ original_filename }}` 可保留网站原始文件名，例如 `{{ fund }}_{{ original_filename }}` 会为其添加前缀，便于区分不同页面下载的同名文档。 |
+
+*另含[通用浏览器字段](#common-fields)。*
+
+<Frame>
+<img width="400" src="/images/cloud/download_block.png" alt="文件下载块配置，包含 URL、Download Goal 和 Download Timeout 字段" />
+</Frame>
+
+### 云存储（Cloud Storage） {#cloud-storage}
+
+将上游块下载的文件上传到 Amazon S3、Azure Blob Storage、Google Drive 或 SFTP 服务器。
+
+| 字段 | 类型 | 说明 |
+|-------|------|-------------|
+| **Save files to** | select | `Amazon S3`（默认）、`Azure Blob Storage`、`Google Drive` 或 `SFTP` |
+| **Prompt** | text | 可选。描述要上传哪些下载文件（例如仅上传文件名包含“invoice”的 PDF）。留空则上传全部下载文件。 |
+
+其余字段取决于目标存储位置。对于 S3 和 Azure，**Folder Path** 默认为 `{{ workflow_run_id }}`，确保每次运行上传到各自独立的目录。
+
+<Accordion title="S3 字段">
+
+| 字段 | 说明 |
+|-------|-------------|
+| **AWS Access Key ID** | AWS 凭据 |
+| **AWS Secret Access Key** | AWS 凭据 |
+| **S3 Bucket** | 存储桶名称 |
+| **Region Name** | AWS 区域 |
+| **(Optional) Endpoint URL** | S3 兼容存储（如 MinIO）的 `https://` 端点。留空则使用 AWS S3。 |
+| **(Optional) Folder Path** | 上传路径/前缀 |
+
+</Accordion>
+
+<Accordion title="Azure 字段">
+
+| 字段 | 说明 |
+|-------|-------------|
+| **Storage Account Name** | 存储账户名称 |
+| **Storage Account Key** | 存储账户密钥 |
+| **Blob Container Name** | 容器名称 |
+| **(Optional) Folder Path** | 上传路径/前缀 |
+
+</Accordion>
+
+<Accordion title="Google Drive 字段">
+
+| 字段 | 说明 |
+|-------|-------------|
+| **Google Account** | 在[集成](/zh/cloud/integrations#google-and-microsoft-accounts)中连接且具备 Google Drive 权限的 Google 账号 |
+| **Google Drive Folder ID (Optional)** | 目标上传文件夹的 ID |
+
+</Accordion>
+
+<Accordion title="SFTP 字段">
+
+| 字段 | 说明 |
+|-------|-------------|
+| **SFTP Host** | 目标上传服务器地址 |
+| **Port** | 端口号（数字，不支持模板值）。留空默认 22。 |
+| **Username** | SFTP 用户名 |
+| **Password** | 使用私钥认证时请留空。建议引用机密参数而非明文填写密码。 |
+| **Private Key** | 基于密钥认证的私钥内容 |
+| **Private Key Passphrase (Optional)** | 私钥口令 |
+| **(Optional) Remote Directory** | 远程上传目录 |
+| **(Optional) Host Key** | 服务器主机密钥，例如 `ssh-ed25519 AAAA...`。留空时不校验主机密钥，连接存在被中间人拦截的风险。 |
+
+</Accordion>
+
+<Frame>
+<img width="400" src="/images/cloud/cloud_block.png" alt="云存储块配置，包含 Storage Type 和 Folder Path 字段" />
+</Frame>
+
+### PDF 填写（PDF Fill） {#pdf-fill}
+
+根据提示词和 JSON 载荷填写 PDF 表单，并将填好的 PDF 保存为本次运行的文件。
+
+| 字段 | 类型 | 说明 |
+|-------|------|-------------|
+| **File URL** | text | 源 PDF：URL、S3 URI 或上游块输出的文件路径 |
+| **Prompt** | text | 如何填写 PDF 字段的说明。支持[参数引用](/zh/cloud/studio#inputs)。 |
+| **Payload** | JSON | 要填入的数据（默认 `{}`）。支持[参数引用](/zh/cloud/studio#inputs)。 |
+| **Model** | selector | 用于将载荷映射到表单字段的 LLM 模型 |
+
+该块最适用于包含表单域的可填写 PDF。对于扫描件或平面 PDF，系统会尽力将文本叠加到页面对应位置，但如果页数超过 25 页则会失败。输出中的 `fill_mode` 为 `acroform`（可填写表单）或 `flat_overlay`（平面叠加）。
+
+输出还包含 `fields`、`skipped_fields`、`file_path`、`file_name`、`artifact_url` 和 `downloaded_files`。
+
+### 拆分 PDF（Split PDF） {#split-pdf}
+
+根据提示词中指定的文档起止规则，将单个 PDF 拆分为多个 PDF。
+
+| 字段 | 类型 | 说明 |
+|-------|------|-------------|
+| **File URL** | text | 源 PDF：URL、S3 URI 或上游块输出的文件路径 |
+| **Prompt** | text | 拆分规则说明，例如“将 PDF 按每份文档拆分为单独的文件”。支持[参数引用](/zh/cloud/studio#inputs)。 |
+| **Model** | selector | 用于规划拆分方案的 LLM 模型 |
+
+该块最多读取 1000 页。页数更多的 PDF 会直接失败并提示先将源 PDF 拆分为更小的文件。
+
+输出包含 `documents`（每个新 PDF 一条记录，含 `name`、`folder`、`page_range`、`page_count`、`file_path`、`file_name` 和 `artifact_url`），同时还包含 `document_count`、`skipped`、`source_page_count` 和 `downloaded_files`。
+
+---
+
+## 通信 {#communication}
+
+### 发送邮件（Send Email） {#send-email}
+
+发送邮件通知，可选附带上游块下载的文件作为附件。
+
+| 字段 | 类型 | 说明 |
+|-------|------|-------------|
+| **Send from** | select | `Skyvern or your SMTP server`（默认）通过 Skyvern 发信服务或你的自定义 SMTP 服务器发送；`Gmail account` 通过已在[集成](/zh/cloud/integrations)中连接并开启 **Send email** 的 Gmail 账号发送。 |
+| **Gmail account** | selector | 仅当 **Send from** 为 `Gmail account` 时显示，选择发件账号。 |
+| **Recipients** / **To** | text | 以逗号分隔的收件人邮箱地址。使用 Gmail 发送时标签显示为 **To**。 |
+| **Cc** | text | 仅当 **Send from** 为 `Gmail account` 时显示。以逗号分隔的抄送邮箱地址。 |
+| **Bcc** | text | 仅当 **Send from** 为 `Gmail account` 时显示。以逗号分隔的密送邮箱地址。使用 Gmail 发送时，To、Cc 或 Bcc 中至少需填写一个地址。 |
+| **Subject** | text | 邮件主题。支持[参数引用](/zh/cloud/studio#inputs)——例如加入 `{{workflow_run_id}}` 标记运行 ID：`Your Run is Finished {{workflow_run_id}}`。 |
+| **Body** | text | 邮件正文。支持[参数引用](/zh/cloud/studio#inputs)。 |
+| **Format** | select | `Text`（默认）按原文发送纯文本；`HTML` 将正文渲染为富文本邮件，同时为不支持 HTML 的客户端生成纯文本版本。发送前会自动移除 `<script>`、`<iframe>`、`<object>`、`<embed>`、`<svg>`、`<math>`、meta refresh 指令、事件处理属性，以及协议不属于 `http`、`https`、`mailto`、`tel` 或 `cid` 的链接（保留内联 `data:image` 图片源）。邮件客户端本来就会剥离内联 SVG，请改用位图。由于 `{{ }}` 和 `{% %}` 属于参数语法，如需保留字面花括号请用 `{% raw %}…{% endraw %}` 包裹。 |
+| **File Attachments** | text | 使用 SMTP 时固定指向本次运行的下载目录，因此上游块下载的文件会自动作为附件发出。使用 Gmail 时支持以逗号分隔的本次运行文件路径、上传文件或文件 URL，总大小上限 25 MB；文件夹及下载目录本身不会被附加。 |
+
+**Advanced Settings** 中的字段（仅限 SMTP）：
+
+| 字段 | 类型 | 说明 |
+|-------|------|-------------|
+| **Sender (From)** | text | 发件人地址。使用自定义 SMTP 服务器时，请填写该服务器允许代发的地址。 |
+| **SMTP Host** | text | 你的 SMTP 服务器地址。留空则使用 Skyvern 默认发信服务。 |
+| **SMTP Port** | number | 默认 587。端口 465 使用隐式 TLS，其他端口使用 STARTTLS。 |
+| **SMTP Username** | text | SMTP 服务器登录用户名 |
+| **SMTP Password** | password | SMTP 服务器登录密码或机密输入引用。通过 SMTP 使用 Gmail 时请填写应用专用密码（App Password）。 |
+
+<Frame>
+<img width="400" src="/images/cloud/email_block.png" alt="发送邮件块配置，包含 Recipients、Subject、Body 和 File Attachments 字段" />
+</Frame>
+
+### HTTP 请求（HTTP Request） {#http-request}
+
+向外部服务发起 API 调用。点击 **Method** 字段上方的 **Import cURL**，可直接从 cURL 命令填充各字段。
+
+| 字段 | 类型 | 说明 |
+|-------|------|-------------|
+| **Method** | select | GET、POST、PUT、PATCH、DELETE、HEAD、OPTIONS |
+| **URL** | text | 请求 URL，支持参数引用。 |
+| **Headers** | JSON | HTTP 请求头。可使用 **Quick Headers** 快速添加常用请求头。 |
+| **Body** | JSON | 请求体。GET、HEAD 和 DELETE 方法下隐藏。 |
+| **Files** | JSON | 文件上传字段。GET、HEAD 和 DELETE 方法下隐藏。 |
+
+**Advanced Settings** 中的附加字段：
+
+| 字段 | 类型 | 说明 |
+|-------|------|-------------|
+| **Timeout** | number | 请求超时时间（秒），范围 1–300，默认 30 |
+| **Follow Redirects** | boolean | 自动跟随 HTTP 重定向（默认 true） |
+| **Continue on Failure** | boolean | 请求失败时允许 Agent 继续执行 |
+| **Save Response as File** | boolean | 将响应体保存为可下载文件 |
+| **Download Filename** | text | 保存响应时的文件名（开启 Save Response as File 后显示） |
+| **Secret Response Paths** | text | 每行填写一个指向 JSON 响应体的点分路径，例如 `data.ssn`。匹配到的值会被存储为机密：在输出、日志和 AI 上下文中隐藏，并可像凭据一样供后续块使用。如果某个路径未能解析为非空字符串，块将失败，且响应体不会包含在输出中。此项不可与 **Save Response as File** 同时启用：编辑器虽允许同时勾选，但保存 Agent 时会失败。 |
+
+<Frame>
+<img width="400" src="/images/cloud/http_block.png" alt="HTTP 请求块配置，包含 Method、URL、Headers 和 Body 字段" />
+</Frame>
+
+### 人工交互（Human Interaction） {#human-interaction}
+
+暂停 Agent 执行并请求人工输入，可选向审核人员发送邮件通知。
+
+| 字段 | 类型 | 说明 |
+|-------|------|-------------|
+| **Instructions For Human** | text | 展示给审核人员的操作说明 |
+| **Timeout (minutes)** | number | 等待响应的分钟数（默认 120 分钟 / 2 小时）。超时无人响应则块超时失败。 |
+
+**邮件通知字段：**
+
+| 字段 | 类型 | 说明 |
+|-------|------|-------------|
+| **Recipients** | text | 要通知的收件人邮箱（逗号分隔） |
+| **Subject** | text | 通知邮件主题 |
+| **Body** | text | 通知邮件正文 |
+| **Format** | select | `Text`（默认）或 `HTML`，与发送邮件块一致。在 HTML 模式下，如果正文是完整的 HTML 文档，运行链接、操作说明和浏览器会话链接会作为 HTML 页脚附加在 `</body>` 之前。 |
+
+**Advanced Settings** 中的附加字段：
+
+| 字段 | 类型 | 说明 |
+|-------|------|-------------|
+| **Positive Button Label** | text | 批准操作按钮文本（默认“Approve”） |
+| **Negative Button Label** | text | 拒绝操作按钮文本（默认“Reject”） |
+
+如果运行本身提前停止，等待也会在超时前结束。取消运行会将该块标记为已取消；关闭运行所用的[浏览器会话](/zh/browsers)会导致该块失败并报错“Browser session was closed while waiting for human interaction”。
+
+<Frame>
+<img width="400" src="/images/cloud/human_block.png" alt="人工交互块配置，包含 Instructions For Human 和 Timeout 字段" />
+</Frame>
+
+### 电子邮箱收件箱（Email Inbox） {#email-inbox}
+
+从已连接的 Gmail 或 Outlook 账号中读取邮件，并保留符合提示词描述的邮件。请先在[集成](/zh/cloud/integrations)中连接对应账号。
+
+| 字段 | 类型 | 说明 |
+|-------|------|-------------|
+| **Inbox** | select | `Gmail` 或 `Outlook` |
+| **Gmail account** / **Outlook account** | selector | 要读取的已连接账号。字段标签会随 **Inbox** 选择动态变化。 |
+| **Folder** | text | 要读取的 Gmail 标签或 Outlook 文件夹，默认读取收件箱。 |
+| **Match prompt** | text | 描述需要保留哪些邮件。留空则保留过滤器返回的全部邮件。 |
+
+**Optional Filters** 下的字段：
+
+| 字段 | 类型 | 说明 |
+|-------|------|-------------|
+| **Sender** | text | 仅包含来自此发件人的邮件 |
+| **Subject** | text | 仅包含匹配此主题的邮件 |
+| **Newer Than Days** | number | 仅包含最近指定天数内的邮件 |
+| **Max Results** | number | 最多返回的邮件数量（默认 25，上限 100） |
+| **Include Body** | switch | 在结果中包含邮件正文（默认开启）。关闭后，**Match prompt** 也无法读取邮件正文。 |
+| **Download Attachments** | switch | 下载匹配邮件中的附件（默认关闭） |
+
+Folder、Match prompt、Sender 和 Subject 均支持[参数引用](/zh/cloud/studio#inputs)。
+
+输出包含 `email_client`、`folder`、`candidate_count`、`matched_count` 和 `emails`。
+
+开启 **Download Attachments** 可将匹配邮件中的文件传递给后续块。Skyvern 会将每封匹配邮件的附件保存为运行下载文件，并在输出中添加 `downloaded_files` 和 `downloaded_file_urls`。每个已保存附件也会在 `emails` 中携带其 `file_name`、`file_path` 和 `url`。内联图片会被跳过。附件受与浏览器下载相同的单文件大小、单次运行总大小和文件数量上限约束；超出上限或无法保存的附件会携带 `download_error`，但不会导致整个块失败。

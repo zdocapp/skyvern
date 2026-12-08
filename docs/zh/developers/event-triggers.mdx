@@ -1,0 +1,174 @@
+---
+title: 事件触发器
+description: 使用带签名的 HTTP 请求、字段映射和投递历史，通过外部事件启动 Skyvern 工作流。
+keywords:
+  - event trigger
+  - signed HTTP
+  - HMAC-SHA256
+  - JSON Pointer
+  - delivery log
+  - replay
+---
+
+事件触发器可在外部系统向触发器专属端点发送带签名的 HTTP 请求时启动工作流。Skyvern 会校验签名、将 JSON 请求体中的值映射为工作流输入参数、记录本次投递，并异步调度运行。
+
+## 在 Studio 中创建触发器 {#create-a-trigger-in-studio}
+
+1. 在 Studio 中打开工作流，在顶部栏选择 **Triggers**。
+2. 选择 **Add**，然后将工作流输入参数映射到请求体中的对应字段。
+3. 保存端点 URL 和签名密钥。URL 会一直保留在触发器的 **Setup** 标签页中；密钥仅在创建触发器或轮换密钥时显示一次。
+
+除非组织启用了[基于角色的访问控制](/zh/cloud/account#roles)且未向其角色授予这些操作权限，否则所有 Admin 和 Member 均可创建或管理触发器、轮换密钥以及重放投递。组织 API 密钥无法用于管理触发器。触发器管理目前仅在 Studio 中提供，尚无公开的 SDK 管理方法。
+
+## 映射事件请求体 {#map-the-event-body}
+
+映射规则采用 [JSON Pointer (RFC 6901)](https://www.rfc-editor.org/rfc/rfc6901)。每个工作流输入参数都会映射到传入 JSON 对象中的一个路径指针。例如，对于以下请求体：
+
+```json
+{
+  "order": {
+    "id": "ord_123",
+    "customer": { "email": "buyer@example.com" }
+  }
+}
+```
+
+可将 `order_id` 映射到 `/order/id`，将 `customer_email` 映射到 `/order/customer/email`。指针必须以 `/` 开头；如果键名包含特殊字符，需将 `~` 编码为 `~0`，将 `/` 编码为 `~1`。数字分段用于索引数组，例如 `/items/0/sku` 表示读取第一项的 `sku`。若指针无法在请求体中解析到对应值，该次投递会被拒绝，原因为 `mapping_path_missing`。
+
+## 发送带签名的请求 {#send-a-signed-request}
+
+向 Studio 提供的端点 URL 发送 `POST` 请求，并附带以下请求头：
+
+| 请求头 | 取值说明 |
+|---|---|
+| `X-Skyvern-Timestamp` | Unix 时间戳（秒），1–12 位数字。时间戳与 Skyvern 系统时钟的偏差必须在 300 秒以内。 |
+| `X-Skyvern-Event-Id` | 源事件的唯一 ID，需匹配 `[A-Za-z0-9._-]{1,128}`，不允许包含冒号。 |
+| `X-Skyvern-Signature` | `v1=` 后接小写十六进制的 HMAC-SHA256 摘要。 |
+
+每个请求头只能发送一次。重复发送 `X-Skyvern-Event-Id` 会返回 `400`；重复发送 `X-Skyvern-Timestamp` 或 `X-Skyvern-Signature` 会返回 `401`。
+
+使用触发器密钥的 UTF-8 字节作为密钥计算 HMAC。签名内容为前缀 `v1:{timestamp}:{event_id}:` 的 UTF-8 字节与原始请求体字节的拼接：
+
+```text
+HMAC-SHA256(secret, UTF8("v1:{timestamp}:{event_id}:") || raw_body_bytes)
+```
+
+请求体必须是大小不超过 256 KB 的 JSON 对象。签名后请勿重新解析并序列化请求体，务必发送与签名时完全一致的原始字节。
+
+以上为**入站事件触发器签名**，与 Skyvern 的[出站 Webhook 签名](/zh/developers/production#verify-the-signature)不同——后者使用不同的请求头约定和密钥。请勿使用出站 Webhook 的校验器来验证事件触发器。
+
+将 Studio 中的端点 URL 和密钥配置到环境变量中，切勿将密钥提交到代码仓库或输出到日志。
+
+```bash
+export SKYVERN_TRIGGER_URL='https://api.skyvern.com/api/v1/triggers/etr_123456789/events'
+export SKYVERN_TRIGGER_SECRET='your-trigger-secret'
+```
+
+下方每个示例都会生成一个新的事件 ID。针对同一源事件进行重试时，请持久化并复用其事件 ID 和请求体，并在每次尝试时重新生成时间戳和签名。
+
+<CodeGroup>
+```bash cURL
+URL="${SKYVERN_TRIGGER_URL:?Set SKYVERN_TRIGGER_URL to the endpoint URL from Studio}"
+BODY='{"order":{"id":"ord_123","customer":{"email":"buyer@example.com"}}}'
+TS="$(date +%s)"
+EVENT_ID="evt_${TS}_$RANDOM"
+SIG="$(
+  printf 'v1:%s:%s:%s' "$TS" "$EVENT_ID" "$BODY" |
+    python3 -c 'import hashlib, hmac, os, sys
+print(hmac.new(os.environ["SKYVERN_TRIGGER_SECRET"].encode("utf-8"),
+               sys.stdin.buffer.read(), hashlib.sha256).hexdigest())'
+)"
+
+curl -sS -X POST "$URL" \
+  -H 'Content-Type: application/json' \
+  -H "X-Skyvern-Timestamp: $TS" \
+  -H "X-Skyvern-Event-Id: $EVENT_ID" \
+  -H "X-Skyvern-Signature: v1=$SIG" \
+  --data-binary "$BODY"
+```
+
+```python Python
+import hashlib, hmac, json, os, time, urllib.request, uuid
+
+url = os.environ["SKYVERN_TRIGGER_URL"]
+body = json.dumps(
+    {"order": {"id": "ord_123", "customer": {"email": "buyer@example.com"}}},
+    separators=(",", ":"),
+).encode("utf-8")
+timestamp = str(int(time.time()))
+event_id = f"evt_{uuid.uuid4()}"
+signature = hmac.new(
+    os.environ["SKYVERN_TRIGGER_SECRET"].encode("utf-8"),
+    f"v1:{timestamp}:{event_id}:".encode("utf-8") + body,
+    hashlib.sha256,
+).hexdigest()
+
+request = urllib.request.Request(url, data=body, method="POST", headers={
+    "Content-Type": "application/json",
+    "X-Skyvern-Timestamp": timestamp,
+    "X-Skyvern-Event-Id": event_id,
+    "X-Skyvern-Signature": f"v1={signature}",
+})
+with urllib.request.urlopen(request) as response:
+    print(response.status, response.read().decode())
+```
+
+```javascript Node.js 18+
+import crypto from "node:crypto";
+
+const url = process.env.SKYVERN_TRIGGER_URL;
+const secret = process.env.SKYVERN_TRIGGER_SECRET;
+if (!url || !secret) throw new Error("Set SKYVERN_TRIGGER_URL and SKYVERN_TRIGGER_SECRET");
+
+const body = Buffer.from(JSON.stringify({
+  order: { id: "ord_123", customer: { email: "buyer@example.com" } },
+}), "utf8");
+const timestamp = Math.floor(Date.now() / 1000).toString();
+const eventId = `evt_${crypto.randomUUID()}`;
+const signature = crypto
+  .createHmac("sha256", Buffer.from(secret, "utf8"))
+  .update(Buffer.from(`v1:${timestamp}:${eventId}:`, "utf8"))
+  .update(body)
+  .digest("hex");
+
+const response = await fetch(url, {
+  method: "POST",
+  headers: {
+    "Content-Type": "application/json",
+    "X-Skyvern-Timestamp": timestamp,
+    "X-Skyvern-Event-Id": eventId,
+    "X-Skyvern-Signature": `v1=${signature}`,
+  },
+  body,
+});
+console.log(response.status, await response.text());
+```
+</CodeGroup>
+
+## 响应与重试 {#responses-and-retries}
+
+| 状态码 | 含义 | 处理方式 |
+|---|---|---|
+| `202` | 新事件已接收并进入异步调度队列。响应包含 `delivery_id` 和 `status`，不包含运行 ID。 | 在投递日志中查看调度状态及关联的运行链接。 |
+| `200` | 该事件 ID 与请求体此前已接收过。响应返回当前投递状态和 `run_id`（运行启动前为 `null`）。 | 视为幂等重复请求；可查看投递日志了解进展。 |
+| `409` | 该事件 ID 此前曾与不同的请求体一起使用过。 | 不要盲目更换新 ID 重试；请核查源事件及其 ID。 |
+| `422` | 映射或输入参数被拒绝，或触发器所有者无权访问所需凭据（`owner_not_authorized`）。系统会记录一次被拒绝的投递。 | 修正映射、输入参数或凭据权限后，重放该次投递。 |
+| `401` | 签名无效、时间戳格式错误，或超出 300 秒时间窗口。 | 检查密钥与系统时钟后重新签名发送。 |
+| `400` | 事件 ID 无效或请求体不是 JSON 对象。 | 修正 ID 或请求体后再重试。 |
+| `413` | 原始请求体超过 256 KB。 | 发送更小的 JSON 对象。 |
+| `404` | 触发器不存在或已禁用。 | 检查端点 URL 并在 Studio 中启用该触发器。 |
+| `503` | 接收端暂时无法受理该事件。`detail` 为 `encryption_unavailable` 或 `receiver_unavailable`（例如无法针对受限凭据校验所有者的角色）。系统不会存储该次投递。 | 使用相同的事件 ID 和请求体，配以新的时间戳和签名重试。 |
+
+如果请求超时或未收到响应，请使用**相同的事件 ID 和完全一致的请求体**进行重试。这样 Skyvern 会返回已有的投递记录，而不会重复创建第二条记录。每次重试都需更新时间戳并重新签名。遇到 `422` 时请勿原样重试，应在修正映射后通过 Studio 重放。
+
+已受理的投递会并发调度，因此对应运行的启动顺序可能与事件到达顺序不同。
+
+## 投递日志与重放 {#delivery-log-and-replay}
+
+在 Studio 中打开触发器并选择 **Deliveries**，可查看每次投递的状态、原因、载荷大小、SHA-256 摘要以及关联的运行记录。界面不会显示事件请求体内容。组织成员可以查看投递元数据。在启用基于角色的访问控制之前，重放被拒绝的投递需要与管理触发器相同的权限；启用后，则需要 **Event triggers: Replay** 权限，该权限独立于创建或更新触发器的权限单独授予。重放时会使用已存储的载荷并应用触发器当前的映射配置。如果已存储的载荷已过期，则无法重放。
+
+## 数据保留与密钥轮换 {#retention-and-secret-rotation}
+
+请求载荷在静态存储时会加密保存，默认保留 30 天。如果组织配置了自定义数据保留期，则按组织策略执行（最短 7 天，可能短于或长于 30 天）。该保留期仅适用于存储的触发器载荷；已复制到工作流运行输入中的值遵循常规的运行数据保留策略。
+
+触发器密钥轮换会立即生效：轮换完成后旧密钥即刻失效，无过渡重叠期。轮换密钥时，请务必使用 Studio 显示的新密钥更新所有发送方。

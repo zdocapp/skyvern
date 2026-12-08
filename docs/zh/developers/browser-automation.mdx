@@ -1,0 +1,595 @@
+---
+title: 浏览器自动化
+subtitle: 用 Playwright 加 AI 通过代码驱动浏览器
+description: 在 Python 或 TypeScript 中启动 Skyvern Cloud 浏览器，将 Playwright 选择器与 AI 操作结合，使用 JSON Schema 提取数据，完成登录、下载和上传文件、跨标签页和 iframe 操作，并在自托管服务器上将 Agent 作为缓存代码重放。
+slug: zh/developers/browser-automation
+keywords:
+  - launch_cloud_browser
+  - get_working_page
+  - page.act
+  - page.extract
+  - page.validate
+  - page.prompt
+  - page.agent.run_task
+  - page.agent.login
+  - page.agent.download_files
+  - JSON schema
+  - Playwright
+  - selector fallback
+  - code caching
+  - run_with
+  - invoice download
+---
+
+通过 SDK，你可以在 Skyvern Cloud 中启动浏览器，并获取一个内置 AI 方法的 Playwright 页面对象。在你熟悉页面结构的地方使用选择器，在结构不确定的地方使用自然语言，而在需要自主判断的步骤中直接将整个目标交给 Agent。你的代码留在自己的仓库中，可随应用部署到任意环境运行。
+
+本页假设你已获取 API 密钥并安装了 SDK。如果尚未准备，请先阅读[快速入门](/zh/developers/getting-started/quickstart)。所有方法和参数均列在[操作参考](/zh/reference/actions)中。
+
+<Note>
+在 Python 中，浏览器和页面方法需要安装 `local` 可选依赖（包含 Playwright）：`pip install "skyvern[local]"`。即使浏览器运行在 Skyvern Cloud 上，也需要安装该依赖。TypeScript 包（`@skyvern/client`）已自带 Playwright。
+</Note>
+
+## 启动浏览器 {#launch-a-browser}
+
+<CodeGroup>
+```python Python
+import os
+from skyvern import Skyvern
+
+skyvern = Skyvern(api_key=os.environ["SKYVERN_API_KEY"])
+browser = await skyvern.launch_cloud_browser()
+page = await browser.get_working_page()
+try:
+    await page.goto("https://example.com")
+    # ... your automation ...
+finally:
+    await browser.close()
+```
+
+```typescript TypeScript
+import { Skyvern } from "@skyvern/client";
+
+const skyvern = new Skyvern({ apiKey: process.env.SKYVERN_API_KEY! });
+const browser = await skyvern.launchCloudBrowser();
+const page = await browser.getWorkingPage();
+try {
+  await page.goto("https://example.com");
+  // ... your automation ...
+} finally {
+  await browser.close();
+}
+```
+</CodeGroup>
+
+本页的代码片段均在异步函数中运行；下方的[完整示例](#worked-example-download-invoices-from-a-vendor-portal)提供了一个可直接运行的完整脚本。
+
+- `launch_cloud_browser` 会启动一个新的云端浏览器会话，并在日志中输出实时观看链接。
+- **`timeout`**：会话时长（单位为分钟），范围 5 到 240，默认 60。超过 240 的值会被限制为 240。
+- **`proxy_location`**：通过代理路由流量，例如 `"RESIDENTIAL"`（美国）或 `"RESIDENTIAL_GB"`。可选地区请参阅[代理与地理定位](/zh/developers/production#proxies-and-geo-targeting)。
+- **`browser_profile_id`**（Python）：加载已保存浏览器配置档案中的 Cookie 和存储状态，从而跳过登录步骤。
+- `browser.close()` 会关闭浏览器并结束云端会话。请务必在 `finally` 中调用它。
+
+如需复用现有会话而非新建会话：
+
+<CodeGroup>
+```python Python
+# The newest idle session, or a new one
+browser = await skyvern.use_cloud_browser()
+
+# Or a specific session
+# browser = await skyvern.connect_to_cloud_browser_session("pbs_123")
+```
+
+```typescript TypeScript
+// The newest idle session, or a new one
+const browser = await skyvern.useCloudBrowser();
+
+// Or a specific session
+// const browser = await skyvern.connectToCloudBrowserSession("pbs_123");
+```
+</CodeGroup>
+
+同一个浏览器中的所有标签页共享 Cookie、本地存储和登录状态。关于浏览器会话、浏览器配置档案以及运行自有 Chrome 的说明，请参阅[浏览器](/zh/browsers)。如需在本地机器上连接自托管服务器运行浏览器，请参阅[自托管](/zh/developers/self-hosted/overview)。
+
+## 在页面上使用 AI {#use-ai-on-the-page}
+
+有四个方法支持自然语言指令。`act`、`extract` 和 `validate` 会读取当前页面；`prompt` 仅将你传入的文本发送给模型。
+
+<CodeGroup>
+```python Python
+# Do one thing per call. Returns None.
+await page.act("Accept the cookie banner")
+await page.act("Open the Pricing page")
+
+# Read data. Returns a dict, or a list when the schema root is an array.
+plan = await page.extract("Get the name and monthly price of the cheapest plan")
+
+# Check a condition. Returns True or False.
+logged_in = await page.validate("The user is logged in")
+
+# Ask the model about text you pass. It doesn't see the page. Returns {"llm_response": "..."} without a schema.
+answer = await page.prompt("Classify this support ticket as billing, bug or other: 'I was charged twice this month.'")
+```
+
+```typescript TypeScript
+// Do one thing per call.
+await page.act("Accept the cookie banner");
+await page.act("Open the Pricing page");
+
+// Read data. Returns an object, or an array when the schema root is an array.
+const plan = await page.extract({ prompt: "Get the name and monthly price of the cheapest plan" });
+
+// Check a condition. Returns true or false.
+const loggedIn = await page.validate("The user is logged in");
+
+// Ask the model about text you pass. It doesn't see the page. Returns { llm_response: "..." } without a schema.
+const answer = await page.prompt("Classify this support ticket as billing, bug or other: 'I was charged twice this month.'");
+```
+</CodeGroup>
+
+`validate` 用于是/否条件判断，直接返回布尔值。`act` 每次调用只执行一个操作；对于多步骤目标，请分多次调用或使用 [`page.agent`](#hand-a-goal-to-the-agent)。
+
+## 结合使用选择器与 AI {#mix-selectors-and-ai}
+
+页面对象是完整的 Playwright 页面，因此 `goto`、`wait_for_selector`、`locator` 等方法均可照常使用。`click`、`fill` 和 `select_option` 还支持传入 `prompt` 参数：
+
+- **仅选择器**：速度快且确定性高。
+- **仅提示词**：不指定选择器，由 Skyvern 自动定位元素。
+- **两者结合**：Skyvern 会优先尝试选择器，仅在选择器失败时回退到提示词。这是生产环境中最稳妥的选择。
+
+<CodeGroup>
+```python Python
+await page.click("#submit")                                    # selector
+await page.click(prompt="Click the Submit button")             # AI
+await page.click("#submit", prompt="Click the Submit button")  # selector, AI fallback
+
+await page.fill("#email", "you@example.com", prompt="Fill the email field")
+await page.select_option("#country", "US", prompt="Select United States")
+
+await page.wait_for_selector("#dashboard")                     # plain Playwright
+```
+
+```typescript TypeScript
+await page.click("#submit");                                     // selector
+await page.click({ prompt: "Click the Submit button" });         // AI
+await page.click("#submit", { prompt: "Click the Submit button" }); // selector, AI fallback
+
+await page.fill("#email", "you@example.com", { prompt: "Fill the email field" });
+await page.selectOption("#country", "US", { prompt: "Select United States" });
+
+await page.waitForSelector("#dashboard");                        // plain Playwright
+```
+</CodeGroup>
+
+一条实用原则：对你掌控或已检查过的稳定元素使用选择器；对结构会变动或不同网站间存在差异的元素使用提示词。
+
+## 提取结构化数据 {#extract-structured-data}
+
+传入 [JSON Schema](https://json-schema.org/)，确保每次都返回相同结构的数据。`page.extract` 使用 `schema` 参数；`page.agent.run_task` 和 `run_task` 使用 `data_extraction_schema` 参数。
+
+<CodeGroup>
+```python Python
+posts = await page.extract(
+    "Extract the top 5 posts",
+    schema={
+        "type": "array",
+        "items": {
+            "type": "object",
+            "properties": {
+                "title": {"type": "string", "description": "Post title as shown"},
+                "points": {"type": "integer", "description": "Points, digits only"},
+                "url": {"type": "string", "description": "Link the title points to"},
+            },
+            "required": ["title"],
+        },
+    },
+)
+for post in posts:
+    print(post["title"], post.get("points"))
+```
+
+```typescript TypeScript
+type Post = { title: string; points?: number; url?: string };
+
+const posts = (await page.extract({
+  prompt: "Extract the top 5 posts",
+  schema: {
+    type: "array",
+    items: {
+      type: "object",
+      properties: {
+        title: { type: "string", description: "Post title as shown" },
+        points: { type: "integer", description: "Points, digits only" },
+        url: { type: "string", description: "Link the title points to" },
+      },
+      required: ["title"],
+    },
+  },
+})) as Post[];
+for (const post of posts) console.log(post.title, post.points);
+```
+</CodeGroup>
+
+- **编写具体的 `description`。** 它对提取效果的引导作用最大。“Price in USD, number only”远好于“the price”。
+- **做好空值处理。** 页面上不存在的字段会返回 `null` 或缺失，请在代码中妥善处理。
+- **限制数组数量。** 若不加限制，数组类型的 Schema 会收集所有可见项。请在提示词中写明“top 5”等数量要求。
+- 支持所有标准类型：`string`、`number`、`integer`、`boolean`、`array`、`object`，可根据需要任意嵌套。
+
+## 将目标交给 Agent {#hand-a-goal-to-the-agent}
+
+`page.agent` 会在当前浏览器中运行完整的 Skyvern Agent，适用于多步骤目标、登录和文件下载。每次调用都会等待运行结束（默认超时 30 分钟，可通过以秒为单位的 `timeout` 参数调整），并将页面停留在 Agent 结束时的状态，方便你继续使用页面方法。
+
+<CodeGroup>
+```python Python
+# Log in with a credential stored in Skyvern. Handles multi-page logins and 2FA.
+await page.agent.login(credential_type="skyvern", credential_id="cred_123")
+
+# Run a multi-step goal and get structured output.
+result = await page.agent.run_task(
+    "Open Billing and get the plan name and next invoice date",
+    data_extraction_schema={
+        "type": "object",
+        "properties": {
+            "plan": {"type": "string"},
+            "next_invoice_date": {"type": "string"},
+        },
+    },
+)
+print(result.status, result.output, result.app_url)
+
+# Run an agent you built in Studio on this page, after your own setup steps.
+run = await page.agent.run_workflow("wpid_123", parameters={"month": "2026-09"})
+```
+
+```typescript TypeScript
+// Log in with a credential stored in Skyvern. Handles multi-page logins and 2FA.
+await page.agent.login("skyvern", { credentialId: "cred_123" });
+
+// Run a multi-step goal and get structured output.
+const result = await page.agent.runTask(
+  "Open Billing and get the plan name and next invoice date",
+  {
+    dataExtractionSchema: {
+      type: "object",
+      properties: {
+        plan: { type: "string" },
+        next_invoice_date: { type: "string" },
+      },
+    },
+  },
+);
+console.log(result.status, result.output, result.app_url);
+
+// Run an agent you built in Studio on this page, after your own setup steps.
+const run = await page.agent.runWorkflow("wpid_123", { parameters: { month: "2026-09" } });
+```
+</CodeGroup>
+
+`login` 同样支持 Bitwarden（`"bitwarden"`）、1Password（`"1password"`）和 Azure Key Vault（`"azure_vault"`）。有关存储凭据和配置 2FA 的方法，请参阅[凭据与 2FA](/zh/credentials)。
+
+Agent 调用返回的运行结果包含 `status`、`output`、`failure_reason`、`downloaded_files` 和 `app_url`。在 TypeScript 中，这些字段同样采用 snake_case 命名（如 `result.app_url`）。使用 `output` 前请先检查 `status`；若非 `completed`，说明目标未完成。
+
+## 下载与上传文件 {#download-and-upload-files}
+
+`page.agent.download_files` 会自动查找并点击下载按钮，随后以预签名 URL 的形式返回文件列表。
+
+<CodeGroup>
+```python Python
+result = await page.agent.download_files(
+    "Download the statement for September 2026",
+    download_suffix="statement-2026-09",
+)
+for file in result.downloaded_files or []:
+    print(file.filename, file.url, file.checksum)
+```
+
+```typescript TypeScript
+const result = await page.agent.downloadFiles("Download the statement for September 2026", {
+  downloadSuffix: "statement-2026-09",
+});
+for (const file of result.downloaded_files ?? []) {
+  console.log(file.filename, file.url, file.checksum);
+}
+```
+</CodeGroup>
+
+- **`download_suffix`** 用于设置保存的文件名。如果不带扩展名，Skyvern 会保留下载文件的原始扩展名（`"statement-2026-09"` 会保存为 `statement-2026-09.pdf`）。如果带有扩展名，则将其作为完整文件名。不要只传裸扩展名（如 `".pdf"`），否则会保存为 `pdf.pdf`。不传后缀时，文件会使用自动生成的名称，例如 `download-<timestamp>-<random>.pdf`。如需保留网站提供的原始文件名，请使用 `{{ original_filename }}`，可单独使用或与其他文本拼接：`"{{ fund }}_{{ original_filename }}"` 会保存为 `Fund A_Q4 Report.pdf`。请仅将其作为纯占位符使用，不要添加过滤器。
+- **`download_timeout`** 是一个以秒为单位的提示值，指定等待下载开始的时长。真正导致调用失败的是整体 `timeout`。
+- 每个文件对象包含 `url`（预签名链接，会过期）、`filename`、`checksum`（SHA-256）、`file_size` 和 `modified_at`。文件保存在 Skyvern 的存储中；如需本地留存副本，请请求该 URL 下载，具体见下方[完整示例](#worked-example-download-invoices-from-a-vendor-portal)。
+
+如需在表单中**上传**文件（仅限 Python），请传入一个 Skyvern 可访问的 URL。`upload_file` 支持选择器、提示词，或两者同时传入：
+
+```python
+await page.upload_file(
+    "input[type=file]",
+    "https://example.com/files/resume.pdf",
+    prompt="Upload the resume",
+)
+```
+
+在 Studio 中构建的 Agent 里，文件下载块和文件解析（File Parser）块可完成相同的工作；请参阅[块参考](/zh/reference/blocks)。
+
+## 标签页与 iframe {#tabs-and-frames}
+
+浏览器中的所有标签页共享相同的登录状态。
+
+<CodeGroup>
+```python Python
+second = await browser.new_page()          # open a new tab
+await second.goto("https://example.com/reports")
+
+latest = await browser.get_working_page()  # the most recent tab
+
+# Wrap a tab the site opened itself (browser.pages lists Playwright pages)
+popup = await browser.get_page_for(browser.pages[-1])
+```
+
+```typescript TypeScript
+const second = await browser.newPage(); // open a new tab
+await second.goto("https://example.com/reports");
+
+const latest = await browser.getWorkingPage(); // the most recent tab
+
+// Every open tab, with AI methods
+const tabs = browser.pages();
+```
+</CodeGroup>
+
+对于位于 iframe 内的内容，可将页面上下文切换到该 frame（Python）。切换后，该页面上的后续操作（无论是 AI 还是选择器）都会在该 frame 内执行，直到你切回主页面：
+
+```python
+print(await page.frame_list())                # index, name, url of each frame
+await page.frame_switch(selector="iframe#payment")  # or name=..., or index=...
+await page.fill("#card-number", "4242424242424242")
+page.frame_main()                             # back to the main page
+```
+
+在 TypeScript 中，请使用 Playwright 的 frame API（`page.frameLocator`）在 iframe 内执行选择器操作。
+
+## 通过代码运行任务和 Agent {#run-tasks-and-agents-from-code}
+
+使用代码调用 Skyvern 时，不一定需要自己维护浏览器实例。客户端方法会在全新的云端浏览器中启动运行；设置 `wait_for_completion` 后，方法会在运行结束时返回结果：
+
+<CodeGroup>
+```python Python
+task = await skyvern.run_task(
+    prompt="Find the support email on the Contact page",
+    url="https://example.com",
+    wait_for_completion=True,
+)
+
+agent_run = await skyvern.run_workflow(
+    "wpid_123",                      # the agent's ID
+    parameters={"month": "2026-09"},
+    wait_for_completion=True,
+)
+```
+
+```typescript TypeScript
+const task = await skyvern.runTask({
+  prompt: "Find the support email on the Contact page",
+  url: "https://example.com",
+  waitForCompletion: true,
+});
+
+const agentRun = await skyvern.runWorkflow({
+  agent_id: "wpid_123", // the agent's ID
+  parameters: { month: "2026-09" },
+  waitForCompletion: true,
+});
+```
+</CodeGroup>
+
+当运行需要基于你提前准备好的浏览器状态（例如完成自定义登录或初始化后）开始时，使用 `page.agent.*`；当运行可以从零开始时，使用客户端方法。如需使用 Webhook 代替同步等待，或了解重试与错误处理机制，请参阅[生产环境部署](/zh/developers/production)。
+
+## 将 Agent 作为缓存代码重放 {#replay-agents-as-cached-code}
+
+Agent 运行成功后，Skyvern 可以根据它执行的操作生成代码。在自托管服务器上，后续运行可以直接执行这段代码，而无需在每一步都请求模型，从而运行更快、成本更低。
+
+<Note>
+Skyvern Cloud 不会重放从运行中生成的代码。在云端，即使指定 `run_with="code"`，运行仍会由 Agent 执行。
+</Note>
+
+- 在 Agent 定义中将 `run_with` 设为 `"code"`。Agent 默认值为 `"agent"`，即始终使用模型执行。
+- `ai_fallback` 默认开启：如果缓存代码执行失败（例如页面发生变化），Skyvern 会自动回退到 Agent 执行并重新生成代码。
+- 在代码中，可通过 `run_with` 为单次运行覆盖该设置：
+
+<CodeGroup>
+```python Python
+run = await skyvern.run_workflow("wpid_123", run_with="code", wait_for_completion=True)
+```
+
+```typescript TypeScript
+const run = await skyvern.runWorkflow({ agent_id: "wpid_123", run_with: "code", waitForCompletion: true });
+```
+</CodeGroup>
+
+允许的值为 `"agent"` 和 `"code"`；省略该参数则沿用 Agent 的设置。
+
+## 完整示例：从供应商门户下载发票 {#worked-example-download-invoices-from-a-vendor-portal}
+
+此脚本使用已存储的凭据登录供应商门户，按日期筛选订单历史，提取订单列表，并逐个下载发票 PDF 保存到本地。它在门户结构可预测的地方使用选择器，在易变的地方使用 AI。
+
+运行前请先准备：
+1. 在 Skyvern 中保存门户登录信息并复制其 `cred_...` ID（参见[凭据与 2FA](/zh/credentials)）。
+2. 将 `PORTAL_URL` 替换为你的门户登录页面地址。
+
+<CodeGroup>
+```python Python
+import asyncio
+import os
+from pathlib import Path
+
+import httpx
+from skyvern import Skyvern
+
+PORTAL_URL = "https://vendor-portal.example.com/login"
+CREDENTIAL_ID = os.environ["VENDOR_CREDENTIAL_ID"]  # cred_...
+SINCE = "2026-09-01"
+OUT_DIR = Path("invoices")
+
+ORDER_SCHEMA = {
+    "type": "array",
+    "items": {
+        "type": "object",
+        "properties": {
+            "order_number": {"type": "string", "description": "Order number as shown in the table"},
+            "order_date": {"type": "string", "description": "Order date, YYYY-MM-DD"},
+            "total": {"type": "number", "description": "Order total, number only, no currency symbol"},
+        },
+        "required": ["order_number"],
+    },
+}
+
+
+async def main():
+    skyvern = Skyvern(api_key=os.environ["SKYVERN_API_KEY"])
+    browser = await skyvern.launch_cloud_browser()
+    try:
+        page = await browser.get_working_page()
+        await page.goto(PORTAL_URL)
+
+        # 1. Log in with the stored credential (no password in your code)
+        login = await page.agent.login(credential_type="skyvern", credential_id=CREDENTIAL_ID)
+        if login.status != "completed":
+            raise RuntimeError(f"Login failed: {login.failure_reason}")
+
+        # 2. Open order history: selector first, AI if the link moved
+        await page.click("a[href*='orders']", prompt="Open the order history page")
+        await page.act(f"Filter the orders to show only orders placed on or after {SINCE}")
+        orders_url = page.url
+
+        # 3. Extract the orders as typed data
+        orders = await page.extract("Extract every order in the order history table", schema=ORDER_SCHEMA)
+        print(f"Found {len(orders)} orders")
+
+        # 4. Download each invoice and save it locally
+        OUT_DIR.mkdir(exist_ok=True)
+        async with httpx.AsyncClient() as http:
+            for order in orders:
+                number = order["order_number"]
+                result = await page.agent.download_files(
+                    f"Download the invoice PDF for order {number}",
+                    url=orders_url,
+                    download_suffix=f"invoice-{number}",
+                )
+                if result.status != "completed":
+                    print(f"{number}: {result.status} {result.failure_reason}")
+                    continue
+                for file in result.downloaded_files or []:
+                    response = await http.get(file.url)
+                    response.raise_for_status()
+                    path = OUT_DIR / (file.filename or f"invoice-{number}.pdf")
+                    path.write_bytes(response.content)
+                    print(f"{number}: saved {path}")
+    finally:
+        await browser.close()
+
+
+asyncio.run(main())
+```
+
+```typescript TypeScript
+import { mkdir, writeFile } from "node:fs/promises";
+import path from "node:path";
+import { Skyvern } from "@skyvern/client";
+
+const PORTAL_URL = "https://vendor-portal.example.com/login";
+const CREDENTIAL_ID = process.env.VENDOR_CREDENTIAL_ID!; // cred_...
+const SINCE = "2026-09-01";
+const OUT_DIR = "invoices";
+
+type Order = { order_number: string; order_date?: string; total?: number };
+
+const ORDER_SCHEMA = {
+  type: "array",
+  items: {
+    type: "object",
+    properties: {
+      order_number: { type: "string", description: "Order number as shown in the table" },
+      order_date: { type: "string", description: "Order date, YYYY-MM-DD" },
+      total: { type: "number", description: "Order total, number only, no currency symbol" },
+    },
+    required: ["order_number"],
+  },
+};
+
+async function main() {
+  const skyvern = new Skyvern({ apiKey: process.env.SKYVERN_API_KEY! });
+  const browser = await skyvern.launchCloudBrowser();
+  try {
+    const page = await browser.getWorkingPage();
+    await page.goto(PORTAL_URL);
+
+    // 1. Log in with the stored credential (no password in your code)
+    const login = await page.agent.login("skyvern", { credentialId: CREDENTIAL_ID });
+    if (login.status !== "completed") {
+      throw new Error(`Login failed: ${login.failure_reason}`);
+    }
+
+    // 2. Open order history: selector first, AI if the link moved
+    await page.click("a[href*='orders']", { prompt: "Open the order history page" });
+    await page.act(`Filter the orders to show only orders placed on or after ${SINCE}`);
+    const ordersUrl = page.url();
+
+    // 3. Extract the orders as typed data
+    const orders = (await page.extract({
+      prompt: "Extract every order in the order history table",
+      schema: ORDER_SCHEMA,
+    })) as Order[];
+    console.log(`Found ${orders.length} orders`);
+
+    // 4. Download each invoice and save it locally
+    await mkdir(OUT_DIR, { recursive: true });
+    for (const order of orders) {
+      const number = order.order_number;
+      const result = await page.agent.downloadFiles(`Download the invoice PDF for order ${number}`, {
+        url: ordersUrl,
+        downloadSuffix: `invoice-${number}`,
+      });
+      if (result.status !== "completed") {
+        console.log(`${number}: ${result.status} ${result.failure_reason ?? ""}`);
+        continue;
+      }
+      for (const file of result.downloaded_files ?? []) {
+        const response = await fetch(file.url);
+        if (!response.ok) throw new Error(`Download failed: ${response.status}`);
+        const filePath = path.join(OUT_DIR, file.filename ?? `invoice-${number}.pdf`);
+        await writeFile(filePath, Buffer.from(await response.arrayBuffer()));
+        console.log(`${number}: saved ${filePath}`);
+      }
+    }
+  } finally {
+    await browser.close();
+  }
+}
+
+main();
+```
+</CodeGroup>
+
+运行命令为 `python download_invoices.py` 或 `npx tsx download_invoices.ts`。每次调用 `page.agent` 都会返回一个 `app_url`。如果某个订单下载失败，打开对应链接即可查看录屏和 Agent 执行的每一步。
+
+如果希望每月自动执行而无需自建服务器，可以在 [Studio](/zh/cloud/studio) 中使用登录块、提取块、循环块和文件下载块搭建相同的 Agent，并为其配置[定时任务](/zh/cloud/runs)。
+
+## 更多示例 {#more-examples}
+
+这些基础能力同样适用于绝大多数门户网站场景：
+
+- **需登录且多页翻页的数据抓取**（如记录查询门户）：登录一次后保存[浏览器配置档案](/zh/browsers)，后续运行即可跳过登录；对拦截数据中心流量的网站配置住宅 `proxy_location`；循环执行 `extract` 与“下一页” `click`，直到 `validate("There is no next page")` 返回 true。
+- **填写申请表单**：配合提示词使用 `fill` 和 `select_option` 处理不同网站的表单差异，并用 `upload_file` 上传简历或文档。对于求职申请，应用内自带的 **Job Apps** Recipe 已完整实现端到端流程。
+- **定期下载与报表生成**：将上述完整示例迁移到 [Studio](/zh/cloud/studio) 中做成 Agent，并配置定时任务。
+
+## 下一步 {#next}
+
+<CardGroup cols={3}>
+  <Card title="操作参考" icon="list" href="/zh/reference/actions">
+    所有页面和 Agent 方法，含参数与返回值类型。
+  </Card>
+  <Card title="浏览器" icon="window-maximize" href="/zh/browsers">
+    浏览器会话、配置档案、代理以及连接自有 Chrome。
+  </Card>
+  <Card title="生产环境部署" icon="rocket" href="/zh/developers/production">
+    Webhook、重试、错误处理与成本控制。
+  </Card>
+</CardGroup>

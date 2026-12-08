@@ -1,0 +1,606 @@
+---
+title: "浏览器"
+description: "启动或连接浏览器并获取页面以执行自动化操作。"
+slug: zh/sdk-reference/browser-automation/browsers
+keywords:
+  - "launch_cloud_browser"
+  - "playwright"
+  - "cdp"
+  - "SkyvernBrowser"
+---
+
+{/* Generated from the Skyvern SDK source (signatures and docstrings). Do not edit by hand; change the SDK docstrings. */}
+
+浏览器自动化在 Playwright 浏览器之上叠加了 AI 能力。从 `Skyvern` 客户端出发，获取 `SkyvernBrowser`，再获取页面对象即可开始操作。
+
+## 启动或连接 {#launch-or-connect}
+
+### skyvern.launch_cloud_browser
+
+启动新的云端托管浏览器会话。
+
+该方法会在 Skyvern 的云端基础设施中创建一个新的浏览器会话并建立连接。
+
+<CodeGroup>
+```python Python
+await skyvern.launch_cloud_browser(
+    *,
+    timeout: int | None = None,
+    proxy_location: ProxyLocationInput = None,
+    extensions: list[Extensions] | None = None,
+    browser_profile_id: str | None = None,
+    browser_type: PersistentBrowserType | None = None,
+    generate_browser_profile: bool = False,
+) -> SkyvernBrowser
+```
+
+```typescript TypeScript
+skyvern.launchCloudBrowser(options?: { timeout?: number; proxyLocation?: ProxyLocation; }): Promise<SkyvernBrowser>
+```
+</CodeGroup>
+
+**参数**
+
+<ParamField path={"timeout"} type={"int | None"}>
+会话超时时间（分钟），在会话启动后开始计时。取值范围必须为 5 到 240；大于 240 的值会返回 400 错误。默认值为 60。
+
+默认值：`None`
+</ParamField>
+
+<ParamField path={"proxy_location"} type={"ProxyLocationInput"}>
+用于路由浏览器流量的地理代理地区，仅在 Skyvern Cloud 中可用。
+
+默认值：`None` · TypeScript：`proxyLocation`
+</ParamField>
+
+<ParamField path={"extensions"} type={"list[Extensions] | None"}>
+需要在会话中安装的浏览器扩展程序。
+
+默认值：`None` · 仅 Python
+</ParamField>
+
+<ParamField path={"browser_profile_id"} type={"str | None"}>
+需要加载到会话中的浏览器配置档案 ID。
+
+默认值：`None` · 仅 Python
+</ParamField>
+
+<ParamField path={"browser_type"} type={"PersistentBrowserType | None"}>
+会话使用的浏览器引擎（`msedge`、`chrome` 或 `stealth-chromium`）。
+
+默认值：`None` · 仅 Python
+</ParamField>
+
+<ParamField path={"generate_browser_profile"} type={"bool"}>
+在会话结束时保存浏览器状态，以便后续从该会话创建浏览器配置档案。
+
+默认值：`False` · 仅 Python
+</ParamField>
+
+**返回值** `SkyvernBrowser` · TypeScript `Promise<SkyvernBrowser>` — 已连接到新建云端会话的浏览器实例。
+
+**示例**
+
+<CodeGroup>
+```python Python
+import asyncio
+
+from skyvern import Skyvern
+
+
+async def main() -> None:
+    skyvern = Skyvern(api_key="YOUR_API_KEY")
+    result = await skyvern.launch_cloud_browser()
+    print(result)
+
+
+asyncio.run(main())
+```
+
+```typescript TypeScript
+import { Skyvern } from "@skyvern/client";
+
+const skyvern = new Skyvern({ apiKey: "YOUR_API_KEY" });
+const result = await skyvern.launchCloudBrowser();
+console.log(result);
+```
+</CodeGroup>
+
+---
+
+### skyvern.use_cloud_browser
+
+获取或创建云端浏览器会话。
+
+该方法会尝试复用最近一个可用的云端浏览器会话；若不存在可用会话，则创建新的会话。适用于节约成本与保持会话持久化。
+
+<CodeGroup>
+```python Python
+await skyvern.use_cloud_browser(
+    *,
+    timeout: int | None = None,
+    proxy_location: ProxyLocationInput = None,
+) -> SkyvernBrowser
+```
+
+```typescript TypeScript
+skyvern.useCloudBrowser(options?: { timeout?: number; proxyLocation?: ProxyLocation; }): Promise<SkyvernBrowser>
+```
+</CodeGroup>
+
+**参数**
+
+<ParamField path={"timeout"} type={"int | None"}>
+会话超时时间（分钟），在会话启动后开始计时。取值范围必须为 5 到 240；大于 240 的值会返回 400 错误。默认值为 60。仅在创建新会话时生效。
+
+默认值：`None`
+</ParamField>
+
+<ParamField path={"proxy_location"} type={"ProxyLocationInput"}>
+用于路由浏览器流量的地理代理地区，仅在 Skyvern Cloud 中可用。仅在创建新会话时生效。
+
+默认值：`None` · TypeScript：`proxyLocation`
+</ParamField>
+
+**返回值** `SkyvernBrowser` · TypeScript `Promise<SkyvernBrowser>` — 已连接到现有或新建云端会话的浏览器实例。
+
+**示例**
+
+<CodeGroup>
+```python Python
+import asyncio
+
+from skyvern import Skyvern
+
+
+async def main() -> None:
+    skyvern = Skyvern(api_key="YOUR_API_KEY")
+    result = await skyvern.use_cloud_browser()
+    print(result)
+
+
+asyncio.run(main())
+```
+
+```typescript TypeScript
+import { Skyvern } from "@skyvern/client";
+
+const skyvern = new Skyvern({ apiKey: "YOUR_API_KEY" });
+const result = await skyvern.useCloudBrowser();
+console.log(result);
+```
+</CodeGroup>
+
+---
+
+### skyvern.connect_to_cloud_browser_session
+
+通过 ID 连接到已有的云端托管浏览器会话。
+
+<CodeGroup>
+```python Python
+await skyvern.connect_to_cloud_browser_session(
+    browser_session_id: str,
+) -> SkyvernBrowser
+```
+
+```typescript TypeScript
+skyvern.connectToCloudBrowserSession(browserSessionId: string): Promise<SkyvernBrowser>
+```
+</CodeGroup>
+
+**参数**
+
+<ParamField path={"browser_session_id"} type={"str"} required>
+要连接的云端浏览器会话 ID。
+
+TypeScript：`browserSessionId`
+</ParamField>
+
+**返回值** `SkyvernBrowser` · TypeScript `Promise<SkyvernBrowser>` — 已连接到该云端会话的浏览器实例。
+
+**示例**
+
+<CodeGroup>
+```python Python
+import asyncio
+
+from skyvern import Skyvern
+
+
+async def main() -> None:
+    skyvern = Skyvern(api_key="YOUR_API_KEY")
+    result = await skyvern.connect_to_cloud_browser_session(browser_session_id="pbs_123")
+    print(result)
+
+
+asyncio.run(main())
+```
+
+```typescript TypeScript
+import { Skyvern } from "@skyvern/client";
+
+const skyvern = new Skyvern({ apiKey: "YOUR_API_KEY" });
+const result = await skyvern.connectToCloudBrowserSession("pbs_123");
+console.log(result);
+```
+</CodeGroup>
+
+---
+
+### skyvern.connect_to_browser_over_cdp
+
+通过 Chrome DevTools Protocol（CDP）连接到已有的浏览器实例。
+
+可用于连接已在本地或远程运行并启用了 CDP 的浏览器。
+
+<CodeGroup>
+```python Python
+await skyvern.connect_to_browser_over_cdp(cdp_url: str) -> SkyvernBrowser
+```
+
+```typescript TypeScript
+skyvern.connectToBrowserOverCdp(cdpUrl: string): Promise<SkyvernBrowser>
+```
+</CodeGroup>
+
+**参数**
+
+<ParamField path={"cdp_url"} type={"str"} required>
+CDP WebSocket URL（例如 `"http://localhost:9222"`）。
+
+TypeScript：`cdpUrl`
+</ParamField>
+
+**返回值** `SkyvernBrowser` · TypeScript `Promise<SkyvernBrowser>` — 已连接到现有浏览器的浏览器实例。
+
+**示例**
+
+<CodeGroup>
+```python Python
+import asyncio
+
+from skyvern import Skyvern
+
+
+async def main() -> None:
+    skyvern = Skyvern(api_key="YOUR_API_KEY")
+    result = await skyvern.connect_to_browser_over_cdp(cdp_url="http://localhost:9222")
+    print(result)
+
+
+asyncio.run(main())
+```
+
+```typescript TypeScript
+import { Skyvern } from "@skyvern/client";
+
+const skyvern = new Skyvern({ apiKey: "YOUR_API_KEY" });
+const result = await skyvern.connectToBrowserOverCdp("http://localhost:9222");
+console.log(result);
+```
+</CodeGroup>
+
+---
+
+### skyvern.launch_local_browser
+
+启动新的本地 Chromium 浏览器，并启用 Chrome DevTools Protocol（CDP）。
+
+该方法会在本地机器上启动开启了远程调试的浏览器，以便 Skyvern 通过 CDP 进行控制，适用于开发与调试。
+
+<Note>仅限 Python：TypeScript SDK 无对应方法。</Note>
+
+<CodeGroup>
+```python Python
+await skyvern.launch_local_browser(
+    *,
+    headless: bool = False,
+    port: int | None = None,
+    args: list[str] | None = None,
+    user_data_dir: str | None = None,
+) -> SkyvernBrowser
+```
+</CodeGroup>
+
+**参数**
+
+<ParamField path={"headless"} type={"bool"}>
+是否以无头（headless）模式运行浏览器。默认值为 `False`。
+
+默认值：`False`
+</ParamField>
+
+<ParamField path={"port"} type={"int | None"}>
+CDP 端点的端口号。匿名启动时由操作系统自动分配端口；显式配置启动时沿用 `DEFAULT_CDP_PORT`。
+
+默认值：`None`
+</ParamField>
+
+<ParamField path={"args"} type={"list[str] | None"}>
+传递给 Chromium 的额外命令行参数。默认值为 `None`。示例：`["--disable-blink-features=AutomationControlled", "--window-size=1920,1080"]`
+
+默认值：`None`
+</ParamField>
+
+<ParamField path={"user_data_dir"} type={"str | None"}>
+默认值：`None`
+</ParamField>
+
+**返回值** `SkyvernBrowser` — 具备 Skyvern 能力的浏览器实例。
+
+**示例**
+
+<CodeGroup>
+```python Python
+import asyncio
+
+from skyvern import Skyvern
+
+
+async def main() -> None:
+    skyvern = Skyvern(api_key="YOUR_API_KEY")
+    result = await skyvern.launch_local_browser()
+    print(result)
+
+
+asyncio.run(main())
+```
+</CodeGroup>
+
+---
+
+### skyvern.aclose
+
+关闭 Playwright 与嵌入式服务器资源，并释放所有句柄。
+
+<CodeGroup>
+```python Python
+await skyvern.aclose() -> None
+```
+
+```typescript TypeScript
+skyvern.close(): Promise<void>
+```
+</CodeGroup>
+
+**返回值** `None` · TypeScript `Promise<void>`
+
+**示例**
+
+<CodeGroup>
+```python Python
+import asyncio
+
+from skyvern import Skyvern
+
+
+async def main() -> None:
+    skyvern = Skyvern(api_key="YOUR_API_KEY")
+    await skyvern.aclose()
+
+
+asyncio.run(main())
+```
+
+```typescript TypeScript
+import { Skyvern } from "@skyvern/client";
+
+const skyvern = new Skyvern({ apiKey: "YOUR_API_KEY" });
+await skyvern.close();
+```
+</CodeGroup>
+
+## 页面 {#pages}
+
+### browser.get_working_page
+
+获取最近使用的页面；如果当前不存在页面，则创建一个新页面。
+
+该方法返回浏览器上下文中的最后一个页面，若上下文中没有任何页面则新建一个，适用于在现有页面上继续操作而不产生多余的新标签页。
+
+<CodeGroup>
+```python Python
+await browser.get_working_page() -> SkyvernBrowserPage
+```
+
+```typescript TypeScript
+browser.getWorkingPage(): Promise<SkyvernBrowserPage>
+```
+</CodeGroup>
+
+**返回值** `SkyvernBrowserPage` · TypeScript `Promise<SkyvernBrowserPage>` — 封装了 Skyvern 能力的最近页面。
+
+**示例**
+
+<CodeGroup>
+```python Python
+import asyncio
+
+from skyvern import Skyvern
+
+
+async def main() -> None:
+    skyvern = Skyvern(api_key="YOUR_API_KEY")
+    browser = await skyvern.launch_cloud_browser()
+    result = await browser.get_working_page()
+    print(result)
+    await browser.close()
+
+
+asyncio.run(main())
+```
+
+```typescript TypeScript
+import { Skyvern } from "@skyvern/client";
+
+const skyvern = new Skyvern({ apiKey: "YOUR_API_KEY" });
+const browser = await skyvern.launchCloudBrowser();
+const result = await browser.getWorkingPage();
+console.log(result);
+await browser.close();
+```
+</CodeGroup>
+
+---
+
+### browser.new_page
+
+在浏览器上下文中创建一个新页面（标签页）。
+
+该方法始终创建一个新页面，类似于在浏览器中打开新标签页。新页面同时具备 Playwright 的标准 API 和 Skyvern 的 AI 能力。
+
+<CodeGroup>
+```python Python
+await browser.new_page() -> SkyvernBrowserPage
+```
+
+```typescript TypeScript
+browser.newPage(): Promise<SkyvernBrowserPage>
+```
+</CodeGroup>
+
+**返回值** `SkyvernBrowserPage` · TypeScript `Promise<SkyvernBrowserPage>` — 封装了 Skyvern 能力的新页面。
+
+**示例**
+
+<CodeGroup>
+```python Python
+import asyncio
+
+from skyvern import Skyvern
+
+
+async def main() -> None:
+    skyvern = Skyvern(api_key="YOUR_API_KEY")
+    browser = await skyvern.launch_cloud_browser()
+    result = await browser.new_page()
+    print(result)
+    await browser.close()
+
+
+asyncio.run(main())
+```
+
+```typescript TypeScript
+import { Skyvern } from "@skyvern/client";
+
+const skyvern = new Skyvern({ apiKey: "YOUR_API_KEY" });
+const browser = await skyvern.launchCloudBrowser();
+const result = await browser.newPage();
+console.log(result);
+await browser.close();
+```
+</CodeGroup>
+
+---
+
+### browser.get_page_for
+
+使用 Skyvern 能力封装一个现有的 Playwright Page。
+
+当你已持有原始 Playwright Page 对象的引用时，可用该方法为指定标签页创建 `SkyvernBrowserPage`。
+
+<Note>仅限 Python：TypeScript SDK 无对应方法。</Note>
+
+<CodeGroup>
+```python Python
+await browser.get_page_for(page: Page) -> SkyvernBrowserPage
+```
+</CodeGroup>
+
+**参数**
+
+<ParamField path={"page"} type={"Page"} required>
+</ParamField>
+
+**返回值** `SkyvernBrowserPage`
+
+**示例**
+
+<CodeGroup>
+```python Python
+import asyncio
+
+from skyvern import Skyvern
+
+
+async def main() -> None:
+    skyvern = Skyvern(api_key="YOUR_API_KEY")
+    browser = await skyvern.launch_cloud_browser()
+    result = await browser.get_page_for(page=browser.pages[0])
+    print(result)
+    await browser.close()
+
+
+asyncio.run(main())
+```
+</CodeGroup>
+
+---
+
+### browser.close
+
+关闭浏览器，并在适用时关闭对应的浏览器会话。
+
+该方法会关闭浏览器上下文。如果该浏览器关联了云端浏览器会话（具有 `browser_session_id`），还会通过 API 关闭该浏览器会话并将其标记为已完成。
+
+<CodeGroup>
+```python Python
+await browser.close(**kwargs: Any) -> None
+```
+
+```typescript TypeScript
+browser.close(): Promise<void>
+```
+</CodeGroup>
+
+**参数**
+
+<ParamField path={"**kwargs"} type={"Any"}>
+透传给底层 `BrowserContext.close()` 方法的参数。
+
+仅在传入时发送 · 仅 Python
+</ParamField>
+
+**返回值** `None` · TypeScript `Promise<void>`
+
+**示例**
+
+<CodeGroup>
+```python Python
+import asyncio
+
+from skyvern import Skyvern
+
+
+async def main() -> None:
+    skyvern = Skyvern(api_key="YOUR_API_KEY")
+    browser = await skyvern.launch_cloud_browser()
+    await browser.close()
+
+
+asyncio.run(main())
+```
+
+```typescript TypeScript
+import { Skyvern } from "@skyvern/client";
+
+const skyvern = new Skyvern({ apiKey: "YOUR_API_KEY" });
+const browser = await skyvern.launchCloudBrowser();
+await browser.close();
+```
+</CodeGroup>
+
+---
+
+## 浏览器属性 {#browser-properties}
+
+| 属性 | TypeScript | 类型 | 说明 |
+|---|---|---|---|
+| `browser.browser_session_id` | `browserSessionId` | `str \| None` | 云端浏览器会话的 ID（`pbs_…`）；若为本地浏览器或 CDP 浏览器则为 `None`。 |
+| `browser.browser_address` | `browserAddress` | `str \| None` | 连接浏览器所使用的 CDP 地址（如有）。 |
+| `browser.app_url` | — | `str \| None` | 在 Skyvern 应用中实时查看云端会话的链接（如有）。 |
+| `browser.local_cdp_port` | — | `int \| None` | 通过 `launch_local_browser` 启动的浏览器的 CDP 端口。 |
+| `browser.local_user_data_dir` | — | `str \| None` | 通过 `launch_local_browser` 启动的浏览器的 Chrome 用户数据目录。 |
+| `browser.skyvern` | `skyvern` | `Skyvern` | 该浏览器所属的 `Skyvern` 客户端实例。 |

@@ -1,0 +1,436 @@
+---
+title: MCP 与编程 Agent
+subtitle: 为 Claude Code、Cursor、Codex、Grok Build 及其他 AI 客户端提供真实浏览器
+description: 通过浏览器登录或 API 密钥将 Skyvern 托管 MCP 服务器接入 Claude Code、Cursor、Codex、Grok Build、Claude Desktop、ChatGPT、Windsurf 等客户端，或通过 stdio 本地运行，以及为编程 Agent 配置 Skyvern skill 与 CLI。
+slug: zh/developers/getting-started/mcp
+keywords:
+  - MCP
+  - Model Context Protocol
+  - Claude Code
+  - Claude Desktop
+  - Cursor
+  - Codex
+  - ChatGPT
+  - Windsurf
+  - Grok Build
+  - Hermes
+  - OpenClaw
+  - OAuth
+  - stdio
+  - MCP scopes
+  - skyvern setup
+  - Skyvern skill
+  - coding agent
+---
+
+Skyvern 的托管 MCP 服务器为你的 AI 客户端提供 126 个浏览器与自动化工具。你的助手可以直接在对话或编程会话中打开云端浏览器、点击与输入、提取数据、使用已保存的凭据登录，并构建和运行 Agent。
+
+托管服务器地址为：
+
+```text
+https://api.skyvern.com/mcp/
+```
+
+大多数客户端支持通过浏览器登录（OAuth）直接连接，无需 API 密钥或额外安装；其余客户端则使用 API 密钥连接。
+
+## 最快配置方式：应用内的 MCP 页面 {#fastest-setup-the-mcp-page-in-the-app}
+
+在应用中打开 **Integrations → MCP**（[app.skyvern.com/integrations/mcp](https://app.skyvern.com/integrations/mcp)），选择你的客户端并按步骤操作。页面会标出各客户端的推荐方式，且 API 密钥配置片段会自动预填你的密钥——除非你的组织启用了[基于角色的访问控制](/zh/cloud/account#roles)且未授予你的角色 **API keys: View** 权限，此时页面会提示 **An organization admin manages API keys. Use an OAuth method for this client, or ask an admin for a key.**。
+
+<img src="/images/cloud/cloud-integrations-mcp.png" alt="Connect Skyvern with MCP 页面：已选中 Claude Code 并展示浏览器登录配置步骤" />
+
+下方各节展示了相同的配置方法。
+
+## 使用浏览器登录（OAuth） {#sign-in-with-your-browser-oauth}
+
+适用于 Claude Code、Cursor、Codex CLI、Grok Build、ChatGPT 和 Claude 自定义连接器。配置文件中无需写入 API 密钥：客户端会打开浏览器引导你登录 Skyvern，并自动保存令牌。
+
+当 Admin 或 Member 登录时，客户端保存的是绑定到该用户的密钥，而非组织 API 密钥。它代表该用户执行操作，且无法读取或轮换组织密钥。Billing Admin 无法登录 MCP 服务器。
+
+<Tabs>
+<Tab title="Claude Code">
+
+```bash
+claude mcp add --transport http skyvern https://api.skyvern.com/mcp/ --scope user
+```
+
+在 Claude Code 中运行 `/mcp` 并按提示完成认证。再次运行 `/mcp` 即可确认 Skyvern 已通过认证。
+
+如果你此前曾使用 `x-api-key` 请求头配置过 Skyvern，请先运行 `claude mcp remove skyvern`。静态密钥会导致 Claude Code 跳过浏览器登录流程。
+
+</Tab>
+<Tab title="Cursor">
+
+[在 Cursor 中一键安装 Skyvern](cursor://anysphere.cursor-deeplink/mcp/install?name=Skyvern&config=eyJ0eXBlIjoic3RyZWFtYWJsZS1odHRwIiwidXJsIjoiaHR0cHM6Ly9hcGkuc2t5dmVybi5jb20vbWNwLyJ9)（需 Cursor 0.43 或更高版本）。Cursor 会自动打开并提示你登录。
+
+你也可以手动将该服务器添加到 `~/.cursor/mcp.json`：
+
+```json
+{
+  "mcpServers": {
+    "Skyvern": {
+      "type": "streamable-http",
+      "url": "https://api.skyvern.com/mcp/"
+    }
+  }
+}
+```
+
+重启 Cursor，打开 MCP 设置并在提示时完成 Skyvern 认证。如果旧条目中包含带 `x-api-key` 的 `headers` 字段，请将其删除以便触发浏览器登录。
+
+</Tab>
+<Tab title="Codex CLI">
+
+需要 Codex 0.125.0 或更高版本。
+
+```bash
+codex mcp add skyvern --url https://api.skyvern.com/mcp/
+```
+
+Codex 会打开浏览器供你登录并保存令牌。运行 `codex mcp get skyvern` 检查配置：`http_headers` 应为空（`-`）。
+
+如果命令报 `resource is not allowed for this authorization server` 错误，请传入不带末尾斜杠的 resource 参数：
+
+```bash
+codex mcp add skyvern --url https://api.skyvern.com/mcp/ --oauth-resource https://api.skyvern.com/mcp
+```
+
+如果 Skyvern 此前已配置了 `x-api-key` 请求头，请先运行 `codex mcp remove skyvern`。
+
+</Tab>
+<Tab title="Grok Build">
+
+从 Grok Build 插件市场安装 Skyvern 插件。在 [Grok Build](https://docs.x.ai/build/overview) 中运行 `/marketplace`，搜索 **skyvern** 并按 `i` 安装；或在终端中运行：
+
+```bash
+grok plugin install skyvern --trust
+```
+
+在 Grok 中打开 `/mcps`，选择 **skyvern**，并在浏览器中使用你的 Skyvern 账号登录。
+
+该插件默认连接 `browser` 范围（`https://api.skyvern.com/mcp/x/browser`），因此不包含 `skyvern_run_task`、`skyvern_extract`、`skyvern_validate`、Agent 或凭据相关工具。如需使用全部工具，请将已安装插件的 `.mcp.json` 中的 `url` 改为 `https://api.skyvern.com/mcp/`（注意插件更新可能会覆盖此修改）。详见[使用范围限制工具列表](#limit-the-tool-list-with-scopes)。
+
+Grok Build 还会从 `~/.claude.json`、`.cursor/mcp.json` 和项目根目录的 `.mcp.json` 加载 MCP 服务器。如果其中已有同名为 `skyvern` 的服务器定义，Grok 可能会优先使用该定义。可运行 `grok mcp doctor skyvern` 查看当前实际使用的 URL，若需使用插件自带配置，请重命名或移除其他配置中的同名条目。
+
+</Tab>
+<Tab title="ChatGPT">
+
+1. 在 ChatGPT 中打开 **Settings → Connectors**。视订阅套餐而定，Connectors 也可能位于 **Integrations** 或 **Beta features** 下。
+2. 点击 **Add connector** 并选择 MCP 类型。
+3. 将连接器 URL 设为 `https://api.skyvern.com/mcp/`。
+4. 按浏览器提示使用你的 Skyvern 账号完成登录。
+
+随后 Skyvern 工具就会出现在 ChatGPT 的工具面板中。
+
+</Tab>
+<Tab title="Claude（自定义连接器）">
+
+在网页版 Claude 或 Claude Desktop 中添加一个自定义连接器，URL 填写 `https://api.skyvern.com/mcp/`，并在提示时使用你的 Skyvern 账号登录。
+
+该方式独立于下方[使用 API 密钥](#use-an-api-key)中的 Claude Desktop 扩展包。
+
+</Tab>
+</Tabs>
+
+## 使用 API 密钥 {#use-an-api-key}
+
+适用于 Windsurf、Hermes、OpenClaw、Claude Desktop 扩展包、无头服务器和 CI，或任何不支持 MCP 浏览器登录的客户端。请从 [**Settings → API keys**](https://app.skyvern.com/settings/api-keys) 复制你的密钥。
+
+<Tabs>
+<Tab title="Claude Code">
+
+```bash
+claude mcp add-json skyvern '{"type":"http","url":"https://api.skyvern.com/mcp/","headers":{"x-api-key":"YOUR_SKYVERN_API_KEY"}}' --scope user
+```
+
+</Tab>
+<Tab title="Claude Desktop">
+
+**macOS 与 Windows**（无需 Node.js）：
+
+1. 下载 [`skyvern-claude-desktop.mcpb`](https://github.com/Skyvern-AI/skyvern/raw/main/skyvern/cli/mcpb/releases/skyvern-claude-desktop.mcpb)。
+2. 双击该文件。若被拦截，请打开 Claude Desktop 的 **Settings → Extensions → Install Extension** 并手动选择该文件。
+3. 点击 **Install**，在 **Configure Skyvern** 中粘贴你的 Skyvern API 密钥，保持 **Skyvern MCP URL** 为 `https://api.skyvern.com/mcp/`，然后点击 **Save**。
+4. 对 Claude 说「Create a Skyvern browser session」。配置正常时会返回一个浏览器会话 ID。
+
+如果 Claude 提示 Skyvern 需要授权，说明缺少密钥：请打开 **Settings → Extensions → Skyvern → Configure** 并粘贴密钥。该扩展包不会自动更新，升级时请重新下载并安装。
+
+**Linux**（需要 Node.js 20 或更高版本）。添加到 `~/.config/Claude/claude_desktop_config.json`：
+
+```json
+{
+  "mcpServers": {
+    "Skyvern": {
+      "command": "npx",
+      "args": ["-y", "mcp-remote", "https://api.skyvern.com/mcp/", "--header", "x-api-key:${SKYVERN_API_KEY}"],
+      "env": { "SKYVERN_API_KEY": "YOUR_SKYVERN_API_KEY" }
+    }
+  }
+}
+```
+
+</Tab>
+<Tab title="Cursor">
+
+添加到 `~/.cursor/mcp.json`：
+
+```json
+{
+  "mcpServers": {
+    "Skyvern": {
+      "type": "streamable-http",
+      "url": "https://api.skyvern.com/mcp/",
+      "headers": { "x-api-key": "YOUR_SKYVERN_API_KEY" }
+    }
+  }
+}
+```
+
+</Tab>
+<Tab title="Windsurf">
+
+添加到 `~/.codeium/windsurf/mcp_config.json`：
+
+```json
+{
+  "mcpServers": {
+    "Skyvern": {
+      "type": "streamable-http",
+      "url": "https://api.skyvern.com/mcp/",
+      "headers": { "x-api-key": "YOUR_SKYVERN_API_KEY" }
+    }
+  }
+}
+```
+
+</Tab>
+<Tab title="Codex CLI">
+
+添加到 `~/.codex/config.toml`：
+
+```toml
+[mcp_servers.skyvern]
+url = "https://api.skyvern.com/mcp/"
+
+[mcp_servers.skyvern.http_headers]
+x-api-key = "YOUR_SKYVERN_API_KEY"
+```
+
+</Tab>
+<Tab title="Hermes">
+
+```bash
+pip install "skyvern[local]"
+export SKYVERN_API_KEY="YOUR_SKYVERN_API_KEY"
+skyvern setup hermes
+```
+
+该命令会写入 `~/.hermes/config.yaml`，以及 `~/.hermes/profiles/` 下所有已存在 `config.yaml` 的配置档案。如需手动配置：
+
+```yaml
+mcp_servers:
+  skyvern:
+    url: "https://api.skyvern.com/mcp/"
+    headers:
+      x-api-key: "YOUR_SKYVERN_API_KEY"
+```
+
+运行 `hermes mcp test skyvern` 验证配置。
+
+</Tab>
+<Tab title="OpenClaw">
+
+```bash
+pip install "skyvern[local]"
+export SKYVERN_API_KEY="YOUR_SKYVERN_API_KEY"
+skyvern setup openclaw
+```
+
+或手动添加到 `~/.openclaw/openclaw.json`：
+
+```json
+{
+  "mcp": {
+    "servers": {
+      "skyvern": {
+        "url": "https://api.skyvern.com/mcp/",
+        "transport": "streamable-http",
+        "headers": { "x-api-key": "YOUR_SKYVERN_API_KEY" }
+      }
+    }
+  }
+}
+```
+
+`skyvern setup openclaw` 会以标准 JSON 格式重写文件，因此不会保留 JSON5 注释。可运行 `openclaw mcp show skyvern` 验证配置。
+
+</Tab>
+<Tab title="其他客户端">
+
+任何支持基于 streamable HTTP 的远程 MCP 服务器的客户端均可接入：将地址指向 `https://api.skyvern.com/mcp/`，并在 `x-api-key` 请求头中发送你的密钥。如果客户端支持 MCP OAuth，则无需配置请求头，直接浏览器登录即可。
+
+</Tab>
+</Tabs>
+
+修改配置后请重启客户端。
+
+### 通过 CLI 自动配置客户端 {#configure-clients-from-the-cli}
+
+`skyvern` CLI 可以自动检测本机已安装的 AI 工具并为你写入配置：
+
+```bash
+pip install "skyvern[local]"
+skyvern setup
+```
+
+如需单独配置某个客户端，请指定名称：`skyvern setup claude-code`、`skyvern setup claude`（Claude Desktop）、`cursor`、`windsurf`、`hermes`、`openclaw` 或 `opencode`。添加 `--dry-run` 可预览变更内容。`skyvern setup mcporter` 不会写入任何文件，因为 MCPorter 会自动从其他工具的配置中发现 MCP 服务器；该命令仅列出你在 Claude Desktop、Claude Code、Cursor、Windsurf 和 OpenCode 中哪些配置已包含 Skyvern 条目。
+
+如需更改现有配置中的 API 密钥或服务器地址，运行 `skyvern mcp switch`。它会列出包含 Skyvern 条目的应用、让你选择要更新的目标，并在修改前自动备份。完成后请重启对应客户端。
+
+## 工具能力一览 {#what-the-tools-do}
+
+你的助手会根据你的自然语言请求自动挑选工具。例如「打开 Hacker News 并获取第一条帖子的标题」会自动调用 `skyvern_browser_session_create`、`skyvern_navigate`、`skyvern_extract` 和 `skyvern_browser_session_close`。
+
+| 领域 | 示例工具 | 功能说明 |
+|---|---|---|
+| 浏览器会话 | `skyvern_browser_session_create`、`skyvern_browser_session_close`、`skyvern_browser_session_connect` | 创建、复用和关闭云端浏览器 |
+| 页面操作 | `skyvern_navigate`、`skyvern_act`、`skyvern_click`、`skyvern_type`、`skyvern_select_option` | 通过自然语言、选择器或两者结合执行操作 |
+| 读取页面 | `skyvern_extract`、`skyvern_validate`、`skyvern_screenshot` | 提取结构化 JSON、布尔校验与页面截图 |
+| 登录 | `skyvern_login`、`skyvern_credential_list` | 使用已保存凭据登录（包含 2FA） |
+| Agent | `skyvern_workflow_create`、`skyvern_workflow_run`、`skyvern_workflow_status` | 构建、运行与监控 Agent |
+| 定时任务与代码 | `skyvern_schedule_create`、`skyvern_script_get_code` | 为 Agent 创建定时任务及查看缓存代码 |
+| Ember | `skyvern_ember_send`、`skyvern_ember_check`、`skyvern_ember_list`、`skyvern_ember_stop`、`skyvern_ember_answer`、`skyvern_ember_decide` | 让 Ember（Studio 中负责构建 Agent 的对话助手）构建、测试或修复 Agent，监控、引导或中止其执行，并转达用户的回复与确认决定 |
+| 反馈 | `skyvern_feedback` | 向服务端维护团队反馈 Skyvern 问题或缺失能力 |
+
+其他工具还涵盖标签页、iframe、文件上传、网络与控制台检查、浏览器配置档案、文件夹以及已存储浏览器状态的管理。
+
+### 使用范围限制工具列表 {#limit-the-tool-list-with-scopes}
+
+对部分客户端而言，126 个工具会占用较多上下文。你可以通过 scope（范围）按需暴露更精简的工具集：
+
+| 范围 | 工具数 | 适用场景 |
+|---|---:|---|
+| `all`（默认） | 126 | 全部工具 |
+| `operate` | 37 | 运行、监控和查看已有 Agent，并让 Ember 构建 Agent；不含浏览器工具 |
+| `build` | 69 | 创建与编辑 Agent，并附带用于检查页面的浏览器工具 |
+| `browser` | 55 | 直接驱动浏览器 |
+| `lean` | 34 | 精简版浏览器工具集，提供直接操作与受 Schema 约束的输出 |
+
+在托管服务器上，可使用带范围路径的 URL（例如 `https://api.skyvern.com/mcp/x/operate`），或保持常规 URL 并发送请求头 `X-Skyvern-Scope: operate`。在本地服务器上，则向 `skyvern run mcp` 传入 `--scope operate`。
+
+## 本地运行服务器（stdio） {#run-the-server-locally-stdio}
+
+如果你采用自托管部署并希望 MCP 服务器对接你自己的 Skyvern 实例，请使用本地模式。先按[自托管](/zh/developers/self-hosted/overview)指南启动服务端，然后在同一 Python 环境中安装 `server` 扩展依赖：
+
+```bash
+pip install "skyvern[server]"
+skyvern setup claude-code --local
+```
+
+`--local` 会写入 stdio 配置，使用当前激活的 Python 解释器执行 `python -m skyvern run mcp`。如需手动编写配置：
+
+```json
+{
+  "mcpServers": {
+    "skyvern": {
+      "command": "/path/to/python",
+      "args": ["-m", "skyvern", "run", "mcp"],
+      "env": {
+        "SKYVERN_BASE_URL": "http://localhost:8000",
+        "SKYVERN_API_KEY": "YOUR_LOCAL_SKYVERN_API_KEY"
+      }
+    }
+  }
+}
+```
+
+请填入安装 Skyvern 所在环境中 `which python3` 返回的完整路径。可在 `args` 中追加 `"--scope", "operate"`（或其他范围）以缩减工具列表。由于浏览器运行在本机，可以直接访问 `localhost` 站点。
+
+本地服务器还额外提供 `skyvern_bitwarden_config_set` 和 `skyvern_onepassword_config_set`，用于保存从 MCP 服务器自身环境变量读取的密码库机密。托管服务器不提供这两个工具，因为它不具备这样的环境。
+
+如需驱动你日常使用且已保持登录状态的 Chrome 浏览器，详见[浏览器](/zh/browsers)。
+
+## 编程 Agent：Skyvern Skill 与 CLI {#coding-agents-the-skyvern-skill-and-cli}
+
+除了 MCP，编程 Agent 还可以通过 `skyvern` CLI 驱动 Skyvern。内置的 **skyvern** skill 会指导 Agent 针对不同任务选用正确命令，并使用已保存的凭据登录而不是直接输入明文密码。
+
+<Steps>
+  <Step title="安装支持浏览器能力的 CLI">
+    `skyvern browser` 子命令需要安装 `local` 扩展依赖：
+
+    ```bash
+    pip install "skyvern[local]"
+    ```
+  </Step>
+  <Step title="登录">
+    ```bash
+    skyvern login
+    ```
+
+    该命令会打开浏览器。登录后，页面会显示你的组织名称以及密钥将发送至的本地地址；点击 **Authorize** 即可将密钥传回 CLI，CLI 会将 `SKYVERN_API_KEY` 保存到本地 `.env` 文件中。点击 **Cancel** 则不会发送任何内容。你也可以自行导出 `SKYVERN_API_KEY` 环境变量。
+  </Step>
+  <Step title="将 skill 复制到你的项目中">
+    ```bash
+    skyvern skill copy --output .claude/skills/
+    ```
+
+    运行 `skyvern skill list` 查看所有内置 skill。其他 Agent 可以指向复制后的目录，或指向 `skyvern skill path skyvern` 返回的路径。
+  </Step>
+</Steps>
+
+随后编程 Agent 即可执行类似以下命令：
+
+```bash
+skyvern browser session create --timeout 30
+skyvern browser navigate --url "https://news.ycombinator.com"
+skyvern browser extract --prompt "Get the title of the top post"
+skyvern browser session close
+```
+
+在项目目录中运行 `skyvern setup claude-code` 也会将内置 skill（包括 `/qa`）安装到 `.claude/skills/`。`/qa` 会读取你的 git diff，根据改动类型选择验证方式（前端改动执行浏览器 QA，后端改动执行 API 检查或运行仓库自带测试），并附带证据报告通过或失败结果。
+
+如需让编程 Agent 直接编写 SDK 代码，请使用[交给你的编程 Agent](/zh/developers/getting-started/quickstart#hand-it-to-your-coding-agent)中的提示词。
+
+## 故障排查 {#troubleshooting}
+
+<AccordionGroup>
+<Accordion title="401 或 API 密钥无效">
+请从 [**Settings → API keys**](https://app.skyvern.com/settings/api-keys) 重新复制密钥，并检查是否存在多余空格或换行符。轮换密钥后，运行 `skyvern mcp switch` 或手动更新配置文件，然后重启客户端。
+</Accordion>
+
+<Accordion title="浏览器登录无法启动或始终无法完成">
+静态 `x-api-key` 请求头会阻止客户端触发 OAuth 登录。请先移除旧条目（执行 `claude mcp remove skyvern`、`codex mcp remove skyvern`，或从 `~/.cursor/mcp.json` 中删除），再在不带请求头的情况下重新添加。
+
+如果浏览器已打开但客户端仍未完成认证，请先确认你在该浏览器中能够正常登录 [app.skyvern.com](https://app.skyvern.com)，然后从客户端重新发起认证流程，而不要手动刷新页面。过于严格的隐私保护扩展也可能会中断认证流程。
+
+令牌会过期；过期后只需在客户端重新执行认证流程即可。
+</Accordion>
+
+<Accordion title="工具调用超时">
+新建浏览器会话需要几秒钟启动，因此首次调用通常最慢，重试一次即可。如果持续超时，请前往 [**Billing**](https://app.skyvern.com/settings/billing) 页面检查账号是否仍有可用额度。
+</Accordion>
+
+<Accordion title="本地模式：客户端看不到 Skyvern，或提示 connection refused">
+请在 `command` 中使用 Python 3.11 至 3.14 解释器的绝对路径，不要只写 `python3`。在正确环境中重新运行 `skyvern setup <client> --local` 即可自动重写配置。
+
+提示 connection refused 表示 Skyvern 服务尚未启动。请先运行 `skyvern run server` 启动服务，并确认 `SKYVERN_BASE_URL` 与服务端口一致。
+</Accordion>
+</AccordionGroup>
+
+## 隐私说明 {#privacy}
+
+为完成你的请求，Skyvern 会处理你的提示词、URL、页面内容、截图、文件、Agent 定义及你连接的任何凭据，并按需存储运行记录、产物与浏览器状态。请仅连接你有权进行自动化操作的账号与网站。详见[隐私政策](https://app.termly.io/policy-viewer/policy.html?policyUUID=1d7aaa1b-5565-415a-8984-7146d254f738)。
+
+## 下一步 {#next}
+
+<CardGroup cols={3}>
+  <Card title="凭据与 2FA" icon="key" href="/zh/credentials">
+    安全保存登录信息，让你的助手无需直接接触密码。
+  </Card>
+  <Card title="浏览器自动化" icon="browser" href="/zh/developers/browser-automation">
+    以 SDK 代码方式编写同样的自动化流程。
+  </Card>
+  <Card title="在 Studio 中构建" icon="diagram-project" href="/zh/cloud/studio">
+    打开并编辑你的助手创建的 Agent。
+  </Card>
+</CardGroup>

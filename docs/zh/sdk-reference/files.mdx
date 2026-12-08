@@ -1,0 +1,70 @@
+---
+title: "文件"
+description: "上传供任务和 Agent 使用的文件。"
+slug: zh/sdk-reference/files
+keywords:
+  - "upload"
+---
+
+{/* Generated from the Skyvern SDK source (signatures and docstrings). Do not edit by hand; change the SDK docstrings. */}
+
+将文件上传至 Skyvern 存储，并将返回的 URL 传递给任务或 Agent。
+
+本页中的每个方法都接受 `request_options`（Python）或末尾的 `requestOptions` 参数（TypeScript），用于针对单次调用覆盖超时时间、重试次数或请求头；详见[请求选项](/zh/sdk-reference/overview#request-options)。
+
+---
+
+## upload_file
+
+上传文件
+
+<Warning>
+当前 Python 和 TypeScript SDK 中的 `upload_file` 方法并不会发送文件内容：它会将 `file` 作为文本字段提交，从而导致 API 返回 422 错误并拒绝请求。在 SDK 修复前，请直接向 REST 接口发送 multipart 上传请求：
+
+<CodeGroup>
+```bash curl
+curl -X POST https://api.skyvern.com/v1/upload_file \
+  -H "x-api-key: $SKYVERN_API_KEY" \
+  -F file=@invoice.pdf
+```
+
+```python Python
+import httpx
+
+with open("invoice.pdf", "rb") as f:
+    response = httpx.post(
+        "https://api.skyvern.com/v1/upload_file",
+        headers={"x-api-key": "YOUR_API_KEY"},
+        files={"file": ("invoice.pdf", f)},
+    )
+response.raise_for_status()
+print(response.json())
+```
+</CodeGroup>
+</Warning>
+
+<CodeGroup>
+```python Python
+await skyvern.upload_file(*, file: str) -> UploadFileResponse
+```
+
+```typescript TypeScript
+skyvern.uploadFile(request: BodyUploadFileV1UploadFilePost): Promise<UploadFileResponse>
+```
+</CodeGroup>
+
+**参数**
+
+<ParamField path={"file"} type={"str"} required>
+</ParamField>
+
+**返回值** `UploadFileResponse` · TypeScript `Promise<UploadFileResponse>`
+
+<Accordion title="UploadFileResponse 字段">
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `s3uri` | `str` | 文件上传到的 S3 URI |
+| `presigned_url` | `str` | 用于访问已上传文件的预签名 URL |
+
+</Accordion>

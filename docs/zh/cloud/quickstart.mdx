@@ -1,0 +1,120 @@
+---
+title: 使用 Ember 构建你的第一个 Agent
+description: 在 Skyvern 首页用自然语言描述浏览器任务，让 Ember 在 Studio 中构建 Agent，接受变更、运行并查看结果。
+keywords:
+  - quickstart
+  - Ember
+  - Copilot
+  - Studio
+  - first agent
+  - Home
+  - prompt
+  - template
+---
+
+你只需用自然语言描述任务，Ember 就会将其转化为 Agent，在实时浏览器中进行测试，并交给你确认接受。随后你即可运行该 Agent 并查看返回结果。
+
+## 构建并运行你的第一个 Agent {#build-and-run-your-first-agent}
+
+<Steps>
+  <Step title="注册并进入 Home 页面">
+    前往 [app.skyvern.com](https://app.skyvern.com) 创建账号。新账号会先回答几个简短的引导问题（也可以点击 **Skip for now** 跳过），随后进入 **Home** 页面。
+
+    如果你在引导问题中已经描述过任务，该内容会自动填入提示词输入框中。
+  </Step>
+  <Step title="描述任务">
+    在 **What task would you like to accomplish?** 下方的输入框中，像给同事布置工作一样写明需求：指定目标网站、说明要执行的操作，以及希望返回的数据。
+
+    ```text
+    Go to news.ycombinator.com, open the top 5 posts on the front page, and return each post's title, URL and point count.
+    ```
+
+    点击箭头发送。
+
+    - 输入框下方的 **Try an example** 会填入一条可直接编辑的示例提示词。
+    - 在 **Or start from** 下方，**Upload an SOP** 支持从 PDF 或 Word（.docx）操作手册开始，**Demonstrate task** 允许你在浏览器中直接向 Ember 演示操作流程。
+    - 点击麦克风按钮可以通过语音口述提示词。
+
+    <img src="/images/cloud/cloud-home-prompt.png" alt="Home 页面中在 What task would you like to accomplish 输入框内输入了 Hacker News 任务，下方显示 Try an example 示例卡片" />
+  </Step>
+  <Step title="让 Ember 构建 Agent">
+    Skyvern 会创建一个新 Agent 并在 **Studio** 中打开，同时将你的提示词发送给 **Ember**。此时你无需执行任何操作。
+
+    Ember 会为 Agent 命名、规划步骤、在 **Browser** 面板中打开目标网站并逐个添加块。它会运行每个块以进行测试，因此你可以实时看到浏览器的操作过程。
+
+    如果 Ember 仅在对话中给出文字回复而没有提出块变更，可以要求它将这些步骤整理成一个可重复运行的 Agent。
+
+    遇到需要你配合的情况时，Ember 会暂停并询问：
+
+    - **提问**：选择预设选项，或在消息框中输入你自己的回答。
+    - **登录**：**Ember needs to sign in** 卡片允许你从 **Saved logins** 中选择已保存的登录信息，或添加新的登录凭据（详见[凭据与 2FA](/zh/credentials)）。你也可以点击 **Sign in myself (this test only)** 手动登录；但手动登录仅对当前测试有效，后续运行通常会处于未登录状态，因此如果你计划重复运行该 Agent，建议绑定凭据。
+    - **Google 账号连接**：当 Agent 需要访问 Gmail 或 Google Sheets 时，Ember 会在对话中展示对应的连接卡片。点击 **Connect**，在弹出的 Google 窗口中批准授权，然后在卡片上选择对应账号。已具备相应权限的账号会直接列在 **Choose a Google account** 下方供选择。Gmail 和 Google Sheets 属于相互独立的连接，会分别显示各自的卡片。详见[集成](/zh/cloud/integrations#google-and-microsoft-accounts)。
+
+    <img src="/images/cloud/cloud-ember-building.png" alt="Studio 界面：左侧 Ember 面板显示执行计划与运行状态，右侧 Browser 面板正在浏览 Hacker News" />
+  </Step>
+  <Step title="接受建议变更">
+    Ember 完成后会展示一张 **Proposed changes** 卡片，列出新增、修改或删除的块。卡片上的状态标签会标明这些块处于 **Tested**（已测试）、**Untested**（未测试）、**Test failed**（测试失败）或 **Couldn't test**（无法测试，表示测试阶段无权使用已连接的账号，因此无法说明这些块是否正常）。
+
+    - 点击 **Accept** 应用变更，修改将保存到 Agent 中。
+    - 点击 **Review**，在决定前先将建议的 Agent 与上一版本进行对比。
+    - 点击 **Reject** 放弃变更，Agent 会恢复到上一版本。
+
+    在你点击接受之前，所有变更都不会保存。如果你不想在当前对话中逐次审核每次变更，可以展开 **Accept** 旁的下拉箭头并选择 **Always accept**。消息区域随即会显示 **Auto-accepting** 以及一个 **Turn off** 链接。
+
+    <img src="/images/cloud/cloud-ember-proposal.png" alt="Ember 回复提取出的帖子内容，并展示标有 Tested 的 Proposed changes 卡片，包含 Accept 及其 Always accept 选项、Review 和 Reject 按钮" />
+
+    <Warning>
+    **Test end-to-end**（位于卡片的 **⋯** 菜单中或卡片本身）会在真实网站上串联运行所有块，可能会实际提交表单、下单或发送消息。
+    </Warning>
+  </Step>
+  <Step title="运行 Agent">
+    点击 Studio 顶部栏的 **Run**，打开运行表单。
+
+    填写 Agent 所需的全部输入参数，然后点击 **Run agent**。首次运行使用默认设置即可。[运行与定时任务](/zh/cloud/runs#run-an-agent)详细说明了每一项设置。
+  </Step>
+  <Step title="观看运行过程并查看结果">
+    Studio 会切换至本次运行视图。**Browser** 面板实时显示浏览器画面，**Run** 面板的 **Timeline** 则展示各个块的执行进度。
+
+    运行结束后，打开 Run 面板中的 **Outputs**，即可查看 Agent 返回的数据（**Extracted information** 和 **Run outputs**）、所有 **Errors** 以及 **Downloaded files** 的下载链接。
+
+    <img src="/images/cloud/cloud-first-run-outputs.png" alt="已完成的运行视图：Run 面板处于 Outputs 标签页，展示提取出的 Hacker News 帖子数据" />
+  </Step>
+</Steps>
+
+现在你已经拥有一个保存好的 Agent。随时可以在 **Agents** → **All Agents** 中找到它，再次运行，或[为它配置定时任务](/zh/cloud/runs#schedule-an-agent)。
+
+## 通过对话修改 Agent {#change-the-agent-by-chatting}
+
+继续在同一个面板中与 Ember 对话，就像最初创建 Agent 时一样提出修改需求：
+
+```text
+Also return the number of comments for each post, and skip posts that are job ads.
+```
+
+每次修改请求都会生成新的 **Proposed changes** 卡片供你接受或拒绝。点击 Ember 面板顶部的 **New chat** 可开启新对话，点击 **History** 可重新打开历史对话。
+
+如果某次运行失败，Run 面板会展示错误原因并提供 **Fix with Ember** 按钮。点击该按钮即可将失败详情交给 Ember 处理，随后像审核普通变更一样检查它的修复方案。
+
+## 其他起步方式 {#other-ways-to-start}
+
+| 起步方式 | 操作路径 | 效果 |
+|---|---|---|
+| 使用模板 | 在 Home 页面向下滚动至 **Start from a template** 并点击任意卡片 | 在 Studio 中打开该模板的副本，命名为「*模板名称* (copy)」。Ember 会说明其功能及所需输入参数。 |
+| 使用团队自有模板 | **Agents** → **All Agents** → **Create** → **From Template** | 创建团队通过 **Save as Template** 保存的 Agent 副本 |
+| 从空白开始 | 点击 Home 提示词下方的 **Start with a blank canvas**，或在侧边栏点击 **New Agent** | 在 Studio 中打开空白 Agent，可通过 Ember 构建或手动添加块。 |
+| 从文件导入 | 在 **All Agents** 页面点击 **Import** | 从导出的 YAML、JSON 或 ZIP 文件导入 Agent，或从 PDF 操作手册自动生成 |
+
+[在 Studio 中构建](/zh/cloud/studio)详细介绍了手动编辑块、配置输入参数、版本管理与 Agent 组织方式。
+
+## 编写高质量首条提示词的建议 {#tips-for-a-good-first-prompt}
+
+- **明确网站名称**：直接提供完整 URL，可省去 Ember 搜索的时间。
+- **定义完成标准**：「返回标题、URL 和点赞数」比「查看这些帖子」效果更好。
+- **说明每次运行会变化的参数**：「每次搜索的关键词不同」会提示 Ember 将其设为输入参数。
+- **提前说明登录需求**：如果目标网站需要账号登录，请在一开始就说明，便于 Ember 尽早引导你选择已保存的凭据。
+
+## 下一步 {#next}
+
+- [在 Studio 中构建](/zh/cloud/studio)：手动编辑块、输入参数与版本。
+- [运行与定时任务](/zh/cloud/runs)：了解运行设置、实时接管、运行历史与定时任务。
+- [凭据与 2FA](/zh/credentials)：保存供 Agent 使用的登录凭据与 2FA 验证码。

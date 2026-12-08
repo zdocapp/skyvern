@@ -1,0 +1,156 @@
+---
+title: Skyvern 文档
+description: 使用 Skyvern 自动化任意网站上的操作。在应用中通过 Ember 构建 Agent，通过 Python、TypeScript 或 REST API 运行，通过 MCP 连接编程 Agent，或进行自托管部署。
+slug: /zh
+mode: custom
+---
+
+{/* Keep the links on this page absolute. mint broken-links cannot resolve /docs/... paths, and raw <a> tags on this custom-mode page may render without the /docs base path. */}
+
+<div className="sk-page">
+
+{/* ===== HERO ===== */}
+
+<div className="sk-hero">
+  <div className="sk-hero-inner">
+    <div className="sk-hero-left">
+      <p className="sk-mono sk-label">文档</p>
+      <h1 className="sk-hero-title">
+        用 AI<br />自动化<br /><span className="sk-hero-accent">任意网站。</span>
+      </h1>
+      <p className="sk-hero-sub">
+        Skyvern 会打开真实浏览器并按你的描述完成任务：登录、填写表单、下载文件和提取数据。它像人类一样阅读每个页面，因此即便面对从未见过的网站或改版后的页面，依然能够稳定运行。
+      </p>
+      <div className="sk-hero-actions">
+        <a href="https://www.skyvern.com/docs/zh/cloud/quickstart" className="sk-btn-primary">构建你的第一个 Agent →</a>
+        <a href="https://www.skyvern.com/docs/zh/developers/getting-started/quickstart" className="sk-btn-secondary">从代码开始</a>
+      </div>
+    </div>
+    <div className="sk-hero-right">
+      <div className="sk-terminal">
+        <div className="sk-terminal-bar">
+          <span className="sk-dot sk-dot-red"></span>
+          <span className="sk-dot sk-dot-yellow"></span>
+          <span className="sk-dot sk-dot-green"></span>
+          <span className="sk-terminal-title">first_run.py</span>
+        </div>
+        {/* Lines are JS strings so Markdown never turns the quotes into curly quotes. */}
+        <pre className="sk-terminal-body sk-terminal-code"><code>
+          <span className="sk-code-line">{'import asyncio'}</span>
+          <span className="sk-code-line">{'from skyvern import Skyvern'}</span>
+          <span className="sk-code-line">{''}</span>
+          <span className="sk-code-line">{'async def main():'}</span>
+          <span className="sk-code-line">{'    skyvern = Skyvern(api_key="YOUR_API_KEY")'}</span>
+          <span className="sk-code-line">{'    run = await skyvern.run_task('}</span>
+          <span className="sk-code-line sk-t-teal">{'        prompt="Get the title of the top post",'}</span>
+          <span className="sk-code-line sk-t-teal">{'        url="https://news.ycombinator.com",'}</span>
+          <span className="sk-code-line sk-t-teal">{'        wait_for_completion=True,'}</span>
+          <span className="sk-code-line">{'    )'}</span>
+          <span className="sk-code-line sk-t-orange">{'    print(run.output)'}</span>
+          <span className="sk-code-line">{''}</span>
+          <span className="sk-code-line">{'asyncio.run(main())'}</span>
+        </code></pre>
+      </div>
+    </div>
+  </div>
+</div>
+
+{/* ===== FOUR PATHS ===== */}
+
+<p className="sk-mono sk-label" style={{ marginBottom: "24px", marginTop: "32px" }}>选择你的使用方式</p>
+
+<div className="sk-bento-row sk-bento-2col">
+  <a href="https://www.skyvern.com/docs/zh/cloud/quickstart" className="sk-bento-cell sk-bento-cell-link">
+    <p className="sk-mono sk-label">01 / 应用</p>
+    <h3 className="sk-cell-title">使用应用</h3>
+    <p className="sk-cell-desc">在 app.skyvern.com 中向 Ember 描述任务。它会构建一个可测试、可在 Studio 中编辑、可定时运行和共享的 Agent，无需编写代码。</p>
+    <span className="sk-mono sk-arrow-lg">↗</span>
+  </a>
+  <a href="https://www.skyvern.com/docs/zh/developers/getting-started/quickstart" className="sk-bento-cell sk-bento-cell-link">
+    <p className="sk-mono sk-label">02 / 代码</p>
+    <h3 className="sk-cell-title">代码开发</h3>
+    <p className="sk-cell-desc">通过 Python 或 TypeScript 结合 AI 操作与 Playwright 驱动云端浏览器，或通过 REST API 运行任务与 Agent。</p>
+    <span className="sk-mono sk-arrow-lg">↗</span>
+  </a>
+</div>
+
+<div className="sk-bento-row sk-bento-2col">
+  <a href="https://www.skyvern.com/docs/zh/developers/getting-started/mcp" className="sk-bento-cell sk-bento-cell-link">
+    <p className="sk-mono sk-label">03 / MCP</p>
+    <h3 className="sk-cell-title">通过 MCP 连接编程 Agent</h3>
+    <p className="sk-cell-desc">为 Claude Code、Cursor 或其他 MCP 客户端提供可控的浏览器，让它们为你构建并运行 Skyvern Agent。</p>
+    <span className="sk-mono sk-arrow-lg">↗</span>
+  </a>
+  <a href="https://www.skyvern.com/docs/zh/developers/self-hosted/overview" className="sk-bento-cell sk-bento-cell-link">
+    <p className="sk-mono sk-label">04 / 自托管</p>
+    <h3 className="sk-cell-title">自托管</h3>
+    <p className="sk-cell-desc">使用你自己的 LLM 密钥，在自有服务器上运行开源版 Skyvern。</p>
+    <span className="sk-mono sk-arrow-lg">↗</span>
+  </a>
+</div>
+
+{/* ===== WHAT YOU CAN AUTOMATE ===== */}
+
+<p className="sk-mono sk-label" style={{ marginBottom: "24px", marginTop: "32px" }}>可自动化的场景</p>
+
+<div className="sk-bento-row sk-bento-4col">
+  <div className="sk-bento-cell sk-bento-cell-sm sk-usecase-teal">
+    <h4 className="sk-cell-title-sm">发票与文档</h4>
+    <p className="sk-cell-desc-sm">登录供应商门户、查找发票并下载 PDF 文件。</p>
+  </div>
+  <div className="sk-bento-cell sk-bento-cell-sm sk-usecase-orange">
+    <h4 className="sk-cell-title-sm">批量填写表单</h4>
+    <p className="sk-cell-desc-sm">基于你的数据自动填写政府表单、联系表单、求职申请与保险报价。</p>
+  </div>
+  <div className="sk-bento-cell sk-bento-cell-sm sk-usecase-teal">
+    <h4 className="sk-cell-title-sm">数据提取</h4>
+    <p className="sk-cell-desc-sm">从没有 API 的网站（包括需要登录的页面）中提取结构化 JSON 数据。</p>
+  </div>
+  <div className="sk-bento-cell sk-bento-cell-sm sk-usecase-orange">
+    <h4 className="sk-cell-title-sm">门户业务处理</h4>
+    <p className="sk-cell-desc-sm">在医疗、物流、采购及 CRM 门户中查询状态、更新记录并提交订单。</p>
+  </div>
+</div>
+
+<p className="sk-cell-desc">
+  可在应用的 <a href="https://app.skyvern.com/recipes">Recipe</a> 页面浏览其中部分场景的现成预置方案。
+</p>
+
+{/* ===== CONCEPTS + REFERENCE ===== */}
+
+<div className="sk-bento-row sk-bento-2col" style={{ marginTop: "32px" }}>
+  <a href="https://www.skyvern.com/docs/zh/concepts" className="sk-bento-cell sk-bento-cell-link">
+    <p className="sk-mono sk-label">核心概念</p>
+    <h3 className="sk-cell-title">Skyvern 各模块如何协同工作</h3>
+    <p className="sk-cell-desc">一页读懂 Agent、块、输入参数、运行、引擎、Ember 与 Studio、浏览器、凭据、定时任务和 Webhook。</p>
+    <span className="sk-mono sk-arrow-lg">↗</span>
+  </a>
+  <div className="sk-bento-cell">
+    <p className="sk-mono sk-label">参考文档</p>
+    <h3 className="sk-cell-title">查阅详细文档</h3>
+    <div className="sk-cell-links">
+      <a href="https://www.skyvern.com/docs/api-reference" className="sk-cell-link">API 参考 <span className="sk-arrow">↗</span></a>
+      <a href="https://www.skyvern.com/docs/sdk-reference" className="sk-cell-link">SDK 参考 <span className="sk-arrow">↗</span></a>
+      <a href="https://www.skyvern.com/docs/zh/reference/blocks" className="sk-cell-link">块参考 <span className="sk-arrow">↗</span></a>
+      <a href="https://www.skyvern.com/docs/zh/reference/cli" className="sk-cell-link">CLI <span className="sk-arrow">↗</span></a>
+      <a href="https://www.skyvern.com/docs/zh/changelog" className="sk-cell-link">更新日志 <span className="sk-arrow">↗</span></a>
+    </div>
+  </div>
+</div>
+
+{/* ===== FOOTER CTA ===== */}
+
+<div className="sk-footer-cta">
+  <div className="sk-footer-cta-inner">
+    <p className="sk-footer-cta-text">
+      <span className="sk-mono" style={{ color: "var(--sk-blue)", marginRight: "8px" }}>●</span>
+      开源项目 · <img src="https://img.shields.io/github/stars/Skyvern-AI/skyvern?style=social" alt="GitHub stars" style={{ display: "inline", height: "1.2em", verticalAlign: "middle" }} />
+    </p>
+    <div className="sk-footer-cta-links">
+      <a href="https://github.com/Skyvern-AI/skyvern" className="sk-footer-link">GitHub ↗</a>
+      <a href="https://discord.gg/skyvern" className="sk-footer-link">Discord ↗</a>
+    </div>
+  </div>
+</div>
+
+</div>

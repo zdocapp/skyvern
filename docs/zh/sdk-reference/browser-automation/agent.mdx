@@ -1,0 +1,747 @@
+---
+title: "页面 Agent"
+description: "在当前页面中运行完整的 AI 任务、登录、文件下载或 Agent。"
+slug: zh/sdk-reference/browser-automation/agent
+keywords:
+  - "page.agent"
+  - "run_task"
+  - "login"
+---
+
+{/* Generated from the Skyvern SDK source (signatures and docstrings). Do not edit by hand; change the SDK docstrings. */}
+
+`page.agent` 会在你已打开的页面上运行 Skyvern Agent，执行完成后将控制权交还给同一页面上的脚本。
+
+---
+
+## page.agent.run_task
+
+在当前页面上下文中运行任务并等待其完成。
+
+<CodeGroup>
+```python Python
+await page.agent.run_task(
+    prompt: str,
+    engine: RunEngine = RunEngine.skyvern_v1,
+    model: dict[str, Any] | None = None,
+    url: str | None = None,
+    webhook_url: str | None = None,
+    totp_identifier: str | None = None,
+    totp_url: str | None = None,
+    title: str | None = None,
+    error_code_mapping: dict[str, str] | None = None,
+    data_extraction_schema: dict[str, Any] | str | None = None,
+    max_steps: int | None = None,
+    timeout: float = 1800,
+    user_agent: str | None = None,
+) -> TaskRunResponse
+```
+
+```typescript TypeScript
+page.agent.runTask(prompt: string, options?: { engine?: RunEngine; model?: Record<string, unknown>; url?: string; webhookUrl?: string; totpIdentifier?: string; totpUrl?: string; title?: string; errorCodeMapping?: Record<string, string>; dataExtractionSchema?: Record<string, unknown> | string; maxSteps?: number; timeout?: number; }): Promise<TaskRunResponse>
+```
+</CodeGroup>
+
+**参数**
+
+<ParamField path={"prompt"} type={"str"} required>
+对所要执行任务的自然语言描述。
+</ParamField>
+
+<ParamField path={"engine"} type={"RunEngine"}>
+用于执行任务的引擎。默认为 `skyvern_v1`（`"skyvern-1.0"`），适合简单的单一目标任务。`skyvern_v3`（`"skyvern-3.0"`）是最新的引擎，REST API 和 Python SDK 均支持，但已发布的 TypeScript 客户端类型定义暂未列出该值。`skyvern_v2` 保留用于现有的 2.0 运行。`openai_cua` 和 `anthropic_cua` 分别使用 OpenAI 和 Anthropic 的计算机使用模型；同时也支持 `ui_tars`。
+
+默认值：`RunEngine.skyvern_v1`
+</ParamField>
+
+<ParamField path={"model"} type={"dict[str, Any] | None"}>
+LLM 模型配置选项。
+
+默认值：`None`
+</ParamField>
+
+<ParamField path={"url"} type={"str | None"}>
+要导航前往的 URL。若未提供，则使用当前页面的 URL。
+
+默认值：`None`
+</ParamField>
+
+<ParamField path={"webhook_url"} type={"str | None"}>
+用于接收任务进度 Webhook 通知的 URL。
+
+默认值：`None` · TypeScript：`webhookUrl`
+</ParamField>
+
+<ParamField path={"totp_identifier"} type={"str | None"}>
+用于 TOTP（基于时间的一次性密码）认证的标识符。
+
+默认值：`None` · TypeScript：`totpIdentifier`
+</ParamField>
+
+<ParamField path={"totp_url"} type={"str | None"}>
+用于获取 TOTP 验证码的 URL。
+
+默认值：`None` · TypeScript：`totpUrl`
+</ParamField>
+
+<ParamField path={"title"} type={"str | None"}>
+本次任务运行的可读标题。
+
+默认值：`None`
+</ParamField>
+
+<ParamField path={"error_code_mapping"} type={"dict[str, str] | None"}>
+错误码到自定义错误信息的映射。
+
+默认值：`None` · TypeScript：`errorCodeMapping`
+</ParamField>
+
+<ParamField path={"data_extraction_schema"} type={"dict[str, Any] | str | None"}>
+定义从页面提取哪些数据的 Schema。
+
+默认值：`None` · TypeScript：`dataExtractionSchema`
+</ParamField>
+
+<ParamField path={"max_steps"} type={"int | None"}>
+Agent 允许执行的最大步数。
+
+默认值：`None` · TypeScript：`maxSteps`
+</ParamField>
+
+<ParamField path={"timeout"} type={"float"}>
+等待任务完成的最长时间（秒）。
+
+默认值：`1800`
+</ParamField>
+
+<ParamField path={"user_agent"} type={"str | None"}>
+自定义 User-Agent 字符串。
+
+默认值：`None` · 仅 Python
+</ParamField>
+
+**返回值** `TaskRunResponse` · TypeScript `Promise<TaskRunResponse>` — 包含任务执行结果的 `TaskRunResponse`。
+
+<Accordion title="TaskRunResponse 字段">
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `run_id` | `str` | 本次运行的唯一标识符。任务运行 ID 以 `tsk_` 开头，工作流运行 ID 以 `wr_` 开头。 |
+| `status` | `"created" \| "queued" \| "running" \| "paused" \| "timed_out" \| "failed" \| "terminated" \| "completed" \| "canceled"` | 运行的当前状态 |
+| `output` | `dict[str, Any \| None] \| list[Any \| None] \| str \| None` | 运行的输出数据（如有），其格式/Schema 取决于运行提取的数据。 |
+| `downloaded_files` | `list[FileInfo] \| None` | 运行期间下载的文件列表 |
+| `recording_url` | `str \| None` | 运行录屏的 URL |
+| `recording_archived` | `bool \| None` | 当录屏存在但已归档至冷存储、当前无法直接访问时为 `True`。 |
+| `screenshot_urls` | `list[str] \| None` | 按时间倒序排列的最近 n 张截图 URL 列表——第一项为最新截图。 |
+| `failure_reason` | `str \| None` | 当运行失败或终止时的失败原因 |
+| `created_at` | `datetime` | 运行创建时间戳 |
+| `modified_at` | `datetime` | 运行最后修改时间戳 |
+| `queued_at` | `datetime \| None` | 运行入队时间戳 |
+| `started_at` | `datetime \| None` | 运行开始执行时间戳 |
+| `finished_at` | `datetime \| None` | 运行结束时间戳 |
+| `app_url` | `str \| None` | 可查看本次运行的应用界面 URL |
+| `browser_session_id` | `str \| None` | 本次运行使用的 Skyvern 持久化浏览器会话 ID |
+| `browser_profile_id` | `str \| None` | 本次运行使用的浏览器配置档案 ID |
+| `max_screenshot_scrolls` | `int \| None` | 操作后截图的最大滚动次数。为 `None` 或 `0` 时仅截取当前视口画面 |
+| `script_run` | `ScriptRunResponse \| None` | 脚本运行结果 |
+| `errors` | `list[dict[str, Any \| None]] \| None` | 运行过程中的错误列表 |
+| `step_count` | `int \| None` | 本次运行执行的总步数 |
+| `run_request` | `TaskRunRequestOutput \| None` | 启动本次任务运行时使用的原始请求参数 |
+
+</Accordion>
+
+**示例**
+
+<CodeGroup>
+```python Python
+import asyncio
+
+from skyvern import Skyvern
+
+
+async def main() -> None:
+    skyvern = Skyvern(api_key="YOUR_API_KEY")
+    browser = await skyvern.launch_cloud_browser()
+    page = await browser.get_working_page()
+    await page.goto("https://example.com")
+    result = await page.agent.run_task(prompt="Find the top post and return its title")
+    print(result)
+    await browser.close()
+
+
+asyncio.run(main())
+```
+
+```typescript TypeScript
+import { Skyvern } from "@skyvern/client";
+
+const skyvern = new Skyvern({ apiKey: "YOUR_API_KEY" });
+const browser = await skyvern.launchCloudBrowser();
+const page = await browser.getWorkingPage();
+await page.goto("https://example.com");
+const result = await page.agent.runTask("Find the top post and return its title");
+console.log(result);
+await browser.close();
+```
+</CodeGroup>
+
+---
+
+## page.agent.login
+
+在当前页面上下文中运行登录任务并等待其完成。
+
+该方法针对不同的凭据类型提供多个重载签名：
+
+1. Skyvern 凭据（默认）：
+    ```python
+    await page.agent.login(credential_id="cred_123")
+    ```
+
+2. Bitwarden 凭据：
+    ```python
+    await page.agent.login(
+        credential_type=CredentialType.bitwarden,
+        bitwarden_collection_id="collection_id",
+        bitwarden_item_id="item_id",
+    )
+    ```
+
+3. 1Password 凭据：
+    ```python
+    await page.agent.login(
+        credential_type=CredentialType.onepassword,
+        onepassword_vault_id="vault_id",
+        onepassword_item_id="item_id",
+    )
+    ```
+
+4. Azure Vault 凭据：
+    ```python
+    await page.agent.login(
+        credential_type=CredentialType.azure_vault,
+        azure_vault_name="vault_name",
+        azure_vault_username_key="username_key",
+        azure_vault_password_key="password_key",
+    )
+    ```
+
+<CodeGroup>
+```python Python
+await page.agent.login(
+    *,
+    credential_type: CredentialType | str = CredentialType.skyvern,
+    url: str | None = None,
+    credential_id: str | None = None,
+    bitwarden_collection_id: str | None = None,
+    bitwarden_item_id: str | None = None,
+    onepassword_vault_id: str | None = None,
+    onepassword_item_id: str | None = None,
+    azure_vault_name: str | None = None,
+    azure_vault_username_key: str | None = None,
+    azure_vault_password_key: str | None = None,
+    azure_vault_totp_secret_key: str | None = None,
+    prompt: str | None = None,
+    webhook_url: str | None = None,
+    totp_identifier: str | None = None,
+    totp_url: str | None = None,
+    extra_http_headers: dict[str, str] | None = None,
+    timeout: float = 1800,
+) -> WorkflowRunResponse
+```
+
+```typescript TypeScript
+page.agent.login(credentialType: "skyvern", options: { credentialId: string; url?: string; prompt?: string; webhookUrl?: string; totpIdentifier?: string; totpUrl?: string; extraHttpHeaders?: Record<string, string>; timeout?: number; }): Promise<WorkflowRunResponse>
+page.agent.login(credentialType: "bitwarden", options: { bitwardenItemId: string; bitwardenCollectionId?: string; url?: string; prompt?: string; webhookUrl?: string; totpIdentifier?: string; totpUrl?: string; extraHttpHeaders?: Record<string, string>; timeout?: number; }): Promise<WorkflowRunResponse>
+page.agent.login(credentialType: "1password", options: { onepasswordVaultId: string; onepasswordItemId: string; url?: string; prompt?: string; webhookUrl?: string; totpIdentifier?: string; totpUrl?: string; extraHttpHeaders?: Record<string, string>; timeout?: number; }): Promise<WorkflowRunResponse>
+page.agent.login(credentialType: "azure_vault", options: { azureVaultName: string; azureVaultUsernameKey: string; azureVaultPasswordKey: string; azureVaultTotpSecretKey?: string; url?: string; prompt?: string; webhookUrl?: string; totpIdentifier?: string; totpUrl?: string; extraHttpHeaders?: Record<string, string>; timeout?: number; }): Promise<WorkflowRunResponse>
+```
+</CodeGroup>
+
+**参数**
+
+<ParamField path={"credential_type"} type={"CredentialType | str"}>
+要使用的凭据存储类型，默认为 `CredentialType.skyvern`。
+
+默认值：`CredentialType.skyvern` · TypeScript：`credentialType`（必填）
+</ParamField>
+
+<ParamField path={"url"} type={"str | None"}>
+用于登录的导航 URL。若未提供，则使用当前页面的 URL。
+
+默认值：`None`
+</ParamField>
+
+<ParamField path={"credential_id"} type={"str | None"}>
+要使用的 Skyvern 凭据 ID（`credential_type` 为 `skyvern` 时必填）。
+
+默认值：`None` · TypeScript：`credentialId`
+</ParamField>
+
+<ParamField path={"bitwarden_collection_id"} type={"str | None"}>
+Bitwarden 集合 ID（`credential_type` 为 `bitwarden` 时可选）。
+
+默认值：`None` · TypeScript：`bitwardenCollectionId`
+</ParamField>
+
+<ParamField path={"bitwarden_item_id"} type={"str | None"}>
+Bitwarden 条目 ID（`credential_type` 为 `bitwarden` 时必填）。
+
+默认值：`None` · TypeScript：`bitwardenItemId`
+</ParamField>
+
+<ParamField path={"onepassword_vault_id"} type={"str | None"}>
+1Password 保管库 ID（`credential_type` 为 `onepassword` 时必填）。
+
+默认值：`None` · TypeScript：`onepasswordVaultId`
+</ParamField>
+
+<ParamField path={"onepassword_item_id"} type={"str | None"}>
+1Password 条目 ID（`credential_type` 为 `onepassword` 时必填）。
+
+默认值：`None` · TypeScript：`onepasswordItemId`
+</ParamField>
+
+<ParamField path={"azure_vault_name"} type={"str | None"}>
+Azure Vault 名称（`credential_type` 为 `azure_vault` 时必填）。
+
+默认值：`None` · TypeScript：`azureVaultName`
+</ParamField>
+
+<ParamField path={"azure_vault_username_key"} type={"str | None"}>
+Azure Vault 用户名密钥名称（`credential_type` 为 `azure_vault` 时必填）。
+
+默认值：`None` · TypeScript：`azureVaultUsernameKey`
+</ParamField>
+
+<ParamField path={"azure_vault_password_key"} type={"str | None"}>
+Azure Vault 密码密钥名称（`credential_type` 为 `azure_vault` 时必填）。
+
+默认值：`None` · TypeScript：`azureVaultPasswordKey`
+</ParamField>
+
+<ParamField path={"azure_vault_totp_secret_key"} type={"str | None"}>
+Azure Vault TOTP 密钥名称（`credential_type` 为 `azure_vault` 时可选）。
+
+默认值：`None` · TypeScript：`azureVaultTotpSecretKey`
+</ParamField>
+
+<ParamField path={"prompt"} type={"str | None"}>
+登录过程的补充指令。
+
+默认值：`None`
+</ParamField>
+
+<ParamField path={"webhook_url"} type={"str | None"}>
+用于接收登录进度 Webhook 通知的 URL。
+
+默认值：`None` · TypeScript：`webhookUrl`
+</ParamField>
+
+<ParamField path={"totp_identifier"} type={"str | None"}>
+用于 TOTP 认证的标识符。
+
+默认值：`None` · TypeScript：`totpIdentifier`
+</ParamField>
+
+<ParamField path={"totp_url"} type={"str | None"}>
+用于获取 TOTP 验证码的 URL。
+
+默认值：`None` · TypeScript：`totpUrl`
+</ParamField>
+
+<ParamField path={"extra_http_headers"} type={"dict[str, str] | None"}>
+随请求附带的额外 HTTP 请求头。
+
+默认值：`None` · TypeScript：`extraHttpHeaders`
+</ParamField>
+
+<ParamField path={"timeout"} type={"float"}>
+等待登录完成的最长时间（秒）。
+
+默认值：`1800`
+</ParamField>
+
+**返回值** `WorkflowRunResponse` · TypeScript `Promise<WorkflowRunResponse>` — 包含登录工作流执行结果的 `WorkflowRunResponse`。
+
+<Accordion title="WorkflowRunResponse 字段">
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `run_id` | `str` | 本次运行的唯一标识符。任务运行 ID 以 `tsk_` 开头，工作流运行 ID 以 `wr_` 开头。 |
+| `status` | `"created" \| "queued" \| "running" \| "paused" \| "timed_out" \| "failed" \| "terminated" \| "completed" \| "canceled"` | 运行的当前状态 |
+| `output` | `dict[str, Any \| None] \| list[Any \| None] \| str \| None` | 运行的输出数据（如有），其格式/Schema 取决于运行提取的数据。 |
+| `downloaded_files` | `list[FileInfo] \| None` | 运行期间下载的文件列表 |
+| `recording_url` | `str \| None` | 运行录屏的 URL |
+| `recording_archived` | `bool \| None` | 当录屏存在但已归档至冷存储、当前无法直接访问时为 `True`。 |
+| `screenshot_urls` | `list[str] \| None` | 按时间倒序排列的最近 n 张截图 URL 列表——第一项为最新截图。 |
+| `failure_reason` | `str \| None` | 当运行失败或终止时的失败原因 |
+| `created_at` | `datetime` | 运行创建时间戳 |
+| `modified_at` | `datetime` | 运行最后修改时间戳 |
+| `queued_at` | `datetime \| None` | 运行入队时间戳 |
+| `started_at` | `datetime \| None` | 运行开始执行时间戳 |
+| `finished_at` | `datetime \| None` | 运行结束时间戳 |
+| `app_url` | `str \| None` | 可查看本次运行的应用界面 URL |
+| `browser_session_id` | `str \| None` | 本次运行使用的 Skyvern 持久化浏览器会话 ID |
+| `browser_profile_id` | `str \| None` | 本次运行使用的浏览器配置档案 ID |
+| `max_screenshot_scrolls` | `int \| None` | 操作后截图的最大滚动次数。为 `None` 或 `0` 时仅截取当前视口画面 |
+| `script_run` | `ScriptRunResponse \| None` | 脚本运行结果 |
+| `errors` | `list[dict[str, Any \| None]] \| None` | 运行过程中的错误列表 |
+| `step_count` | `int \| None` | 本次运行执行的总步数 |
+| `run_with` | `str \| None` | 指示该工作流运行是以 Agent 还是代码方式执行 |
+| `ai_fallback` | `bool \| None` | 当代码运行失败时是否回退至 AI。 |
+| `script_id` | `str \| None` | 本次工作流运行使用的缓存脚本 ID（如有）。 |
+| `run_request` | `WorkflowRunRequestOutput \| None` | 启动本次工作流运行时使用的原始请求参数 |
+
+</Accordion>
+
+**示例**
+
+<CodeGroup>
+```python Python
+import asyncio
+
+from skyvern import Skyvern
+
+
+async def main() -> None:
+    skyvern = Skyvern(api_key="YOUR_API_KEY")
+    browser = await skyvern.launch_cloud_browser()
+    page = await browser.get_working_page()
+    await page.goto("https://example.com")
+    result = await page.agent.login(credential_id="cred_123", url="https://example.com/login")
+    print(result)
+    await browser.close()
+
+
+asyncio.run(main())
+```
+
+```typescript TypeScript
+import { Skyvern } from "@skyvern/client";
+
+const skyvern = new Skyvern({ apiKey: "YOUR_API_KEY" });
+const browser = await skyvern.launchCloudBrowser();
+const page = await browser.getWorkingPage();
+await page.goto("https://example.com");
+const result = await page.agent.login("skyvern", {
+    credentialId: "cred_123",
+    url: "https://example.com/login",
+});
+console.log(result);
+await browser.close();
+```
+</CodeGroup>
+
+---
+
+## page.agent.download_files
+
+在当前页面上下文中运行文件下载任务并等待其完成。
+
+<CodeGroup>
+```python Python
+await page.agent.download_files(
+    prompt: str,
+    *,
+    url: str | None = None,
+    download_suffix: str | None = None,
+    download_timeout: float | None = None,
+    max_steps_per_run: int | None = None,
+    webhook_url: str | None = None,
+    totp_identifier: str | None = None,
+    totp_url: str | None = None,
+    extra_http_headers: dict[str, str] | None = None,
+    timeout: float = 1800,
+) -> WorkflowRunResponse
+```
+
+```typescript TypeScript
+page.agent.downloadFiles(prompt: string, options?: { url?: string; downloadSuffix?: string; downloadTimeout?: number; maxStepsPerRun?: number; webhookUrl?: string; totpIdentifier?: string; totpUrl?: string; extraHttpHeaders?: Record<string, string>; timeout?: number; }): Promise<WorkflowRunResponse>
+```
+</CodeGroup>
+
+**参数**
+
+<ParamField path={"prompt"} type={"str"} required>
+用于导航并下载文件的操作指令。
+</ParamField>
+
+<ParamField path={"url"} type={"str | None"}>
+用于文件下载的导航 URL。若未提供，则使用当前页面的 URL。
+
+默认值：`None`
+</ParamField>
+
+<ParamField path={"download_suffix"} type={"str | None"}>
+下载文件的完整文件名。支持使用 `{{ original_filename }}` 保留站点原始文件名。
+
+默认值：`None` · TypeScript：`downloadSuffix`
+</ParamField>
+
+<ParamField path={"download_timeout"} type={"float | None"}>
+下载操作的超时时间（秒）。
+
+默认值：`None` · TypeScript：`downloadTimeout`
+</ParamField>
+
+<ParamField path={"max_steps_per_run"} type={"int | None"}>
+允许执行的最大步数。
+
+默认值：`None` · TypeScript：`maxStepsPerRun`
+</ParamField>
+
+<ParamField path={"webhook_url"} type={"str | None"}>
+用于接收下载进度 Webhook 通知的 URL。
+
+默认值：`None` · TypeScript：`webhookUrl`
+</ParamField>
+
+<ParamField path={"totp_identifier"} type={"str | None"}>
+用于 TOTP 认证的标识符。
+
+默认值：`None` · TypeScript：`totpIdentifier`
+</ParamField>
+
+<ParamField path={"totp_url"} type={"str | None"}>
+用于获取 TOTP 验证码的 URL。
+
+默认值：`None` · TypeScript：`totpUrl`
+</ParamField>
+
+<ParamField path={"extra_http_headers"} type={"dict[str, str] | None"}>
+随请求附带的额外 HTTP 请求头。
+
+默认值：`None` · TypeScript：`extraHttpHeaders`
+</ParamField>
+
+<ParamField path={"timeout"} type={"float"}>
+等待下载完成的最长时间（秒）。
+
+默认值：`1800`
+</ParamField>
+
+**返回值** `WorkflowRunResponse` · TypeScript `Promise<WorkflowRunResponse>` — 包含文件下载工作流执行结果的 `WorkflowRunResponse`。
+
+<Accordion title="WorkflowRunResponse 字段">
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `run_id` | `str` | 本次运行的唯一标识符。任务运行 ID 以 `tsk_` 开头，工作流运行 ID 以 `wr_` 开头。 |
+| `status` | `"created" \| "queued" \| "running" \| "paused" \| "timed_out" \| "failed" \| "terminated" \| "completed" \| "canceled"` | 运行的当前状态 |
+| `output` | `dict[str, Any \| None] \| list[Any \| None] \| str \| None` | 运行的输出数据（如有），其格式/Schema 取决于运行提取的数据。 |
+| `downloaded_files` | `list[FileInfo] \| None` | 运行期间下载的文件列表 |
+| `recording_url` | `str \| None` | 运行录屏的 URL |
+| `recording_archived` | `bool \| None` | 当录屏存在但已归档至冷存储、当前无法直接访问时为 `True`。 |
+| `screenshot_urls` | `list[str] \| None` | 按时间倒序排列的最近 n 张截图 URL 列表——第一项为最新截图。 |
+| `failure_reason` | `str \| None` | 当运行失败或终止时的失败原因 |
+| `created_at` | `datetime` | 运行创建时间戳 |
+| `modified_at` | `datetime` | 运行最后修改时间戳 |
+| `queued_at` | `datetime \| None` | 运行入队时间戳 |
+| `started_at` | `datetime \| None` | 运行开始执行时间戳 |
+| `finished_at` | `datetime \| None` | 运行结束时间戳 |
+| `app_url` | `str \| None` | 可查看本次运行的应用界面 URL |
+| `browser_session_id` | `str \| None` | 本次运行使用的 Skyvern 持久化浏览器会话 ID |
+| `browser_profile_id` | `str \| None` | 本次运行使用的浏览器配置档案 ID |
+| `max_screenshot_scrolls` | `int \| None` | 操作后截图的最大滚动次数。为 `None` 或 `0` 时仅截取当前视口画面 |
+| `script_run` | `ScriptRunResponse \| None` | 脚本运行结果 |
+| `errors` | `list[dict[str, Any \| None]] \| None` | 运行过程中的错误列表 |
+| `step_count` | `int \| None` | 本次运行执行的总步数 |
+| `run_with` | `str \| None` | 指示该工作流运行是以 Agent 还是代码方式执行 |
+| `ai_fallback` | `bool \| None` | 当代码运行失败时是否回退至 AI。 |
+| `script_id` | `str \| None` | 本次工作流运行使用的缓存脚本 ID（如有）。 |
+| `run_request` | `WorkflowRunRequestOutput \| None` | 启动本次工作流运行时使用的原始请求参数 |
+
+</Accordion>
+
+**示例**
+
+<CodeGroup>
+```python Python
+import asyncio
+
+from skyvern import Skyvern
+
+
+async def main() -> None:
+    skyvern = Skyvern(api_key="YOUR_API_KEY")
+    browser = await skyvern.launch_cloud_browser()
+    page = await browser.get_working_page()
+    await page.goto("https://example.com")
+    result = await page.agent.download_files(prompt="Download the latest invoice")
+    print(result)
+    await browser.close()
+
+
+asyncio.run(main())
+```
+
+```typescript TypeScript
+import { Skyvern } from "@skyvern/client";
+
+const skyvern = new Skyvern({ apiKey: "YOUR_API_KEY" });
+const browser = await skyvern.launchCloudBrowser();
+const page = await browser.getWorkingPage();
+await page.goto("https://example.com");
+const result = await page.agent.downloadFiles("Download the latest invoice");
+console.log(result);
+await browser.close();
+```
+</CodeGroup>
+
+---
+
+## page.agent.run_workflow
+
+在当前页面上下文中运行工作流并等待其完成。
+
+<CodeGroup>
+```python Python
+await page.agent.run_workflow(
+    workflow_id: str,
+    parameters: dict[str, Any] | None = None,
+    template: bool | None = None,
+    title: str | None = None,
+    webhook_url: str | None = None,
+    totp_url: str | None = None,
+    totp_identifier: str | None = None,
+    max_elapsed_time_minutes: int | None = None,
+    run_metadata: dict[str, str] | None = None,
+    timeout: float = 1800,
+) -> WorkflowRunResponse
+```
+
+```typescript TypeScript
+page.agent.runWorkflow(workflowId: string, options?: { parameters?: Record<string, unknown>; template?: boolean; title?: string; webhookUrl?: string; totpUrl?: string; totpIdentifier?: string; timeout?: number; }): Promise<WorkflowRunResponse>
+```
+</CodeGroup>
+
+**参数**
+
+<ParamField path={"workflow_id"} type={"str"} required>
+要执行的工作流 ID。
+
+TypeScript：`workflowId`
+</ParamField>
+
+<ParamField path={"parameters"} type={"dict[str, Any] | None"}>
+传递给工作流的参数字典。
+
+默认值：`None`
+</ParamField>
+
+<ParamField path={"template"} type={"bool | None"}>
+指示该工作流是否为模板。
+
+默认值：`None`
+</ParamField>
+
+<ParamField path={"title"} type={"str | None"}>
+本次工作流运行的可读标题。
+
+默认值：`None`
+</ParamField>
+
+<ParamField path={"webhook_url"} type={"str | None"}>
+用于接收工作流进度 Webhook 通知的 URL。
+
+默认值：`None` · TypeScript：`webhookUrl`
+</ParamField>
+
+<ParamField path={"totp_url"} type={"str | None"}>
+用于获取 TOTP 验证码的 URL。
+
+默认值：`None` · TypeScript：`totpUrl`
+</ParamField>
+
+<ParamField path={"totp_identifier"} type={"str | None"}>
+用于 TOTP 认证的标识符。
+
+默认值：`None` · TypeScript：`totpIdentifier`
+</ParamField>
+
+<ParamField path={"max_elapsed_time_minutes"} type={"int | None"}>
+达到设定的运行时长（分钟）后使该工作流运行超时。
+
+默认值：`None` · 仅 Python
+</ParamField>
+
+<ParamField path={"run_metadata"} type={"dict[str, str] | None"}>
+附加到本次工作流运行的字符串键值对元数据。
+
+默认值：`None` · 仅 Python
+</ParamField>
+
+<ParamField path={"timeout"} type={"float"}>
+等待工作流完成的最长时间（秒）。
+
+默认值：`1800`
+</ParamField>
+
+**返回值** `WorkflowRunResponse` · TypeScript `Promise<WorkflowRunResponse>` — 包含工作流执行结果的 `WorkflowRunResponse`。
+
+<Accordion title="WorkflowRunResponse 字段">
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `run_id` | `str` | 本次运行的唯一标识符。任务运行 ID 以 `tsk_` 开头，工作流运行 ID 以 `wr_` 开头。 |
+| `status` | `"created" \| "queued" \| "running" \| "paused" \| "timed_out" \| "failed" \| "terminated" \| "completed" \| "canceled"` | 运行的当前状态 |
+| `output` | `dict[str, Any \| None] \| list[Any \| None] \| str \| None` | 运行的输出数据（如有），其格式/Schema 取决于运行提取的数据。 |
+| `downloaded_files` | `list[FileInfo] \| None` | 运行期间下载的文件列表 |
+| `recording_url` | `str \| None` | 运行录屏的 URL |
+| `recording_archived` | `bool \| None` | 当录屏存在但已归档至冷存储、当前无法直接访问时为 `True`。 |
+| `screenshot_urls` | `list[str] \| None` | 按时间倒序排列的最近 n 张截图 URL 列表——第一项为最新截图。 |
+| `failure_reason` | `str \| None` | 当运行失败或终止时的失败原因 |
+| `created_at` | `datetime` | 运行创建时间戳 |
+| `modified_at` | `datetime` | 运行最后修改时间戳 |
+| `queued_at` | `datetime \| None` | 运行入队时间戳 |
+| `started_at` | `datetime \| None` | 运行开始执行时间戳 |
+| `finished_at` | `datetime \| None` | 运行结束时间戳 |
+| `app_url` | `str \| None` | 可查看本次运行的应用界面 URL |
+| `browser_session_id` | `str \| None` | 本次运行使用的 Skyvern 持久化浏览器会话 ID |
+| `browser_profile_id` | `str \| None` | 本次运行使用的浏览器配置档案 ID |
+| `max_screenshot_scrolls` | `int \| None` | 操作后截图的最大滚动次数。为 `None` 或 `0` 时仅截取当前视口画面 |
+| `script_run` | `ScriptRunResponse \| None` | 脚本运行结果 |
+| `errors` | `list[dict[str, Any \| None]] \| None` | 运行过程中的错误列表 |
+| `step_count` | `int \| None` | 本次运行执行的总步数 |
+| `run_with` | `str \| None` | 指示该工作流运行是以 Agent 还是代码方式执行 |
+| `ai_fallback` | `bool \| None` | 当代码运行失败时是否回退至 AI。 |
+| `script_id` | `str \| None` | 本次工作流运行使用的缓存脚本 ID（如有）。 |
+| `run_request` | `WorkflowRunRequestOutput \| None` | 启动本次工作流运行时使用的原始请求参数 |
+
+</Accordion>
+
+**示例**
+
+<CodeGroup>
+```python Python
+import asyncio
+
+from skyvern import Skyvern
+
+
+async def main() -> None:
+    skyvern = Skyvern(api_key="YOUR_API_KEY")
+    browser = await skyvern.launch_cloud_browser()
+    page = await browser.get_working_page()
+    await page.goto("https://example.com")
+    result = await page.agent.run_workflow(workflow_id="wpid_123")
+    print(result)
+    await browser.close()
+
+
+asyncio.run(main())
+```
+
+```typescript TypeScript
+import { Skyvern } from "@skyvern/client";
+
+const skyvern = new Skyvern({ apiKey: "YOUR_API_KEY" });
+const browser = await skyvern.launchCloudBrowser();
+const page = await browser.getWorkingPage();
+await page.goto("https://example.com");
+const result = await page.agent.runWorkflow("wpid_123");
+console.log(result);
+await browser.close();
+```
+</CodeGroup>

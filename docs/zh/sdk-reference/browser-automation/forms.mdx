@@ -1,0 +1,489 @@
+---
+title: "表单"
+description: "使用 AI 填写整个表单，或提取字段后按映射关系填写。"
+slug: zh/sdk-reference/browser-automation/forms
+keywords:
+  - "fill_form"
+  - "form filling"
+  - "autocomplete"
+---
+
+{/* Generated from the Skyvern SDK source (signatures and docstrings). Do not edit by hand; change the SDK docstrings. */}
+
+使用 `fill_form` 可在一次调用中完成整个表单的填写。如需更精细的控制，可依次使用 `extract_form_fields` 列出页面字段、`dynamic_field_map` 将数据映射到对应字段，再通过 `fill_from_mapping` 执行填写。
+
+---
+
+## page.fill_form
+
+扫描页面中的表单字段，通过 LLM 将数据映射到各字段并自动填写。
+
+这是表单填写的主入口 SDK 接口，内部组合了以下流程：
+1. `extract_form_fields()` — 从 DOM 中扫描所有字段（无 LLM 成本）
+2. `dynamic_field_map()` — 发起一次 LLM 调用将数据映射到字段
+3. `validate_mapping()` — 发起一次 LLM 调用校验用户条件
+4. `fill_from_mapping()` — 通过 CSS 选择器填写，失败时回退至 AI
+
+<Note>仅限 Python：TypeScript SDK 无对应方法。</Note>
+
+<CodeGroup>
+```python Python
+await page.fill_form(data: dict[str, Any], *, prompt: str = 'Fill out the form') -> None
+```
+</CodeGroup>
+
+**参数**
+
+<ParamField path={"data"} type={"dict[str, Any]"} required>
+要填入表单的键值对数据字典。
+</ParamField>
+
+<ParamField path={"prompt"} type={"str"}>
+关于如何填写表单的用户指令。
+
+默认值：`'Fill out the form'`
+</ParamField>
+
+**返回值** `None`
+
+**示例**
+
+<CodeGroup>
+```python Python
+import asyncio
+
+from skyvern import Skyvern
+
+
+async def main() -> None:
+    skyvern = Skyvern(api_key="YOUR_API_KEY")
+    browser = await skyvern.launch_cloud_browser()
+    page = await browser.get_working_page()
+    await page.goto("https://example.com")
+    await page.fill_form(data={"email": "jane@example.com", "full_name": "Jane Doe"})
+    await browser.close()
+
+
+asyncio.run(main())
+```
+</CodeGroup>
+
+---
+
+## page.fill_multipage_form
+
+通过“填写当前页 → 点击下一步 → 重复”的循环填写多页表单。
+
+返回已填写的页数。满足以下任一条件时停止：
+- 当前页未发现可填写的表单字段（例如确认页）
+- 未找到“下一步”按钮（已到达最后一页）
+- 达到 `max_pages` 上限
+- 超出总墙钟超时时间
+
+<Note>仅限 Python：TypeScript SDK 无对应方法。</Note>
+
+<CodeGroup>
+```python Python
+await page.fill_multipage_form(
+    data: dict[str, Any],
+    *,
+    prompt: str = 'Fill out the form',
+    next_button: str = 'button:has-text("Save and Continue"), button:has-text("Next"), button:has-text("Continue")',
+    max_pages: int = 10,
+    timeout_seconds: float = 300,
+    debug_dir: str | None = None,
+) -> int
+```
+</CodeGroup>
+
+**参数**
+
+<ParamField path={"data"} type={"dict[str, Any]"} required>
+要填入表单的键值对数据字典。
+</ParamField>
+
+<ParamField path={"prompt"} type={"str"}>
+关于如何填写表单的用户指令。
+
+默认值：`'Fill out the form'`
+</ParamField>
+
+<ParamField path={"next_button"} type={"str"}>
+“下一步”/“继续”按钮的 CSS 选择器。
+
+默认值：`'button:has-text("Save and Continue"), button:has-text("Next"), button:has-text("Continue")'`
+</ParamField>
+
+<ParamField path={"max_pages"} type={"int"}>
+允许填写的最大页数安全上限。
+
+默认值：`10`
+</ParamField>
+
+<ParamField path={"timeout_seconds"} type={"float"}>
+整个多页表单填写过程的总墙钟超时时间（默认 5 分钟）。
+
+默认值：`300`
+</ParamField>
+
+<ParamField path={"debug_dir"} type={"str | None"}>
+默认值：`None`
+</ParamField>
+
+**返回值** `int`
+
+**示例**
+
+<CodeGroup>
+```python Python
+import asyncio
+
+from skyvern import Skyvern
+
+
+async def main() -> None:
+    skyvern = Skyvern(api_key="YOUR_API_KEY")
+    browser = await skyvern.launch_cloud_browser()
+    page = await browser.get_working_page()
+    await page.goto("https://example.com")
+    result = await page.fill_multipage_form(
+        data={"email": "jane@example.com", "full_name": "Jane Doe"},
+    )
+    print(result)
+    await browser.close()
+
+
+asyncio.run(main())
+```
+</CodeGroup>
+
+---
+
+## page.extract_form_fields
+
+通过 DOM 检查扫描页面上的可见表单字段（不调用 LLM）。
+
+基础扫描器支持标准 HTML 表单元素（`input`、`select`、`textarea`）以及基于 ARIA 角色的控件组。特定平台的扩展扫描逻辑（例如自定义列表框按钮、多选组件）会在运行时通过 `AgentFunction.get_form_field_extraction_js()` 注入。
+
+返回字段描述符列表。
+
+<Note>仅限 Python：TypeScript SDK 无对应方法。</Note>
+
+<CodeGroup>
+```python Python
+await page.extract_form_fields() -> list[dict[str, Any]]
+```
+</CodeGroup>
+
+**返回值** `list[dict[str, Any]]`
+
+**示例**
+
+<CodeGroup>
+```python Python
+import asyncio
+
+from skyvern import Skyvern
+
+
+async def main() -> None:
+    skyvern = Skyvern(api_key="YOUR_API_KEY")
+    browser = await skyvern.launch_cloud_browser()
+    page = await browser.get_working_page()
+    await page.goto("https://example.com")
+    result = await page.extract_form_fields()
+    print(result)
+    await browser.close()
+
+
+asyncio.run(main())
+```
+</CodeGroup>
+
+---
+
+## page.dynamic_field_map
+
+通过单次低成本的纯文本 LLM 调用将数据映射到表单字段。
+
+单次 LLM 调用会同时看到所有字段和所有数据并生成完整映射——无需确定性匹配、无需缓存，也无累积状态。
+
+<Note>仅限 Python：TypeScript SDK 无对应方法。</Note>
+
+<CodeGroup>
+```python Python
+await page.dynamic_field_map(
+    form_fields: list[dict[str, Any]],
+    data: dict[str, Any],
+    *,
+    prompt: str | None = None,
+) -> dict[int, str | list | bool | None]
+```
+</CodeGroup>
+
+**参数**
+
+<ParamField path={"form_fields"} type={"list[dict[str, Any]]"} required>
+`extract_form_fields` 的输出结果。
+</ParamField>
+
+<ParamField path={"data"} type={"dict[str, Any]"} required>
+要映射到表单字段的扁平键值对数据字典。
+</ParamField>
+
+<ParamField path={"prompt"} type={"str | None"}>
+默认值：`None`
+</ParamField>
+
+**返回值** `dict[int, str | list | bool | None]` — 从 0 开始的字段索引到待填值的映射（若为 `None` 则跳过该字段）。
+
+**示例**
+
+<CodeGroup>
+```python Python
+import asyncio
+
+from skyvern import Skyvern
+
+
+async def main() -> None:
+    skyvern = Skyvern(api_key="YOUR_API_KEY")
+    browser = await skyvern.launch_cloud_browser()
+    page = await browser.get_working_page()
+    await page.goto("https://example.com")
+    fields = await page.extract_form_fields()
+    result = await page.dynamic_field_map(
+        form_fields=fields,
+        data={"email": "jane@example.com", "full_name": "Jane Doe"},
+    )
+    print(result)
+    await browser.close()
+
+
+asyncio.run(main())
+```
+</CodeGroup>
+
+---
+
+## page.fill_from_mapping
+
+使用 `dynamic_field_map` 预先生成的映射结果填写表单字段。
+
+遍历映射关系并根据字段类型调用对应的浏览器方法逐一填写。不发起任何 LLM 调用——纯执行操作。
+
+<Note>仅限 Python：TypeScript SDK 无对应方法。</Note>
+
+<CodeGroup>
+```python Python
+await page.fill_from_mapping(
+    form_fields: list[dict[str, Any]],
+    mapping: dict[int, str | list | bool | None],
+    data: dict[str, Any] | None = None,
+) -> None
+```
+</CodeGroup>
+
+**参数**
+
+<ParamField path={"form_fields"} type={"list[dict[str, Any]]"} required>
+`extract_form_fields` 的输出结果。
+</ParamField>
+
+<ParamField path={"mapping"} type={"dict[int, str | list | bool | None]"} required>
+`dynamic_field_map` 的输出结果（索引 → 值）。
+</ParamField>
+
+<ParamField path={"data"} type={"dict[str, Any] | None"}>
+用于填写完成后匹配文件上传字段的原始数据字典。
+
+默认值：`None`
+</ParamField>
+
+**返回值** `None`
+
+**示例**
+
+<CodeGroup>
+```python Python
+import asyncio
+
+from skyvern import Skyvern
+
+
+async def main() -> None:
+    skyvern = Skyvern(api_key="YOUR_API_KEY")
+    browser = await skyvern.launch_cloud_browser()
+    page = await browser.get_working_page()
+    await page.goto("https://example.com")
+    fields = await page.extract_form_fields()
+    mapping = await page.dynamic_field_map(fields, {"email": "jane@example.com"})
+    await page.fill_from_mapping(form_fields=fields, mapping=mapping)
+    await browser.close()
+
+
+asyncio.run(main())
+```
+</CodeGroup>
+
+---
+
+## page.validate_mapping
+
+对照用户的提示词/指令校验字段映射结果。
+
+发起一次 LLM 调用，同时审阅提示词（用户指令）、表单字段及各字段的映射值。若运行应继续完成则返回 `True`，若应终止则返回 `False`。
+
+可用于捕获诸如“如果无法回答安全审查问题则终止”或“切勿编造答案——若必填字段缺少数据则判定失败”等用户指令。
+
+<Note>仅限 Python：TypeScript SDK 无对应方法。</Note>
+
+<CodeGroup>
+```python Python
+await page.validate_mapping(
+    form_fields: list[dict[str, Any]],
+    mapping: dict[int, str | list | bool | None],
+    prompt: str | None,
+) -> bool
+```
+</CodeGroup>
+
+**参数**
+
+<ParamField path={"form_fields"} type={"list[dict[str, Any]]"} required>
+`extract_form_fields` 的输出结果。
+</ParamField>
+
+<ParamField path={"mapping"} type={"dict[int, str | list | bool | None]"} required>
+`dynamic_field_map` 的输出结果。
+</ParamField>
+
+<ParamField path={"prompt"} type={"str | None"} required>
+用户为本次自动化提供的指令/提示词。
+</ParamField>
+
+**返回值** `bool` — 返回 `True` 表示可继续完成，返回 `False` 表示应终止。
+
+**示例**
+
+<CodeGroup>
+```python Python
+import asyncio
+
+from skyvern import Skyvern
+
+
+async def main() -> None:
+    skyvern = Skyvern(api_key="YOUR_API_KEY")
+    browser = await skyvern.launch_cloud_browser()
+    page = await browser.get_working_page()
+    await page.goto("https://example.com")
+    fields = await page.extract_form_fields()
+    mapping = await page.dynamic_field_map(fields, {"email": "jane@example.com"})
+    result = await page.validate_mapping(
+        form_fields=fields,
+        mapping=mapping,
+        prompt="Fill in the contact form",
+    )
+    print(result)
+    await browser.close()
+
+
+asyncio.run(main())
+```
+</CodeGroup>
+
+---
+
+## page.fill_autocomplete
+
+通过输入文本并点击匹配的下拉选项来填写自动补全输入框。
+
+适用于 Google Places、自动补全地点字段以及其他需要输入触发下拉列表并选中选项才能保存值的自动补全控件。
+
+执行流程：
+1. 清空字段并逐字符输入目标值（触发自动补全）
+2. 等待下拉选项出现
+3. 按文本相似度找到最匹配的选项
+4. 点击该选项以提交值
+
+如果未出现任何下拉选项，则回退至与 `page.fill()` 相同的行为。
+
+<Note>仅限 Python：TypeScript SDK 无对应方法。</Note>
+
+<CodeGroup>
+```python Python
+await page.fill_autocomplete(
+    selector: str | None = None,
+    value: str | None = None,
+    *,
+    prompt: str | None = None,
+    ai: str | None = 'fallback',
+    option_selector: str | None = None,
+    wait_seconds: float = 1.5,
+) -> str
+```
+</CodeGroup>
+
+**参数**
+
+<ParamField path={"selector"} type={"str | None"}>
+输入框的 CSS 选择器。
+
+默认值：`None`
+</ParamField>
+
+<ParamField path={"value"} type={"str | None"}>
+要输入的文本（例如 `"San Francisco, CA"`）。
+
+默认值：`None`
+</ParamField>
+
+<ParamField path={"prompt"} type={"str | None"}>
+用于 AI 回退的自然语言描述。
+
+默认值：`None`
+</ParamField>
+
+<ParamField path={"ai"} type={"str | None"}>
+AI 行为模式（与 `fill` 相同）。默认值为 `"fallback"`。
+
+默认值：`'fallback'`
+</ParamField>
+
+<ParamField path={"option_selector"} type={"str | None"}>
+下拉选项的 CSS 选择器。若未提供，会依次尝试常见模式：`[role="option"]`、`.pac-item`、`li[role="option"]`、`[data-option-id]`。
+
+默认值：`None`
+</ParamField>
+
+<ParamField path={"wait_seconds"} type={"float"}>
+输入后等待下拉选项出现的时长（秒）。默认值为 1.5 秒。
+
+默认值：`1.5`
+</ParamField>
+
+**返回值** `str` — 从下拉列表中选中的值；若未出现下拉列表，则返回已输入的文本值。
+
+**示例**
+
+<CodeGroup>
+```python Python
+import asyncio
+
+from skyvern import Skyvern
+
+
+async def main() -> None:
+    skyvern = Skyvern(api_key="YOUR_API_KEY")
+    browser = await skyvern.launch_cloud_browser()
+    page = await browser.get_working_page()
+    await page.goto("https://example.com")
+    result = await page.fill_autocomplete(selector="#city", value="San Francisco")
+    print(result)
+    await browser.close()
+
+
+asyncio.run(main())
+```
+</CodeGroup>

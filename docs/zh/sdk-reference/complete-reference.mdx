@@ -1,0 +1,659 @@
+---
+title: 完整参考（面向 LLM）
+subtitle: 在单页中汇总全部公开 SDK 方法
+description: 在单页中列出 Skyvern Python SDK 的全部公开方法、签名及功能说明，涵盖任务与运行、Agent、定时任务、文件夹、浏览器会话、浏览器配置档案、凭据、文件、产物、辅助方法、浏览器控制与错误处理，并附带 TypeScript 对应方法。
+slug: zh/sdk-reference/complete-reference
+keywords:
+  - complete reference
+  - all methods
+  - run_task
+  - run_workflow
+  - browser automation
+  - Playwright
+  - launch_cloud_browser
+  - page.act
+  - page.extract
+  - page.agent
+  - credential
+  - error handling
+---
+
+<Note>
+本页以单行签名形式列出全部公开 SDK 方法。SDK 中还包含用于运行与 Agent 标签、自定义 LLM 及脚本的方法；由于这些接口未在公开 API 参考中列出，本页亦未收录。文中展示的是 Python 方法名；除非标注为仅限 Python，TypeScript 方法名为对应的驼峰命名（例如 `get_runs_v2` 对应 `getRunsV2`）。`?` 表示可选参数。每个方法的完整参考（含各参数详情、返回类型以及可运行的 Python 和 TypeScript 示例）均由 SDK 代码自动生成：[任务与运行](/zh/sdk-reference/runs)、[Agent](/zh/sdk-reference/agents)、[定时任务](/zh/sdk-reference/schedules)、[文件夹](/zh/sdk-reference/folders)、[浏览器会话](/zh/sdk-reference/browser-sessions)、[浏览器配置档案](/zh/sdk-reference/browser-profiles)、[凭据](/zh/sdk-reference/credentials)、[文件](/zh/sdk-reference/files)、[产物](/zh/sdk-reference/artifacts)、[辅助方法](/zh/sdk-reference/helpers)，以及浏览器自动化部分的[浏览器](/zh/sdk-reference/browser-automation/browsers)、[页面操作](/zh/sdk-reference/browser-automation/page)、[表单](/zh/sdk-reference/browser-automation/forms)、[Frame 框架](/zh/sdk-reference/browser-automation/frames)和[页面 Agent](/zh/sdk-reference/browser-automation/agent)。若两者存在差异，以自动生成的页面为准。
+</Note>
+
+## 安装与初始化 {#install-and-initialize}
+
+<CodeGroup>
+```bash Python
+# Requires Python 3.11+
+pip install skyvern
+```
+
+```bash TypeScript
+# Requires Node.js 18+
+npm install @skyvern/client
+```
+</CodeGroup>
+
+<Note>
+`pip install skyvern` 是面向 Skyvern Cloud 与远程 API 调用的轻量版 SDK。如需使用嵌入式本地 SDK 功能（如 `Skyvern.local()` 与本地浏览器控制），请运行 `pip install "skyvern[local]"`。如需本地服务器和本地 stdio MCP 命令，请运行 `pip install "skyvern[server]"`。引导式快速入门和数据库迁移目前需要 Docker Compose 或源码检出。
+</Note>
+
+<CodeGroup>
+```python Python
+import asyncio
+from skyvern import Skyvern
+
+async def main():
+    client = Skyvern(api_key="YOUR_API_KEY")
+    result = await client.run_task(
+        prompt="Get the title of the top post on Hacker News",
+        url="https://news.ycombinator.com",
+        wait_for_completion=True,
+    )
+    print(result.output)
+
+asyncio.run(main())
+```
+
+```typescript TypeScript
+import { Skyvern } from "@skyvern/client";
+
+const skyvern = new Skyvern({ apiKey: "YOUR_API_KEY" });
+
+const result = await skyvern.runTask({
+  prompt: "Get the title of the top post on Hacker News",
+  url: "https://news.ycombinator.com",
+  waitForCompletion: true,
+});
+console.log(result.output);
+```
+</CodeGroup>
+
+**构造函数：**
+
+<CodeGroup>
+```python Python
+Skyvern(
+    *,
+    api_key: str,                                  # Required
+    environment: SkyvernEnvironment = CLOUD,       # CLOUD, STAGING, or LOCAL
+    base_url: str | None = None,                   # Override for self-hosted deployments
+    headers: dict[str, str] | None = None,         # Additional headers on every request
+    timeout: float | None = None,                  # HTTP request timeout (seconds)
+    follow_redirects: bool | None = True,
+    httpx_client: httpx.AsyncClient | None = None, # Your own httpx client
+)
+await client.aclose()                              # Stops the local driver; end each cloud browser with await browser.close()
+
+# Local mode (Python only - requires pip install "skyvern[local]")
+# For local browser control, also run: python -m playwright install chromium
+client = Skyvern.local()
+```
+
+```typescript TypeScript
+new Skyvern({
+  apiKey: string,                              // Required
+  baseUrl?: string,                            // Override for self-hosted deployments
+  environment?: SkyvernEnvironment | string,   // Cloud (default), Staging, or Local
+  timeoutInSeconds?: number,                   // HTTP request timeout (default: 60)
+  maxRetries?: number,                         // Retry count (default: 2)
+  headers?: Record<string, string>,            // Additional headers
+})
+await skyvern.close();                         // Close all browsers and release resources
+```
+</CodeGroup>
+
+---
+
+## 浏览器自动化 {#browser-automation}
+
+### SkyvernBrowser
+
+<CodeGroup>
+```python Python
+# Launch / connect
+browser = await client.launch_cloud_browser(timeout=60, proxy_location=None)
+# launch_cloud_browser also takes extensions, browser_profile_id and browser_type (Python only)
+browser = await client.use_cloud_browser(timeout=60, proxy_location=None)
+browser = await client.connect_to_cloud_browser_session("pbs_abc123")
+browser = await client.connect_to_browser_over_cdp("http://localhost:9222")
+browser = await client.launch_local_browser(headless=False, port=9222, args=None, user_data_dir=None)  # Python only
+
+# Get pages
+page = await browser.get_working_page()   # Most recent page, or creates one
+page = await browser.new_page()            # Always creates a new tab
+page = await browser.get_page_for(pw_page) # Wrap existing Playwright Page (Python only)
+await browser.close()                      # Close browser and cloud session
+```
+
+```typescript TypeScript
+// Launch / connect
+const browser = await skyvern.launchCloudBrowser({ timeout: 60 });
+const browser = await skyvern.useCloudBrowser({ timeout: 60 });
+const browser = await skyvern.connectToCloudBrowserSession("pbs_abc123");
+const browser = await skyvern.connectToBrowserOverCdp("http://localhost:9222");
+// launch_local_browser - Python only, no TS equivalent
+
+// Get pages
+const page = await browser.getWorkingPage();   // Most recent page, or creates one
+const page = await browser.newPage();           // Always creates a new tab
+// get_page_for - Python only, no TS equivalent
+await browser.close();                          // Close browser and cloud session
+```
+</CodeGroup>
+
+### SkyvernPage
+
+AI 增强的 Playwright 方法——传入选择器即可使用标准 Playwright，追加提示词即可启用 AI 兜底回退，或仅传提示词使用纯 AI 模式。
+
+<CodeGroup>
+```python Python
+# act - freeform AI action
+await page.act("Click the login button")
+
+# extract - structured data extraction
+data = await page.extract("Extract all products", schema={...})
+
+# validate - page state assertion, returns bool
+ok = await page.validate("User is logged in")
+
+# prompt - ask LLM about the page
+result = await page.prompt("What is the heading?", schema={...})
+
+# locator - AI element locator returning chainable AILocator (Python only)
+locator = page.locator(prompt="the submit button")
+await locator.click()
+
+# click - selector, AI, or both with fallback
+await page.click("#submit-btn")
+await page.click(prompt="Click the submit button")
+await page.click("#submit-btn", prompt="Click submit")
+
+# fill - selector, AI, or both with fallback
+await page.fill("#email", value="user@example.com")
+await page.fill(prompt="Fill email with user@example.com")
+
+# select_option - selector, AI, or both with fallback
+await page.select_option("#country", value="us")
+await page.select_option(prompt="Select United States")
+
+# type - same as fill: sets the value in one step (Python only)
+await page.type("#search", value="query")
+
+# hover (Python only)
+await page.hover("#menu-item", intention="Hover over the menu")
+
+# scroll (Python only)
+await page.scroll(0, 500)
+
+# upload_file (Python only)
+await page.upload_file("#file-input", files="https://example.com/resume.pdf")
+
+# fill_form - AI full form fill (Python only)
+await page.fill_form(data={"name": "John", "email": "john@example.com"})
+
+# fill_multipage_form - across page transitions (Python only)
+await page.fill_multipage_form(data={...}, max_pages=5)
+
+# fill_from_mapping - explicit field→value mapping (Python only)
+await page.fill_from_mapping(form_fields=fields, mapping={0: "John"}, data={...})
+
+# extract_form_fields - get all fields with metadata (Python only)
+fields = await page.extract_form_fields()
+
+# validate_mapping - verify mapping works (Python only)
+is_valid = await page.validate_mapping(form_fields=fields, mapping={...}, prompt="Validate fields")
+
+# fill_autocomplete - typeahead handling (Python only)
+await page.fill_autocomplete(selector="#city", value="San Francisco")
+
+# frame_switch - switch iframe context (Python only)
+await page.frame_switch(selector="#payment-iframe")
+page.frame_main()                    # back to main frame
+frames = await page.frame_list()     # list all frames
+
+# dynamic_field_map - map your data to extracted form fields with AI (Python only)
+mapping = await page.dynamic_field_map(form_fields=fields, data={...})
+
+# low-level input (Python only)
+await page.keypress(keys=["Enter"])
+await page.move(x=100, y=200)
+await page.drag(start_x=100, start_y=200, path=[(300, 200)])
+await page.wait(seconds=2)
+
+# download_file, reload_page (Python only)
+path = await page.download_file(download_url="https://example.com/invoice.pdf")
+await page.reload_page()
+```
+
+```typescript TypeScript
+// act - freeform AI action
+await page.act("Click the login button");
+
+// extract - structured data extraction
+const data = await page.extract({ prompt: "Extract all products", schema: {...} });
+
+// validate - page state assertion, returns boolean
+const ok = await page.validate("User is logged in");
+
+// prompt - ask LLM about the page
+const result = await page.prompt("What is the heading?", { heading: { type: "string" } });
+
+// locator / AILocator - Python only, no TS equivalent
+
+// click - selector, AI, or both with fallback
+await page.click("#submit-btn");
+await page.click({ prompt: "Click the submit button" });
+await page.click("#submit-btn", { prompt: "Click submit" });
+
+// fill - selector, AI, or both with fallback
+await page.fill("#email", "user@example.com");
+await page.fill({ prompt: "Fill email with user@example.com" });
+
+// selectOption - selector, AI, or both with fallback
+await page.selectOption("#country", "us");
+await page.selectOption({ prompt: "Select United States" });
+
+// type, hover, scroll, upload_file - Python only
+// fill_form, fill_multipage_form, fill_from_mapping - Python only
+// extract_form_fields, validate_mapping, fill_autocomplete - Python only
+// frame_switch, frame_main, frame_list - Python only
+// dynamic_field_map - Python only
+// keypress, move, drag, wait, download_file, reload_page - Python only
+```
+</CodeGroup>
+
+### 页面 Agent {#page-agent}
+
+在当前页面上下文中执行完整的任务或工作流，始终等待执行完成。
+
+<CodeGroup>
+```python Python
+# run_task
+result = await page.agent.run_task("Fill out the form", data_extraction_schema={...}, max_steps=10, timeout=1800)
+
+# login - supports skyvern, bitwarden, onepassword, azure_vault
+await page.agent.login(credential_type=CredentialType.skyvern, credential_id="cred_123")
+
+# download_files
+result = await page.agent.download_files("Download the invoice PDF", download_suffix=".pdf")
+
+# run_workflow
+result = await page.agent.run_workflow("wpid_abc123", parameters={"key": "value"})
+```
+
+```typescript TypeScript
+// runTask
+const result = await page.agent.runTask("Fill out the form", {
+  dataExtractionSchema: {...}, maxSteps: 10, timeout: 1800,
+});
+
+// login - supports skyvern, bitwarden, 1password, azure_vault
+await page.agent.login("skyvern", { credentialId: "cred_123" });
+
+// downloadFiles
+const result = await page.agent.downloadFiles("Download the invoice PDF", {
+  downloadSuffix: ".pdf",
+});
+
+// runWorkflow
+const result = await page.agent.runWorkflow("wpid_abc123", {
+  parameters: { key: "value" },
+});
+```
+</CodeGroup>
+
+---
+
+## 任务与运行 {#tasks-and-runs}
+
+### run_task
+
+<CodeGroup>
+```python Python
+result = await client.run_task(
+    prompt: str,                                # Required
+    engine: RunEngine = RunEngine.skyvern_v1,
+    model: dict | None = None,
+    url: str | None = None,
+    webhook_url: str | None = None,
+    totp_identifier: str | None = None,
+    totp_url: str | None = None,
+    title: str | None = None,
+    error_code_mapping: dict[str, str] | None = None,
+    data_extraction_schema: dict | str | None = None,
+    proxy_location: ProxyLocationInput = None,
+    max_steps: int | None = None,
+    wait_for_completion: bool = False,
+    timeout: float = 1800,
+    browser_session_id: str | None = None,
+    user_agent: str | None = None,
+    extra_http_headers: dict[str, str] | None = None,
+    publish_workflow: bool = False,
+    include_action_history_in_verification: bool | None = None,
+    max_screenshot_scrolls: int | None = None,
+    browser_address: str | None = None,
+) -> TaskRunResponse
+```
+
+```typescript TypeScript
+const result = await skyvern.runTask({
+  prompt: string,                              // Required
+  url?: string,
+  engine?: RunEngine,                          // "skyvern-1.0" default
+  title?: string,
+  proxy_location?: ProxyLocation,
+  data_extraction_schema?: Record<string, unknown> | string,
+  error_code_mapping?: Record<string, string>,
+  max_steps?: number,
+  webhook_url?: string,
+  totp_identifier?: string,
+  totp_url?: string,
+  browser_session_id?: string,
+  model?: Record<string, unknown>,
+  extra_http_headers?: Record<string, string>,
+  cdp_connect_headers?: Record<string, string>, // TypeScript only
+  publish_workflow?: boolean,
+  include_action_history_in_verification?: boolean,
+  max_screenshot_scrolls?: number,
+  browser_address?: string,
+  run_with?: string,                           // TypeScript only; not accepted by Python run_task
+  "x-user-agent"?: string,
+  waitForCompletion?: boolean,
+  timeout?: number,                            // Default: 1800
+}): Promise<TaskRunResponse>
+```
+</CodeGroup>
+
+**TaskRunResponse：** `run_id`、`status`、`output`、`failure_reason`、`downloaded_files`、`recording_url`、`screenshot_urls`、`app_url`、`browser_session_id`、`browser_profile_id`、`step_count`、`script_run`、`errors`、`created_at`、`started_at`、`finished_at`
+
+### 其他运行方法 {#other-run-methods}
+
+```
+get_run(run_id) → GetRunResponse                                       # Status and output of any task or agent run
+get_runs_v2(page?, page_size?, status?, search_key?, run_type?) → list[TaskRunListItem]   # List runs; status and run_type take one value or a list
+get_run_timeline(run_id) → list[WorkflowRunTimeline]                   # Blocks and actions of a run, in order
+cancel_run(run_id)                                                     # Cancel one run
+bulk_cancel_runs(run_ids) → BulkCancelRunsResponse                     # Cancel several runs in one call
+retry_run_webhook(run_id, request=RetryRunWebhookRequest(webhook_url=...)?) → RunWebhookReplayResponse   # Resend a run's webhook, optionally to another URL
+```
+
+---
+
+## Agent {#agents}
+
+SDK 中将 Agent 称为工作流（workflow）：`run_workflow` 用于运行 Agent，`workflow_id` 即该 Agent 的永久 ID（`wpid_...`）。
+
+### run_workflow
+
+<CodeGroup>
+```python Python
+result = await client.run_workflow(
+    workflow_id: str,                       # Required. Permanent ID (wpid_...).
+    parameters: dict | None = None,
+    template: bool | None = None,
+    title: str | None = None,
+    proxy_location: ProxyLocationInput = None,
+    webhook_url: str | None = None,
+    totp_url: str | None = None,
+    totp_identifier: str | None = None,
+    browser_session_id: str | None = None,
+    max_steps_override: int | None = None,
+    user_agent: str | None = None,
+    browser_profile_id: str | None = None,
+    max_screenshot_scrolls: int | None = None,
+    max_elapsed_time_minutes: int | None = None,
+    extra_http_headers: dict[str, str] | None = None,
+    browser_address: str | None = None,
+    ai_fallback: bool | None = None,
+    run_with: str | None = None,            # "code" or "agent"
+    run_metadata: dict[str, str] | None = None,
+    wait_for_completion: bool = False,
+    timeout: float = 1800,
+) -> WorkflowRunResponse
+```
+
+```typescript TypeScript
+const result = await skyvern.runWorkflow({
+  agent_id: string,                            // Required. Permanent ID (wpid_...). workflow_id is accepted as an alias.
+  parameters?: Record<string, unknown>,
+  template?: boolean,
+  title?: string,
+  proxy_location?: ProxyLocation,
+  webhook_url?: string,
+  totp_url?: string,
+  totp_identifier?: string,
+  browser_session_id?: string,
+  browser_profile_id?: string,
+  max_screenshot_scrolls?: number,
+  max_elapsed_time_minutes?: number,
+  extra_http_headers?: Record<string, string>,
+  cdp_connect_headers?: Record<string, string>, // TypeScript only
+  browser_address?: string,
+  ai_fallback?: boolean,
+  run_with?: string,
+  run_metadata?: Record<string, string>,
+  "x-max-steps-override"?: number,
+  "x-user-agent"?: string,
+  waitForCompletion?: boolean,
+  timeout?: number,                            // Default: 1800
+}): Promise<WorkflowRunResponse>
+```
+</CodeGroup>
+
+**WorkflowRunResponse：** 与 TaskRunResponse 相同，另包含 `run_with`、`ai_fallback`、`script_id`。
+
+### 其他 Agent 方法 {#other-agent-methods}
+
+```
+retry_workflow_run(workflow_run_id, max_steps_override?, user_agent?) → WorkflowRunResponse   # Retry a run with its original inputs
+create_workflow(json_definition?, yaml_definition?, folder_id?) → Workflow     # Create an agent from a JSON or YAML definition
+get_workflow(workflow_permanent_id, version?, template?) → Workflow            # Latest version, or a specific one
+get_workflows(page?, page_size?, only_saved_tasks?, only_workflows?, only_templates?, search_key?, title?, folder_id?, status?, tags?, template?) → list[Workflow]   # List agents; status and tags take one value or a list
+get_workflow_versions(workflow_permanent_id, template?) → list[Workflow]       # Every saved version of an agent
+update_workflow(workflow_id, json_definition?, yaml_definition?) → Workflow    # Save a new version
+delete_workflow(workflow_id)                                                   # Permanent ID (wpid_...). Deletes all versions.
+get_workflow_runs(page?, page_size?, status?, search_key?, error_code?) → list[WorkflowRun]   # Runs across all agents
+get_workflow_runs_by_id(workflow_id, page?, page_size?, status?, search_key?, error_code?, created_at_start?, created_at_end?) → list[WorkflowRun]   # Runs of one agent
+```
+
+**Workflow 字段：** `workflow_id`、`workflow_permanent_id`、`version`、`title`、`description`、`workflow_definition`、`status`、`folder_id`、`browser_profile_id`、`created_at`、`modified_at`
+
+---
+
+## 定时任务 {#schedules}
+
+定时任务挂载在 `client.schedules` 下，用于按 Cron 表达式或时间间隔自动触发 Agent 运行。
+
+```
+schedules.list_all(page?, page_size?, status?, search?) → OrganizationScheduleListResponse   # Every schedule in your organization
+schedules.list(workflow_permanent_id) → WorkflowScheduleListResponse          # Schedules of one agent
+schedules.create(workflow_permanent_id, timezone, cron_expression?, interval_seconds?, first_fire_at?, run_at?, enabled?, parameters?, name?, description?) → WorkflowScheduleResponse
+schedules.get(workflow_permanent_id, workflow_schedule_id) → WorkflowScheduleResponse
+schedules.update(workflow_permanent_id, workflow_schedule_id, timezone, cron_expression?, interval_seconds?, first_fire_at?, run_at?, enabled?, parameters?, name?, description?) → WorkflowScheduleResponse   # Replaces the schedule; timezone is required
+schedules.enable(workflow_permanent_id, workflow_schedule_id) → WorkflowScheduleResponse
+schedules.disable(workflow_permanent_id, workflow_schedule_id) → WorkflowScheduleResponse
+schedules.cancel(workflow_permanent_id, workflow_schedule_id) → WorkflowScheduleResponse   # Cancel a one-time schedule before it fires.
+schedules.delete(workflow_permanent_id, workflow_schedule_id) → DeleteScheduleResponse
+```
+
+---
+
+## 文件夹 {#folders}
+
+```
+create_folder(title, description?) → Folder
+get_folder(folder_id) → Folder
+get_folders(page?, page_size?, search?) → list[Folder]
+update_folder(folder_id, title?, description?) → Folder
+delete_folder(folder_id, delete_workflows?)                     # Set delete_workflows=True to delete the agents inside too
+update_workflow_folder(workflow_permanent_id, folder_id?) → Workflow   # Move an agent into a folder; omit folder_id to remove it from its folder
+```
+
+---
+
+## 浏览器会话 {#browser-sessions}
+
+```
+create_browser_session(url?, timeout?, proxy_location?, proxy_session_id?, extensions?, browser_type?, browser_profile_id?, generate_browser_profile?) → BrowserSessionResponse
+get_browser_session(browser_session_id) → BrowserSessionResponse
+get_browser_sessions() → list[BrowserSessionResponse]            # Active sessions
+update_browser_session(browser_session_id, generate_browser_profile) → BrowserSessionResponse   # Turn profile generation on or off
+extend_browser_session(browser_session_id, additional_minutes) → BrowserSessionResponse         # Add minutes to a running session
+close_browser_session(browser_session_id)
+```
+
+**BrowserSessionResponse 字段：** `browser_session_id`、`status`、`browser_address`、`app_url`、`timeout`、`browser_profile_id`、`downloaded_files`、`recordings`、`started_at`、`completed_at`、`created_at`
+
+---
+
+## 浏览器配置档案 {#browser-profiles}
+
+```
+create_browser_profile(name, description?, browser_session_id?, workflow_run_id?, proxy_location?, proxy_session_id?) → BrowserProfile   # Save a profile from a session or a run
+get_browser_profile(profile_id) → BrowserProfile
+list_browser_profiles(page?, page_size?, include_deleted?, search_key?, managed?) → list[BrowserProfile]
+update_browser_profile(profile_id, name?, description?, proxy_location?, proxy_session_id?, rotate_proxy_session_id?) → BrowserProfile
+delete_browser_profile(profile_id)
+```
+
+**BrowserProfile 字段：** `browser_profile_id`、`name`、`description`、`proxy_location`、`is_managed`、`created_at`、`modified_at`
+
+---
+
+## 凭据 {#credentials}
+
+```
+create_credential(name, credential_type, credential, vault_type?, proxy_location?, proxy_session_id?, rotate_proxy_session_id?, tested_url?) → CredentialResponse
+get_credential(credential_id) → CredentialResponse
+get_credentials(page?, page_size?, vault_type?, credential_type?, search?) → list[CredentialResponse]
+update_credential(credential_id, name, credential_type, credential, vault_type?, proxy_location?, proxy_session_id?, rotate_proxy_session_id?, tested_url?) → CredentialResponse   # Overwrites the stored values, keeps the same credential_id
+delete_credential(credential_id)
+send_totp_code(totp_identifier, content, task_id?, workflow_id?, workflow_run_id?, source?, expired_at?, type?) → TotpCode   # Push a 2FA code to a waiting run
+```
+
+---
+
+## 文件 {#files}
+
+```
+upload_file(file) → UploadFileResponse   # Returns s3uri and presigned_url
+```
+
+<Warning>
+当前 Python 和 TypeScript SDK 中的 `upload_file` 会返回 422 错误：它将 `file` 作为文本字段而非文件内容发送。请改为向 `POST /v1/upload_file` 发送 multipart 请求进行上传，具体方式请参阅[文件](/zh/sdk-reference/files)页面。
+</Warning>
+
+---
+
+## 产物 {#artifacts}
+
+```
+get_run_artifacts(run_id, artifact_type?) → list[Artifact]    # Artifacts of a run, optionally filtered by type
+artifacts.get_artifact_content(artifact_id)                  # Content of one artifact
+```
+
+---
+
+## 辅助方法 {#helpers}
+
+### login
+
+```
+login(credential_type, url?, credential_id?, prompt?, browser_session_id?, browser_address?, proxy_location?, webhook_url?, totp_identifier?, totp_url?, extra_http_headers?, max_screenshot_scrolling_times?, wait_for_completion?, timeout?) → WorkflowRunResponse
+```
+
+各凭据类型专用参数：`bitwarden_collection_id`、`bitwarden_item_id`、`onepassword_vault_id`、`onepassword_item_id`、`azure_vault_name`、`azure_vault_username_key`、`azure_vault_password_key`、`azure_vault_totp_secret_key`。
+
+### download_files
+
+```
+download_files(navigation_goal, url?, browser_session_id?, browser_profile_id?, browser_address?, proxy_location?, webhook_url?, download_suffix?, download_timeout?, max_steps_per_run?, user_agent?, extra_http_headers?, cdp_connect_headers?, totp_identifier?, totp_url?, max_screenshot_scrolling_times?) → WorkflowRunResponse
+```
+
+Python 不支持 `wait_for_completion`，请使用 `get_run()` 轮询。TypeScript 支持 `waitForCompletion`。
+
+### get_version
+
+```
+get_version() → dict[str, str]   # Version of the Skyvern server you are connected to
+```
+
+---
+
+## 错误处理 {#error-handling}
+
+<CodeGroup>
+```python Python
+from skyvern.client.core import ApiError
+from skyvern.client.errors import NotFoundError
+
+try:
+    run = await client.get_run("tsk_nonexistent")
+except NotFoundError as e:
+    print(e.status_code, e.body)    # 404
+except ApiError as e:
+    print(e.status_code, e.body)    # Any other HTTP error
+```
+
+```typescript TypeScript
+import { SkyvernError, SkyvernTimeoutError, SkyvernApi } from "@skyvern/client";
+
+try {
+  const run = await skyvern.getRun("tsk_nonexistent");
+} catch (e) {
+  if (e instanceof SkyvernApi.NotFoundError) {
+    console.log(e.statusCode, e.body);    // 404
+  } else if (e instanceof SkyvernError) {
+    console.log(e.statusCode, e.body);    // Any other HTTP error
+  }
+}
+```
+</CodeGroup>
+
+**错误类型：** `BadRequestError`（400）、`ForbiddenError`（403）、`NotFoundError`（404）、`ConflictError`（409）、`UnprocessableEntityError`（422）、`RangeNotSatisfiableError`（416）、`InternalServerError`（500）。所有错误均继承自 `ApiError`（Python）或 `SkyvernError`（TypeScript）。
+
+运行失败不会抛出异常——请检查 `result.status`（`completed`、`failed`、`terminated`、`timed_out`、`canceled`）。工作流运行也可能处于 `paused` 状态（正在等待人工交互块），该状态并非终态。
+
+---
+
+## 请求选项 {#request-options}
+
+每个方法均支持通过 `request_options`（Python）或第二个选项参数（TypeScript）进行单次请求级覆盖：
+
+<CodeGroup>
+```python Python
+from skyvern.client.core import RequestOptions
+
+request_options=RequestOptions(
+    timeout_in_seconds=120,
+    max_retries=3,
+    additional_headers={"x-custom-header": "value"},
+)
+```
+
+```typescript TypeScript
+{
+  timeoutInSeconds: 120,
+  maxRetries: 3,
+  headers: { "x-custom-header": "value" },
+  abortSignal: controller.signal,  // TypeScript only
+  apiKey: "override-key",          // TypeScript only
+}
+```
+</CodeGroup>
+
+---
+
+## 关键限制 {#key-constraints}
+
+- `browser_profile_id` 适用于 `run_workflow`。`run_task` 不接受该参数；REST 端点仅在 `engine=skyvern_v2` 时接受该参数。
+- Python 的 `download_files` 不支持 `wait_for_completion`——请手动轮询或使用 Webhook。
+- `publish_workflow=True` 已弃用，仅为向后兼容而路由至旧版 Skyvern 2.0 发布路径。建议改用工作流 API 创建可复用的工作流。
+- 只有设置了 `persist_browser_session=True` 的工作流运行才会生成用于创建浏览器配置档案的归档。
+- `engine` 接受 `RunEngine` 枚举值：`skyvern_v1`、`skyvern_v2`、`skyvern_v3`（Python SDK 与 REST 支持；TypeScript 客户端类型暂未列出 `"skyvern-3.0"`）、`openai_cua`、`anthropic_cua`、`ui_tars`。
+- `launch_local_browser` 需要 Python 本地模式（`Skyvern.local()`）及 `skyvern[local]` 扩展。
+- `page.agent` 下的方法始终等待执行完成。
+- 仅限 Python 的功能：`launch_local_browser`、`get_page_for`、`locator`/`AILocator`、`type`、`hover`、`scroll`、`keypress`、`move`、`drag`、`wait`、`download_file`、`reload_page`、`upload_file`（页面级）、表单自动化（`fill_form`、`fill_multipage_form`、`extract_form_fields`、`dynamic_field_map`、`fill_from_mapping`、`validate_mapping`、`fill_autocomplete`）以及 iframe 管理（`frame_switch`、`frame_main`、`frame_list`）。

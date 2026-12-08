@@ -1,0 +1,656 @@
+---
+title: "任务与运行"
+description: "运行浏览器任务，并查看、取消或重试任意运行。"
+slug: zh/sdk-reference/runs
+keywords:
+  - "run_task"
+  - "get_run"
+  - "cancel_run"
+  - "runs"
+---
+
+{/* Generated from the Skyvern SDK source (signatures and docstrings). Do not edit by hand; change the SDK docstrings. */}
+
+使用 `run_task` 启动一次性浏览器任务，随后将返回的 `run_id` 传入各个运行方法。这些运行方法同时适用于任务运行（`tsk_…`）和 Agent 运行（`wr_…`）。
+
+本页中的每个方法都接受 `request_options`（Python）或末尾的 `requestOptions` 参数（TypeScript），用于针对单次调用覆盖超时时间、重试次数或请求头；详见[请求选项](/zh/sdk-reference/overview#request-options)。
+
+## 运行任务 {#run-a-task}
+
+### run_task
+
+运行一个任务
+
+<CodeGroup>
+```python Python
+await skyvern.run_task(
+    prompt: str,
+    engine: RunEngine = RunEngine.skyvern_v1,
+    model: dict[str, Any] | None = None,
+    url: str | None = None,
+    webhook_url: str | None = None,
+    totp_identifier: str | None = None,
+    totp_url: str | None = None,
+    title: str | None = None,
+    error_code_mapping: dict[str, str] | None = None,
+    data_extraction_schema: dict[str, Any] | str | None = None,
+    proxy_location: ProxyLocationInput = None,
+    max_steps: int | None = None,
+    wait_for_completion: bool = False,
+    timeout: float = 1800,
+    browser_session_id: str | None = None,
+    user_agent: str | None = None,
+    extra_http_headers: dict[str, str] | None = None,
+    publish_workflow: bool = False,
+    include_action_history_in_verification: bool | None = None,
+    max_screenshot_scrolls: int | None = None,
+    browser_address: str | None = None,
+) -> TaskRunResponse
+```
+
+```typescript TypeScript
+skyvern.runTask(request: RunTaskOptions): Promise<TaskRunResponse>
+```
+</CodeGroup>
+
+**参数**
+
+<ParamField path={"prompt"} type={"str"} required>
+Skyvern 需要完成的目标或任务描述。
+</ParamField>
+
+<ParamField path={"engine"} type={"RunEngine"}>
+用于执行任务的引擎。默认为 `skyvern_v1`（`"skyvern-1.0"`），适用于简单的单一目标任务。`skyvern_v3`（`"skyvern-3.0"`）是最新的引擎；REST API 与 Python SDK 已支持该值，但已发布的 TypeScript 客户端类型定义尚未将其列出。`skyvern_v2` 保留用于现有的 2.0 运行。`openai_cua` 和 `anthropic_cua` 使用 OpenAI 与 Anthropic 的计算机操作模型；同时也支持 `ui_tars`。
+
+默认值：`RunEngine.skyvern_v1`
+</ParamField>
+
+<ParamField path={"model"} type={"dict[str, Any] | None"}>
+可选的模型配置。
+
+默认值：`None`
+</ParamField>
+
+<ParamField path={"url"} type={"str | None"}>
+任务的起始 URL。如果未提供，Skyvern 将尝试自动确定合适的 URL。
+
+默认值：`None`
+</ParamField>
+
+<ParamField path={"webhook_url"} type={"str | None"}>
+运行结束后向该 URL 发送更新通知。请参阅 https://www.skyvern.com/docs/running-tasks/webhooks-faq 了解更多详情。
+
+默认值：`None`
+</ParamField>
+
+<ParamField path={"totp_identifier"} type={"str | None"}>
+向 Skyvern 推送 TOTP/2FA/MFA 验证码时使用的标识符。请参阅 https://www.skyvern.com/docs/credentials/totp#option-3-push-code-to-skyvern 了解更多详情。
+
+默认值：`None`
+</ParamField>
+
+<ParamField path={"totp_url"} type={"str | None"}>
+在工作流运行期间向 Skyvern 提供 TOTP/2FA/MFA 验证码的 URL。请参阅 https://www.skyvern.com/docs/credentials/totp#option-2-get-code-from-your-endpoint 了解更多详情。
+
+默认值：`None`
+</ParamField>
+
+<ParamField path={"title"} type={"str | None"}>
+任务的标题。
+
+默认值：`None`
+</ParamField>
+
+<ParamField path={"error_code_mapping"} type={"dict[str, str] | None"}>
+当 Skyvern 遇到错误时，自定义错误码到错误消息的映射。
+
+默认值：`None`
+</ParamField>
+
+<ParamField path={"data_extraction_schema"} type={"dict[str, Any] | str | None"}>
+用于从网页提取数据的 Schema。如果你希望 Agent 返回结构一致的数据 Schema，强烈建议使用 https://json-schema.org/ 规范。
+
+默认值：`None`
+</ParamField>
+
+<ParamField path={"proxy_location"} type={"ProxyLocationInput"}>
+用于路由浏览器流量的地理代理地区。该功能仅在 Skyvern Cloud 中可用。
+
+默认值：`None`
+</ParamField>
+
+<ParamField path={"max_steps"} type={"int | None"}>
+任务允许执行的最大步骤数。超过该步数时任务将失败。注意：步骤越多的运行成本可能越高，请设置合理的值。如需定制计费方案，请联系 sales@skyvern.com。
+
+默认值：`None`
+</ParamField>
+
+<ParamField path={"wait_for_completion"} type={"bool"}>
+在返回前等待运行达到终态。
+
+默认值：`False` · TypeScript：`waitForCompletion`
+</ParamField>
+
+<ParamField path={"timeout"} type={"float"}>
+等待完成的最长时间（单位：秒）。
+
+默认值：`1800`
+</ParamField>
+
+<ParamField path={"browser_session_id"} type={"str | None"}>
+在指定的 Skyvern 浏览器会话中运行任务或工作流。使用浏览器会话可以持久化浏览器的实时状态，从而让下一次运行从上一次运行结束的位置继续。
+
+默认值：`None`
+</ParamField>
+
+<ParamField path={"user_agent"} type={"str | None"}>
+浏览器发送的 User-Agent 字符串。
+
+默认值：`None` · TypeScript：`x-user-agent`
+</ParamField>
+
+<ParamField path={"extra_http_headers"} type={"dict[str, str] | None"}>
+浏览器请求附带的额外 HTTP 请求头。
+
+默认值：`None`
+</ParamField>
+
+<ParamField path={"publish_workflow"} type={"bool"}>
+已弃用。是否将 `skyvern-2.0` 任务发布为可复用的工作流。为保持向后兼容，此参数会将请求路由至旧版 `skyvern-2.0` 发布路径。建议改用工作流 API 创建可复用的工作流。
+
+默认值：`False`
+</ParamField>
+
+<ParamField path={"include_action_history_in_verification"} type={"bool | None"}>
+在验证任务是否完成时是否包含操作历史。
+
+默认值：`None`
+</ParamField>
+
+<ParamField path={"max_screenshot_scrolls"} type={"int | None"}>
+操作后截图的最大滚动次数。当该值为 `None` 或 `0` 时，仅截取当前视口截图。
+
+默认值：`None`
+</ParamField>
+
+<ParamField path={"browser_address"} type={"str | None"}>
+任务使用的 CDP 地址。
+
+默认值：`None`
+</ParamField>
+
+<ParamField path={"cdp_connect_headers"} type={"Record<string, string | undefined>"}>
+通过 `browser_address` 连接远程浏览器时，仅附加在 CDP WebSocket 握手阶段的 HTTP 请求头。适用于浏览器服务商鉴权（例如 Skyvern Cloud、Browserless 等所需的 `x-api-key`）。这些请求头绝不会被转发到目标网站。
+
+仅限 TypeScript
+</ParamField>
+
+<ParamField path={"run_with"} type={"string"}>
+指定使用 Agent 还是代码运行任务。为 `null` 时使用默认方式。
+
+仅限 TypeScript
+</ParamField>
+
+**返回值** `TaskRunResponse` · TypeScript `Promise<TaskRunResponse>`
+
+<Accordion title="TaskRunResponse 字段">
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `run_id` | `str` | 该运行的唯一标识符。任务运行以 `tsk_` 开头，工作流运行以 `wr_` 开头。 |
+| `status` | `"created" \| "queued" \| "running" \| "paused" \| "timed_out" \| "failed" \| "terminated" \| "completed" \| "canceled"` | 运行的当前状态 |
+| `output` | `dict[str, Any \| None] \| list[Any \| None] \| str \| None` | 运行输出的数据（如有）。格式/Schema 取决于运行所提取的数据。 |
+| `downloaded_files` | `list[FileInfo] \| None` | 运行期间下载的文件列表 |
+| `recording_url` | `str \| None` | 运行录屏的 URL |
+| `recording_archived` | `bool \| None` | 当录屏存在但已归档至冷存储且当前无法访问时为 `true`。 |
+| `screenshot_urls` | `list[str] \| None` | 最近 n 张截图的 URL 列表，按时间倒序排列——列表中第一个即为最新截图。 |
+| `failure_reason` | `str \| None` | 当运行失败或被终止时的失败原因 |
+| `created_at` | `datetime` | 该运行的创建时间戳 |
+| `modified_at` | `datetime` | 该运行的最后修改时间戳 |
+| `queued_at` | `datetime \| None` | 该运行进入队列的时间戳 |
+| `started_at` | `datetime \| None` | 该运行开始执行的时间戳 |
+| `finished_at` | `datetime \| None` | 该运行结束的时间戳 |
+| `app_url` | `str \| None` | 可查看该运行的应用界面 URL |
+| `browser_session_id` | `str \| None` | 该运行所使用的 Skyvern 持久化浏览器会话 ID |
+| `browser_profile_id` | `str \| None` | 该运行所使用的浏览器配置档案 ID |
+| `max_screenshot_scrolls` | `int \| None` | 操作后截图的最大滚动次数。为 `None` 或 `0` 时仅截取当前视口截图 |
+| `script_run` | `ScriptRunResponse \| None` | 脚本运行结果 |
+| `errors` | `list[dict[str, Any \| None]] \| None` | 运行过程中的错误列表 |
+| `step_count` | `int \| None` | 该运行已执行的总步骤数 |
+| `run_request` | `TaskRunRequestOutput \| None` | 启动该任务运行时使用的原始请求参数 |
+
+</Accordion>
+
+**示例**
+
+<CodeGroup>
+```python Python
+import asyncio
+
+from skyvern import Skyvern
+
+
+async def main() -> None:
+    skyvern = Skyvern(api_key="YOUR_API_KEY")
+    result = await skyvern.run_task(prompt="Find the top post on Hacker News and return its title")
+    print(result)
+
+
+asyncio.run(main())
+```
+
+```typescript TypeScript
+import { Skyvern } from "@skyvern/client";
+
+const skyvern = new Skyvern({ apiKey: "YOUR_API_KEY" });
+const result = await skyvern.runTask({
+    prompt: "Find the top post on Hacker News and return its title",
+});
+console.log(result);
+```
+</CodeGroup>
+
+## 查看与管理运行 {#inspect-and-manage-runs}
+
+### get_run
+
+获取运行信息（任务运行、工作流运行）
+
+<CodeGroup>
+```python Python
+await skyvern.get_run(run_id: str) -> GetRunResponse
+```
+
+```typescript TypeScript
+skyvern.getRun(runId: string): Promise<GetRunResponse>
+```
+</CodeGroup>
+
+**参数**
+
+<ParamField path={"run_id"} type={"str"} required>
+任务运行或工作流运行的 ID。
+
+TypeScript：`runId`
+</ParamField>
+
+**返回值** `GetRunResponse` · TypeScript `Promise<GetRunResponse>`
+
+**示例**
+
+<CodeGroup>
+```python Python
+import asyncio
+
+from skyvern import Skyvern
+
+
+async def main() -> None:
+    skyvern = Skyvern(api_key="YOUR_API_KEY")
+    result = await skyvern.get_run(run_id="tsk_v2_123")
+    print(result)
+
+
+asyncio.run(main())
+```
+
+```typescript TypeScript
+import { Skyvern } from "@skyvern/client";
+
+const skyvern = new Skyvern({ apiKey: "YOUR_API_KEY" });
+const result = await skyvern.getRun("tsk_v2_123");
+console.log(result);
+```
+</CodeGroup>
+
+---
+
+### get_runs_v2
+
+列出运行记录
+
+<CodeGroup>
+```python Python
+await skyvern.get_runs_v2(
+    *,
+    page: int | None = None,
+    page_size: int | None = None,
+    status: RunStatus | Sequence[RunStatus] | None = None,
+    search_key: str | None = None,
+    run_type: RunType | Sequence[RunType] | None = None,
+) -> list[TaskRunListItem]
+```
+
+```typescript TypeScript
+skyvern.getRunsV2(request?: GetRunsV2Request): Promise<TaskRunListItem[]>
+```
+</CodeGroup>
+
+**参数**
+
+<ParamField path={"page"} type={"int | None"}>
+默认值：`None`
+</ParamField>
+
+<ParamField path={"page_size"} type={"int | None"}>
+默认值：`None`
+</ParamField>
+
+<ParamField path={"status"} type={"RunStatus | Sequence[RunStatus] | None"}>
+默认值：`None`
+</ParamField>
+
+<ParamField path={"search_key"} type={"str | None"}>
+不区分大小写的子串搜索（使用三元组索引时至少需要 3 个字符）。
+
+默认值：`None`
+</ParamField>
+
+<ParamField path={"run_type"} type={"RunType | Sequence[RunType] | None"}>
+默认值：`None`
+</ParamField>
+
+**返回值** `list[TaskRunListItem]` · TypeScript `Promise<TaskRunListItem[]>`
+
+<Accordion title="TaskRunListItem 字段">
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `task_run_id` | `str` |  |
+| `run_id` | `str` |  |
+| `task_run_type` | `str` |  |
+| `status` | `str` |  |
+| `title` | `str \| None` |  |
+| `started_at` | `datetime \| None` |  |
+| `finished_at` | `datetime \| None` |  |
+| `created_at` | `datetime` |  |
+| `workflow_permanent_id` | `str \| None` |  |
+| `workflow_deleted` | `bool \| None` |  |
+| `script_run` | `bool \| None` |  |
+| `trigger_type` | `"manual" \| "mcp" \| "api" \| "scheduled" \| "webhook" \| None` |  |
+
+</Accordion>
+
+**示例**
+
+<CodeGroup>
+```python Python
+import asyncio
+
+from skyvern import Skyvern
+
+
+async def main() -> None:
+    skyvern = Skyvern(api_key="YOUR_API_KEY")
+    result = await skyvern.get_runs_v2()
+    print(result)
+
+
+asyncio.run(main())
+```
+
+```typescript TypeScript
+import { Skyvern } from "@skyvern/client";
+
+const skyvern = new Skyvern({ apiKey: "YOUR_API_KEY" });
+const result = await skyvern.getRunsV2();
+console.log(result);
+```
+</CodeGroup>
+
+---
+
+### get_run_timeline
+
+获取运行的时间线（工作流运行或 `task_v2` 运行）
+
+<CodeGroup>
+```python Python
+await skyvern.get_run_timeline(run_id: str) -> list[WorkflowRunTimeline]
+```
+
+```typescript TypeScript
+skyvern.getRunTimeline(runId: string): Promise<WorkflowRunTimeline[]>
+```
+</CodeGroup>
+
+**参数**
+
+<ParamField path={"run_id"} type={"str"} required>
+工作流运行或 `task_v2` 运行的 ID。
+
+TypeScript：`runId`
+</ParamField>
+
+**返回值** `list[WorkflowRunTimeline]` · TypeScript `Promise<WorkflowRunTimeline[]>`
+
+<Accordion title="WorkflowRunTimeline 字段">
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `type` | `"thought" \| "block"` |  |
+| `block` | `WorkflowRunBlock \| None` |  |
+| `thought` | `Thought \| None` |  |
+| `children` | `list[WorkflowRunTimeline] \| None` |  |
+| `created_at` | `datetime` |  |
+| `modified_at` | `datetime` |  |
+
+</Accordion>
+
+**示例**
+
+<CodeGroup>
+```python Python
+import asyncio
+
+from skyvern import Skyvern
+
+
+async def main() -> None:
+    skyvern = Skyvern(api_key="YOUR_API_KEY")
+    result = await skyvern.get_run_timeline(run_id="tsk_v2_123")
+    print(result)
+
+
+asyncio.run(main())
+```
+
+```typescript TypeScript
+import { Skyvern } from "@skyvern/client";
+
+const skyvern = new Skyvern({ apiKey: "YOUR_API_KEY" });
+const result = await skyvern.getRunTimeline("tsk_v2_123");
+console.log(result);
+```
+</CodeGroup>
+
+---
+
+### cancel_run
+
+取消运行（任务或工作流）
+
+<CodeGroup>
+```python Python
+await skyvern.cancel_run(run_id: str) -> Any | None
+```
+
+```typescript TypeScript
+skyvern.cancelRun(runId: string): Promise<unknown>
+```
+</CodeGroup>
+
+**参数**
+
+<ParamField path={"run_id"} type={"str"} required>
+要取消的任务运行或工作流运行的 ID。
+
+TypeScript：`runId`
+</ParamField>
+
+**返回值** `Any | None` · TypeScript `Promise<unknown>`
+
+**示例**
+
+<CodeGroup>
+```python Python
+import asyncio
+
+from skyvern import Skyvern
+
+
+async def main() -> None:
+    skyvern = Skyvern(api_key="YOUR_API_KEY")
+    result = await skyvern.cancel_run(run_id="tsk_v2_123")
+    print(result)
+
+
+asyncio.run(main())
+```
+
+```typescript TypeScript
+import { Skyvern } from "@skyvern/client";
+
+const skyvern = new Skyvern({ apiKey: "YOUR_API_KEY" });
+const result = await skyvern.cancelRun("tsk_v2_123");
+console.log(result);
+```
+</CodeGroup>
+
+---
+
+### bulk_cancel_runs
+
+在单次请求中批量取消多个运行（任务或工作流）
+
+<CodeGroup>
+```python Python
+await skyvern.bulk_cancel_runs(*, run_ids: Sequence[str]) -> BulkCancelRunsResponse
+```
+
+```typescript TypeScript
+skyvern.bulkCancelRuns(request: BulkCancelRunsRequest): Promise<BulkCancelRunsResponse>
+```
+</CodeGroup>
+
+**参数**
+
+<ParamField path={"run_ids"} type={"Sequence[str]"} required>
+要取消的运行 ID 列表。
+</ParamField>
+
+**返回值** `BulkCancelRunsResponse` · TypeScript `Promise<BulkCancelRunsResponse>`
+
+<Accordion title="BulkCancelRunsResponse 字段">
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `cancelled` | `list[str]` | 已成功取消的运行 ID 列表 |
+| `failed` | `list[str]` | 无法取消的运行 ID 列表 |
+
+</Accordion>
+
+**示例**
+
+<CodeGroup>
+```python Python
+import asyncio
+
+from skyvern import Skyvern
+
+
+async def main() -> None:
+    skyvern = Skyvern(api_key="YOUR_API_KEY")
+    result = await skyvern.bulk_cancel_runs(run_ids=["tsk_v2_123", "wr_456"])
+    print(result)
+
+
+asyncio.run(main())
+```
+
+```typescript TypeScript
+import { Skyvern } from "@skyvern/client";
+
+const skyvern = new Skyvern({ apiKey: "YOUR_API_KEY" });
+const result = await skyvern.bulkCancelRuns({ run_ids: ["tsk_v2_123", "wr_456"] });
+console.log(result);
+```
+</CodeGroup>
+
+---
+
+### retry_run_webhook
+
+重试发送某次运行的 Webhook
+
+<CodeGroup>
+```python Python
+await skyvern.retry_run_webhook(
+    run_id: str,
+    *,
+    request: RetryRunWebhookRequest | None = None,
+) -> RunWebhookReplayResponse
+```
+
+```typescript TypeScript
+skyvern.retryRunWebhook(runId: string, request?: RetryRunWebhookRequest): Promise<RunWebhookReplayResponse>
+```
+</CodeGroup>
+
+**参数**
+
+<ParamField path={"run_id"} type={"str"} required>
+任务运行或工作流运行的 ID。
+
+TypeScript：`runId`
+</ParamField>
+
+<ParamField path={"request"} type={"RetryRunWebhookRequest | None"}>
+默认值：`None`
+</ParamField>
+
+**返回值** `RunWebhookReplayResponse` · TypeScript `Promise<RunWebhookReplayResponse>`
+
+<Accordion title="RunWebhookReplayResponse 字段">
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `run_id` | `str` | 被重放运行的标识符 |
+| `run_type` | `str` | 与负载关联的运行类型 |
+| `default_webhook_url` | `str \| None` | 原始运行配置中保存的 Webhook URL |
+| `target_webhook_url` | `str \| None` | 本次重放尝试发送的目标 Webhook URL |
+| `payload` | `str` | 本次重放尝试投递的 JSON 负载 |
+| `headers` | `dict[str, str]` | 本次重放尝试生成的签名请求头 |
+| `status_code` | `int \| None` | Webhook 接收端返回的 HTTP 状态码（如有） |
+| `latency_ms` | `int \| None` | 本次重放尝试的往返延迟（毫秒） |
+| `response_body` | `str \| None` | 始终为 `null`；不返回接收端的响应体 |
+| `error` | `str \| None` | 若重放尝试失败则返回错误信息 |
+
+</Accordion>
+
+**示例**
+
+<CodeGroup>
+```python Python
+import asyncio
+
+from skyvern import Skyvern
+
+
+async def main() -> None:
+    skyvern = Skyvern(api_key="YOUR_API_KEY")
+    result = await skyvern.retry_run_webhook(run_id="tsk_v2_123")
+    print(result)
+
+
+asyncio.run(main())
+```
+
+```typescript TypeScript
+import { Skyvern } from "@skyvern/client";
+
+const skyvern = new Skyvern({ apiKey: "YOUR_API_KEY" });
+const result = await skyvern.retryRunWebhook("tsk_v2_123");
+console.log(result);
+```
+</CodeGroup>

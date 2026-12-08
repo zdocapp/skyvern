@@ -1,0 +1,276 @@
+---
+title: 自托管
+description: 使用 pip、Docker Compose 或 Kubernetes 在自有机器或集群上运行 Skyvern 服务器，配合自有 LLM 密钥或本地模型。
+keywords:
+  - self-hosted
+  - skyvern quickstart
+  - skyvern[server]
+  - Docker Compose
+  - Kubernetes
+  - LLM_KEY
+  - Ollama
+  - BROWSER_TYPE
+  - SKYVERN_STORAGE_TYPE
+  - upgrade
+---
+
+自托管 Skyvern 会在你的自有基础设施上运行 API 服务器、浏览器和数据库，并使用你自己的 LLM 密钥。所有配置均通过环境变量完成；完整列表请参阅[配置参考](/zh/reference/configuration)。
+
+| 你可以获得 | 你需要自行运维 |
+|---|---|
+| 数据、录屏和凭据均留在自有基础设施内（发送给你所配置 LLM 提供商的内容及下方所述的用量遥测除外） | 服务器部署、扩缩容、备份与升级 |
+| 任意 LLM 提供商，包括本地模型 | LLM 费用（直接支付给对应提供商） |
+| 对浏览器和扩展程序的完全控制权 | 代理网络。不包含 Skyvern Cloud 的代理网络和验证码自动求解功能。 |
+
+遥测默认开启。Skyvern 会向产品分析系统发送使用事件，包括每个任务的起始 URL 及你的分析 ID。[`SKYVERN_TELEMETRY`](/zh/reference/configuration#other-server-settings) 说明了事件包含的具体内容；将其设为 `false` 即可关闭遥测。
+
+## 选择部署方式 {#pick-a-path}
+
+| 方式 | 最适合的场景 | 是否包含 Web UI |
+|---|---|---|
+| [pip](#pip-local-server) | 从代码或 MCP 调用本地服务器 | 否 |
+| [Docker Compose](#docker-compose) | 单机完整安装 | 是 |
+| [Kubernetes](#kubernetes) | 已有集群的团队 | 是 |
+
+### pip：本地服务器 {#pip-local-server}
+
+需要 Python 3.11 至 3.14。
+
+```bash
+pip install "skyvern[server]"
+skyvern quickstart --install-type server
+```
+
+`skyvern quickstart` 会询问你的 LLM 提供商与密钥、安装 Chromium、初始化数据库、将本地 API 密钥写入 `.env`，并可为你的编程 Agent 配置 MCP，最后询问是否直接启动服务器。
+
+之后可通过以下命令启动：
+
+```bash
+skyvern run server
+```
+
+API 监听在 `http://localhost:8000`。
+
+数据库选项：
+
+- 如果本地已运行 PostgreSQL，quickstart 会直接使用它。
+- 否则会提示启动一个 PostgreSQL 容器（需要 Docker）。
+- `--no-postgres` 会跳过 PostgreSQL，改用位于 `~/.skyvern/data.db` 的 SQLite。
+- `--database-string=postgresql+psycopg://user:pass@host:5432/dbname` 可连接已有数据库。
+
+<Note>
+不带 `[server]` 额外依赖的 `pip install skyvern` 仅包含客户端 SDK。pip 安装仅运行 API 服务器，不包含 Web UI；如需 Web UI，请使用 Docker Compose 或从源码部署。
+</Note>
+
+### Docker Compose
+
+一次性启动 PostgreSQL、包含浏览器的 API 服务器以及 Web UI。
+
+<Steps>
+  <Step title="获取代码和环境变量文件">
+    ```bash
+    git clone https://github.com/Skyvern-AI/skyvern.git
+    cd skyvern
+    cp .env.example .env
+    cp skyvern-frontend/.env.example skyvern-frontend/.env
+    ```
+  </Step>
+  <Step title="配置 LLM 密钥">
+    在 `.env` 中启用一个提供商并将 `LLM_KEY` 设为对应模型（参见[配置 LLM 提供商](#set-up-an-llm-provider)）。
+  </Step>
+  <Step title="清空 UI 的占位密钥">
+    在 `skyvern-frontend/.env` 中设置 `VITE_SKYVERN_API_KEY=`（留空），UI 就会自动读取服务器生成的密钥。如果保留默认的 `YOUR_API_KEY`，UI 会原样发送导致所有请求失败。
+  </Step>
+  <Step title="启动服务">
+    ```bash
+    docker compose up -d
+    docker compose ps
+    ```
+    首次启动会执行数据库迁移并创建你的组织。等待 `postgres` 和 `skyvern` 状态均变为 `healthy`。
+  </Step>
+  <Step title="打开应用">
+    访问 [http://localhost:8080](http://localhost:8080)。API 运行在 8000 端口，你的 API 密钥为 `.skyvern/credentials.toml` 中的 `cred` 值。
+  </Step>
+</Steps>
+
+| 服务 | 端口 | 职责 |
+|---|---|---|
+| `postgres` | 内部 | 数据库，持久化存储在 `./postgres-data` |
+| `skyvern` | 8000、6080 | API 服务器与浏览器（6080 为 VNC 实时画面流） |
+| `skyvern-ui` | 8080、9090 | Web 应用与产物服务 |
+
+录屏、产物、HAR 文件、日志和下载文件均写入 `docker-compose.yml` 同级目录的文件夹中。
+
+<Warning>
+请保留 `docker-compose.yml` 中的 `DATABASE_STRING`。`.env.example` 中的默认值指向 `localhost`，而在容器内 `localhost` 指向容器自身。如果旧的 `.env` 中包含 `DATABASE_STRING=...@localhost...`，请删除该行。
+</Warning>
+
+如果已安装 CLI，在仓库目录中运行 `skyvern quickstart --docker-compose` 会自动创建环境变量文件、提示输入 LLM 密钥并执行 `docker compose up -d`。
+
+如需通过网络提供服务，请在其前方部署带身份认证的反向代理，并将 `skyvern-frontend/.env` 中的 `VITE_API_BASE_URL`、`VITE_WSS_BASE_URL` 和 `VITE_ARTIFACT_API_BASE_URL` 设为公网 URL。切勿在无认证保护的情况下将 Skyvern 直接暴露到公网。
+
+### Kubernetes
+
+仓库的 [`kubernetes-deployment/`](https://github.com/Skyvern-AI/skyvern/tree/main/kubernetes-deployment) 目录提供了标准清单文件：后端、前端、PostgreSQL 以及 Traefik Ingress。填写 `backend/backend-secrets.yaml`（与 `.env` 变量相同）和 `frontend/frontend-secrets.yaml`，然后运行 `./k8s-deploy.sh`。其 README 和[配置参考](/zh/reference/configuration#kubernetes)涵盖了 API 密钥、存储卷、TLS 与扩缩容说明。这些清单默认不包含身份认证，请勿将集群直接暴露至公网。
+
+## 配置 LLM 提供商 {#set-up-an-llm-provider}
+
+启用一个提供商并将 `LLM_KEY` 指向目标模型。quickstart 会自动写入这些配置。
+
+```bash .env
+ENABLE_OPENAI=true
+OPENAI_API_KEY=sk-...
+LLM_KEY=OPENAI_GPT5_5
+```
+
+```bash .env
+ENABLE_ANTHROPIC=true
+ANTHROPIC_API_KEY=sk-ant-...
+LLM_KEY=ANTHROPIC_CLAUDE4.7_OPUS
+```
+
+仅当环境变量缺失时，`LLM_KEY` 才会默认取 `OPENAI_GPT5_5`。`.env.example` 中将 `LLM_KEY=""` 设为空，而空值表示未配置模型，此时每次 LLM 调用都会报 "Your LLM provider is not configured." 错误。请按上述示例将其设为具体模型。`SECONDARY_LLM_KEY` 可为轻量级调用指定更经济的模型。Azure OpenAI、Gemini、Vertex AI、Bedrock、OpenRouter、Groq 等提供商的配置方式相同。所有提供商开关和可用 `LLM_KEY` 均列在[配置参考](/zh/reference/configuration)中。修改配置后需要重启服务器；使用 Docker Compose 时请运行 `docker compose up -d` 以新环境变量重建容器（`docker compose restart` 会沿用旧值）。
+
+### 使用本地模型 {#use-a-local-model}
+
+**Ollama：**
+
+```bash .env
+ENABLE_OLLAMA=true
+LLM_KEY=OLLAMA
+OLLAMA_SERVER_URL=http://localhost:11434
+OLLAMA_MODEL=qwen2.5vl:7b
+OLLAMA_SUPPORTS_VISION=true
+```
+
+仅当模型支持图像识别时才设置 `OLLAMA_SUPPORTS_VISION=true`。未开启时，Skyvern 不会向模型发送截图，仅依据页面元素树进行决策，因此在复杂页面上使用视觉模型效果更好。
+
+**任意 OpenAI 兼容接口**（LiteLLM、vLLM、LM Studio）：
+
+```bash .env
+ENABLE_OPENAI_COMPATIBLE=true
+LLM_KEY=OPENAI_COMPATIBLE
+OPENAI_COMPATIBLE_MODEL_NAME=your-model
+OPENAI_COMPATIBLE_API_KEY=sk-anything
+OPENAI_COMPATIBLE_API_BASE=http://localhost:4000/v1
+# Set true only if the selected model supports images
+OPENAI_COMPATIBLE_SUPPORTS_VISION=true
+```
+
+<Warning>
+如果 Skyvern 运行在 Docker 中，`localhost` 指的是容器本身。访问宿主机上的模型请使用 `http://host.docker.internal:11434`（或对应端口）。同时务必设置 `LLM_KEY`：如果像 `.env.example` 那样留空，LLM 调用会失败；如果缺少该变量，Skyvern 会去调用默认的 OpenAI 模型。
+</Warning>
+
+## 浏览器选项 {#browser-options}
+
+`BROWSER_TYPE` 控制 Skyvern 运行 Chromium 的方式。
+
+| 取值 | 行为 |
+|---|---|
+| `chromium-headful` | 可见窗口（默认）。在 Docker 中会渲染到虚拟显示器。 |
+| `chromium-headless` | 无窗口模式。部分网站会拦截无头浏览器。 |
+| `cdp-connect` | 驱动已在运行的 Chrome。设置 `BROWSER_REMOTE_DEBUGGING_URL`（默认 `http://127.0.0.1:9222`），或设置 `CHROME_EXECUTABLE_PATH`，由 Skyvern 使用你浏览器配置档案的副本启动本地已安装的 Chrome。 |
+
+运行 `skyvern init browser` 可按引导配置 `cdp-connect`。从 Docker 连接宿主机上的 Chrome 请使用 `http://host.docker.internal:9222`。其他配置（视口、语言区域、时区、超时及 CDP 细节）请参阅[浏览器设置](/zh/reference/configuration#browser-settings)。如需复用浏览器会话和配置档案，请参阅[浏览器](/zh/browsers)。
+
+每个并发运行都需要独立的浏览器实例，而浏览器内存占用较高。请按预期并发运行数规划内存，并通过增加服务器节点实现水平扩展。
+
+## 存储 {#storage}
+
+产物（录屏、截图、HAR 文件、日志）默认保存在本地磁盘。如果部署了多台服务器或需要持久存储，请配置 `SKYVERN_STORAGE_TYPE`。
+
+| `SKYVERN_STORAGE_TYPE` | 存储位置 | 主要配置项 |
+|---|---|---|
+| `local`（默认） | 服务器磁盘 | `ARTIFACT_STORAGE_PATH`、`VIDEO_PATH`、`HAR_PATH`、`LOG_PATH` |
+| `s3` | AWS S3 | `AWS_REGION`、`AWS_S3_BUCKET_ARTIFACTS`、`AWS_S3_BUCKET_SCREENSHOTS`、`AWS_S3_BUCKET_BROWSER_SESSIONS`、`AWS_S3_BUCKET_UPLOADS`。使用标准 AWS 凭据链。 |
+| `azureblob` | Azure Blob Storage | `AZURE_STORAGE_ACCOUNT_NAME`、`AZURE_STORAGE_ACCOUNT_KEY`（必填，不支持托管身份），以及每种存储桶类型对应的 `AZURE_STORAGE_CONTAINER_*` |
+| `gcs` | Google Cloud Storage | `GCS_PROJECT_ID`，以及每种存储桶类型对应的 `GCS_BUCKET_*`。使用 Application Default Credentials。 |
+
+启动前请先创建 S3 或 GCS 存储桶；Azure 容器会在首次使用时自动创建。运行响应中返回的链接均经过签名。截图和录屏链接在 1 小时后过期；在 S3 上，其他链接在 `PRESIGNED_URL_EXPIRATION` 秒后过期（默认 86400 秒，即 24 小时）。切换存储后端不会迁移已有产物。存储桶配置、IAM 策略及迁移说明请参阅[存储配置](/zh/reference/configuration#storage)。
+
+## URL 校验 {#url-validation}
+
+Skyvern 默认不拦截对内网地址的请求，因此无需额外配置即可访问企业内网门户或本地网络服务。如需拒绝回环地址、私有网络地址和云元数据地址，请设置 `ENABLE_URL_VALIDATION=true`。关于拦截范围以及如何放行特定主机，请参阅 [URL 校验配置](/zh/reference/configuration#url-validation)。
+
+<Warning>
+任何有权启动任务的人都可以指定 Skyvern 要打开和请求的 URL。如果你与不完全信任的用户共享同一台服务器，请务必开启 URL 校验。
+</Warning>
+
+## Google 集成 {#google-integrations}
+
+在自托管服务器上，Google Sheets、Gmail 和 Google Drive 集成默认关闭，需先添加 Google OAuth 客户端后方可使用。
+
+<Steps>
+  <Step title="开启加密">
+    设置 `ENABLE_ENCRYPTION=true` 和 `ENCRYPTOR_AES_SECRET_KEY`（可通过 `openssl rand -base64 32` 生成），然后重启服务。后续切勿更改此密钥，否则已存储的凭据将无法解密。
+  </Step>
+  <Step title="创建 OAuth 客户端">
+    在 Google Cloud 中启用 Google Sheets、Google Drive 和 Gmail API。配置 **OAuth consent screen**；如果应用类型为 External，需将每位用户添加为测试用户（或发布应用）后方可连接。随后创建一个 **Web application** 类型的 OAuth 客户端 ID，并将 `https://<your-ui-host>/integrations/google/callback` 添加为授权重定向 URI（本地使用时为 `http://localhost:8080/integrations/google/callback`）。
+  </Step>
+  <Step title="添加到 Skyvern">
+    在应用中打开 **Integrations** 或 **Settings** 下的 **Google OAuth** 表单。填写 **Client ID** 和 **Client Secret**，设置 **Redirect URIs**（表单中显示的完整回调 URL，必须与在 Google 注册的完全一致）和 **App Origins**（例如 `https://skyvern.example.com`），然后点击 **Save Configuration**。随后 Skyvern 会要求你确认，并提示更改后有多少个已连接账号需要重新连接。也可以在服务器端设置环境变量 `GOOGLE_OAUTH_CLIENT_ID`、`GOOGLE_OAUTH_CLIENT_SECRET`、`GOOGLE_OAUTH_REDIRECT_URIS` 和 `GOOGLE_OAUTH_APP_ORIGINS`。表单配置的优先级高于环境变量。
+  </Step>
+</Steps>
+
+Skyvern 会按各集成所需向 Google 申请权限范围（scope）。如果你的同意屏幕限制了范围，请添加以下权限以便用户授权：
+
+| 集成 | 权限范围（Scopes） |
+|---|---|
+| Google Sheets | `https://www.googleapis.com/auth/spreadsheets`、`https://www.googleapis.com/auth/drive.metadata.readonly` |
+| Gmail，读取收件箱 | `https://www.googleapis.com/auth/gmail.readonly` |
+| Gmail，发送邮件 | `https://www.googleapis.com/auth/gmail.send`、`openid`、`email` |
+| Google Drive | `https://www.googleapis.com/auth/drive` |
+
+每次连接还会请求 `openid` 和 `email`，用于记录登录的账号。
+
+`gmail.send` 在 Google Cloud 中属于敏感权限范围。在 Gmail 卡片上，默认勾选 **Read inbox**，未勾选 **Send email**；系统仅向 Google 请求已勾选的权限。
+
+配置完成后，点击集成卡片上的 **Connect**。如果连接失败，请确认在 Google 注册的重定向 URI 逐字包含在 **Redirect URIs** 中，且 **App Origins** 与 UI 运行的实际源（origin）完全一致。
+
+## 连接你的代码 {#connect-your-code}
+
+使用本地 API 密钥将 SDK 指向你的自托管服务器。
+
+<CodeGroup>
+```python Python
+from skyvern import Skyvern
+
+client = Skyvern(base_url="http://localhost:8000", api_key="YOUR_LOCAL_API_KEY")
+```
+
+```typescript TypeScript
+import { Skyvern } from "@skyvern/client";
+
+const client = new Skyvern({ baseUrl: "http://localhost:8000", apiKey: "YOUR_LOCAL_API_KEY" });
+```
+</CodeGroup>
+
+API 路径以 `/v1/` 开头。旧版 `/api/v1/` 前缀仅覆盖部分端点。
+
+## 升级 {#upgrade}
+
+**Docker Compose**：服务器启动时会自动执行数据库迁移。
+
+```bash
+git pull
+docker compose pull
+docker compose up -d
+```
+
+**pip：**
+
+```bash
+pip install --upgrade "skyvern[server]"
+skyvern init
+skyvern run server
+```
+
+`skyvern init` 会执行数据库迁移。升级前请先备份数据库。版本变更记录请参阅[更新日志](/zh/changelog)。
+
+如果 API 服务器与 Web UI 分开部署（如在 Kubernetes 中），请同步升级或在升级 UI 之前先升级 API，以免新版 UI 调用旧版服务器尚未提供的 API 路径。
+
+## 下一步 {#next}
+
+- [配置参考](/zh/reference/configuration)：所有环境变量与模型键
+- [生产环境部署](/zh/developers/production)：Webhook、错误处理与成本限制
+- [故障排查](/zh/developers/troubleshooting#self-hosted)

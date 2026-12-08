@@ -1,0 +1,1041 @@
+---
+title: 配置参考
+subtitle: 自托管 Skyvern 的环境变量
+description: 自托管 Skyvern 设置参考——涵盖 LLM 提供商与模型密钥、浏览器模式与超时设置、通过 CDP 连接本地 Chrome、S3 / Azure Blob / GCS 产物存储以及 Kubernetes 部署。
+slug: zh/reference/configuration
+keywords:
+  - OpenAI
+  - xAI
+  - Grok
+  - Anthropic
+  - Azure OpenAI
+  - Google Gemini
+  - AWS Bedrock
+  - Ollama
+  - LiteLLM
+  - LLM_KEY
+  - SECONDARY_LLM_KEY
+  - BROWSER_TYPE
+  - cdp-connect
+  - SKYVERN_STORAGE_TYPE
+  - AWS S3
+  - Azure Blob Storage
+  - Google Cloud Storage
+  - Kubernetes
+  - CREDENTIAL_VAULT_TYPE
+  - Bitwarden
+  - Vaultwarden
+  - ENCRYPTOR_AES_SECRET_KEY
+  - ENABLE_URL_VALIDATION
+  - ALLOWED_HOSTS
+---
+
+自托管服务器的每一项设置都通过 `.env` 中的环境变量配置。本页涵盖 [LLM 提供商](#how-skyvern-uses-llms)、[浏览器设置](#browser-settings)、[凭据与加密](#credentials-and-encryption)、[其他服务器设置](#other-server-settings)、[存储](#storage)、[Kubernetes](#kubernetes) 以及 [LLM 故障排查](#troubleshooting)。如需部署指南，请先查看[自托管](/zh/developers/self-hosted/overview)。
+
+Skyvern 使用 LLM 分析页面截图并决定下一步操作。运行任务前，请至少配置一个 LLM 提供商。
+
+## Skyvern 如何使用 LLM {#how-skyvern-uses-llms}
+
+Skyvern 在每个任务步骤中会发起多次 LLM 调用：
+1. **截图分析**：识别页面上的可交互元素
+2. **操作规划**：决定点击、输入或提取哪些内容
+3. **结果提取**：将页面数据解析为结构化输出
+
+一个执行 10 步的任务大约会触发 30 次以上 LLM 调用。选择提供商和模型规格时请将此纳入考量。
+
+大多数部署只需通过 `LLM_KEY` 配置单个提供商。Skyvern 还支持配置 `SECONDARY_LLM_KEY`，用于处理较轻量的任务以降低成本。
+
+---
+
+## 推荐模型 {#recommended-models}
+
+**生产环境最佳模型（2026）：**
+
+| 提供商 | 主模型 | 辅助模型 | 说明 |
+|----------|--------------|-----------------|-------|
+| **Anthropic** | `ANTHROPIC_CLAUDE4.7_OPUS` | `ANTHROPIC_CLAUDE4.6_SONNET` | 能力最强 |
+| **OpenAI** | `OPENAI_GPT5_5` | `OPENAI_GPT5_4` | 最新 |
+| **xAI** | `XAI_GROK_4_5` | `XAI_GROK_4_5` | Grok 4.5 |
+| **Google** | `GEMINI_3_PRO` | `GEMINI_3.0_FLASH` | 最新 |
+| **AWS Bedrock** | `BEDROCK_ANTHROPIC_CLAUDE4.7_OPUS_INFERENCE_PROFILE` | `BEDROCK_ANTHROPIC_CLAUDE4.6_SONNET_INFERENCE_PROFILE` | 最新 Claude |
+
+---
+
+## OpenAI
+
+最常见的选择。需要从 [platform.openai.com](https://platform.openai.com/) 获取 API 密钥。
+
+```bash .env
+ENABLE_OPENAI=true
+OPENAI_API_KEY=sk-...
+LLM_KEY=OPENAI_GPT5_5
+```
+
+### 可用模型 {#available-models}
+
+| LLM_KEY | 说明 |
+|---------|-------|
+| **GPT-5.5** | |
+| `OPENAI_GPT5_5` | 最新旗舰模型，推荐用于复杂任务 |
+| **GPT-5 系列** | |
+| `OPENAI_GPT5_4` | |
+| `OPENAI_GPT5` | |
+| `OPENAI_GPT5_MINI` | |
+| `OPENAI_GPT5_MINI_FLEX` | Flex 服务层级，单次调用超时 180 秒 |
+| `OPENAI_GPT5_NANO` | |
+| `OPENAI_GPT5_1` | |
+| `OPENAI_GPT5_2` | |
+| **GPT-4 系列** | |
+| `OPENAI_GPT4O` | |
+| `OPENAI_GPT4O_MINI` | |
+| `OPENAI_GPT4_1` | |
+| `OPENAI_GPT4_1_MINI` | |
+| `OPENAI_GPT4_1_NANO` | |
+| `OPENAI_GPT4_5` | |
+| `OPENAI_GPT4_TURBO` | 旧版 |
+| `OPENAI_GPT4V` | 旧版别名 |
+| **O 系列（推理）** | |
+| `OPENAI_O4_MINI` | 支持视觉 |
+| `OPENAI_O3` | 支持视觉 |
+| `OPENAI_O3_MINI` | 不支持视觉 |
+
+### 可选设置 {#optional-settings}
+
+Skyvern 本身不读取以下变量。负责发起 OpenAI 调用的 LiteLLM 会直接从服务器环境变量（包含 `.env` 中的值）读取它们。
+
+| 变量 | 默认值 | 作用 |
+|---|---|---|
+| `OPENAI_API_BASE` | `https://api.openai.com/v1` | `OPENAI_*` 模型的 API 端点，用于代理或网关。如果同时设置了 `OPENAI_BASE_URL`，则以后者为准。 |
+| `OPENAI_ORGANIZATION` | 未设置 | 随每次请求发送的 OpenAI 组织 ID（`org-...`） |
+
+---
+
+## xAI Grok
+
+来自 [x.ai](https://x.ai/api) 的 Grok 模型。需要 xAI API 密钥。
+
+```bash .env
+ENABLE_XAI=true
+XAI_API_KEY=xai-...
+LLM_KEY=XAI_GROK_4_5
+```
+
+### 可用模型 {#available-models-1}
+
+| LLM_KEY | 说明 |
+|---------|-------|
+| `XAI_GROK_4_5` | 适用于编程、Agent 任务和通用对话的 Grok 4.5 |
+
+### 可选设置 {#optional-settings-1}
+
+```bash .env
+# Override the default API endpoint
+XAI_API_BASE=https://api.x.ai/v1
+
+# Supported values: low, medium, high. Defaults to medium. Set it empty to use xAI's default.
+XAI_REASONING_EFFORT=medium
+```
+
+---
+
+## Anthropic
+
+来自 [anthropic.com](https://www.anthropic.com/) 的 Claude 模型。
+
+```bash .env
+ENABLE_ANTHROPIC=true
+ANTHROPIC_API_KEY=sk-ant-...
+LLM_KEY=ANTHROPIC_CLAUDE4.7_OPUS
+```
+
+### 可用模型 {#available-models-2}
+
+| LLM_KEY | 说明 |
+|---------|-------|
+| **Claude 4.7** | |
+| `ANTHROPIC_CLAUDE4.7_OPUS` | 最新，能力最强 |
+| **Claude 4.6** | |
+| `ANTHROPIC_CLAUDE4.6_OPUS` | |
+| `ANTHROPIC_CLAUDE4.6_SONNET` | 推荐作为辅助模型使用 |
+| **Claude 4.5** | |
+| `ANTHROPIC_CLAUDE4.5_OPUS` | |
+| `ANTHROPIC_CLAUDE4.5_SONNET` | |
+| `ANTHROPIC_CLAUDE4.5_HAIKU` | 速度最快 |
+| **Claude 4** | |
+| `ANTHROPIC_CLAUDE4_OPUS` | |
+| `ANTHROPIC_CLAUDE4_SONNET` | |
+
+---
+
+## Azure OpenAI
+
+由 Microsoft 托管的 OpenAI 模型。需要已开通 OpenAI 服务的 Azure 订阅。
+
+```bash .env
+ENABLE_AZURE=true
+LLM_KEY=AZURE_OPENAI
+AZURE_DEPLOYMENT=your-deployment-name
+AZURE_API_KEY=your-azure-api-key
+AZURE_API_BASE=https://your-resource.openai.azure.com/
+AZURE_API_VERSION=2024-08-01-preview
+```
+
+### 配置步骤 {#setup-steps}
+
+1. 在 [Azure Portal](https://portal.azure.com) 中创建 Azure OpenAI 资源
+2. 从资源概览页打开 Azure AI Foundry 门户
+3. 前往 **Shared Resources** → **Deployments**
+4. 点击 **Deploy Model** → **Deploy Base Model** → 选择支持图像输入的模型，例如 `gpt-5.4` 或 `gpt-4.1`
+5. 记下 **Deployment Name**，将其填入 `AZURE_DEPLOYMENT`
+6. 从 Azure Portal 复制 API 密钥和端点地址
+
+<Note>
+`AZURE_DEPLOYMENT` 是你部署模型时自定义的名称，而不是模型本身的名称。
+</Note>
+
+---
+
+## Google Gemini
+
+Skyvern 支持通过两种方式接入 Gemini：**Gemini API**（更简便，使用 API 密钥）和 **Vertex AI**（企业级，使用 GCP 服务账号）。
+
+### Gemini API
+
+使用 Gemini 最快捷的方式。从 [Google AI Studio](https://aistudio.google.com/) 获取 API 密钥。
+
+```bash .env
+ENABLE_GEMINI=true
+GEMINI_API_KEY=your-gemini-api-key
+LLM_KEY=GEMINI_3_PRO
+```
+
+#### 可用 Gemini API 模型 {#available-gemini-api-models}
+
+| LLM_KEY | 说明 |
+|---------|-------|
+| **Gemini 3** | |
+| `GEMINI_3_PRO` | 推荐作为主模型使用 |
+| `GEMINI_3.0_FLASH` | 推荐作为辅助模型使用 |
+| `GEMINI_3.1_FLASH_LITE` | 速度最快，性价比最高 |
+| **Gemini 2.0** | |
+| `GEMINI_FLASH_2_0` | |
+| `GEMINI_FLASH_2_0_LITE` | |
+| **Gemini 1.5 旧版** | |
+| `GEMINI_PRO` | |
+| `GEMINI_FLASH` | |
+
+### Vertex AI
+
+适用于通过 [Vertex AI](https://cloud.google.com/vertex-ai) 进行的企业级部署。需要已启用 Vertex AI 的 GCP 项目。
+
+```bash .env
+ENABLE_VERTEX_AI=true
+LLM_KEY=VERTEX_GEMINI_3_PRO
+# Service account JSON content (or omit to use Application Default Credentials / Workload Identity)
+VERTEX_CREDENTIALS='{"type": "service_account", ...}'
+VERTEX_PROJECT_ID=your-gcp-project-id
+VERTEX_LOCATION=us-central1
+```
+
+<Note>
+如果你正从旧版 Skyvern 迁移，`VERTEX_LOCATION` 已替代此前的 `GCP_REGION` 变量，请相应更新 `.env`。
+</Note>
+
+**Vertex AI 配置步骤：**
+
+1. 创建一个已启用结算功能的 [GCP 项目](https://console.cloud.google.com/)
+2. 在项目中启用 **Vertex AI API**
+3. 创建一个拥有 **Vertex AI User** 角色的服务账号
+4. 下载该服务账号的 JSON 密钥文件
+5. 将 `VERTEX_CREDENTIALS` 设为该文件内容的 JSON 字符串。如果留空，Skyvern 会回退使用 Application Default Credentials（例如 `GOOGLE_APPLICATION_CREDENTIALS` 或 Workload Identity）
+
+<Note>
+如需访问全局端点，请设置 `VERTEX_LOCATION=global` 并确保已设置 `VERTEX_PROJECT_ID`。并非所有模型都支持全局端点。
+</Note>
+
+#### 可用 Vertex AI 模型 {#available-vertex-ai-models}
+
+| LLM_KEY | 说明 |
+|---------|-------|
+| **Gemini 3** | |
+| `VERTEX_GEMINI_3_PRO` | 推荐作为主模型使用 |
+| `VERTEX_GEMINI_3.0_FLASH` | 推荐作为辅助模型使用 |
+| `VERTEX_GEMINI_3.1_FLASH_LITE` | 速度最快，性价比最高 |
+| **Gemini 2.0** | |
+| `VERTEX_GEMINI_FLASH_2_0` | |
+| **Gemini 1.5 旧版** | |
+| `VERTEX_GEMINI_PRO` | |
+| `VERTEX_GEMINI_FLASH` | |
+
+---
+
+## Amazon Bedrock
+
+通过你的 AWS 账号运行 Anthropic Claude。
+
+```bash .env
+ENABLE_BEDROCK=true
+LLM_KEY=BEDROCK_ANTHROPIC_CLAUDE4.7_OPUS_INFERENCE_PROFILE
+AWS_REGION=us-west-2
+AWS_ACCESS_KEY_ID=AKIA...
+AWS_SECRET_ACCESS_KEY=...
+```
+
+### 配置步骤 {#setup-steps-1}
+
+1. 创建一个附加了 `AmazonBedrockFullAccess` 策略的 IAM 用户
+2. 为该 IAM 用户生成访问密钥
+3. 在 [Bedrock 控制台](https://console.aws.amazon.com/bedrock/)中前往 **Model Access**
+4. 启用 Claude Opus 4.7 的访问权限
+
+### 可用模型 {#available-models-3}
+
+| LLM_KEY | 说明 |
+|---------|-------|
+| **Amazon Nova（AWS 原生）** | |
+| `BEDROCK_AMAZON_NOVA_PRO` | |
+| `BEDROCK_AMAZON_NOVA_LITE` | |
+| **Claude 4.7** | |
+| `BEDROCK_ANTHROPIC_CLAUDE4.7_OPUS_INFERENCE_PROFILE` | 跨区域，最新 |
+| **Claude 4.6** | |
+| `BEDROCK_ANTHROPIC_CLAUDE4.6_OPUS_INFERENCE_PROFILE` | 跨区域 |
+| `BEDROCK_ANTHROPIC_CLAUDE4.6_SONNET_INFERENCE_PROFILE` | 跨区域 |
+| **Claude 4.5** | |
+| `BEDROCK_ANTHROPIC_CLAUDE4.5_OPUS_INFERENCE_PROFILE` | 跨区域 |
+| `BEDROCK_ANTHROPIC_CLAUDE4.5_SONNET_INFERENCE_PROFILE` | 跨区域 |
+| **Claude 4** | |
+| `BEDROCK_ANTHROPIC_CLAUDE4_OPUS_INFERENCE_PROFILE` | 跨区域 |
+| `BEDROCK_ANTHROPIC_CLAUDE4_SONNET_INFERENCE_PROFILE` | 跨区域 |
+
+<Note>
+Bedrock 推理配置文件密钥（`*_INFERENCE_PROFILE`）使用跨区域推理，仅需设置 `AWS_REGION`。若运行在已配置 IAM 认证的实例上，则无需提供访问密钥。
+</Note>
+
+---
+
+## 火山引擎（字节跳动豆包） {#volcengine-bytedance-doubao}
+
+[火山引擎](https://www.volcengine.com/)提供字节跳动支持视觉能力的豆包（Doubao）系列模型。
+
+```bash .env
+ENABLE_VOLCENGINE=true
+VOLCENGINE_API_KEY=your-volcengine-api-key
+LLM_KEY=VOLCENGINE_DOUBAO_SEED_1_6
+```
+
+### 可用模型 {#available-models-4}
+
+| LLM_KEY | 说明 |
+|---------|-------|
+| `VOLCENGINE_DOUBAO_SEED_1_6` | 推荐用于通用场景 |
+| `VOLCENGINE_DOUBAO_SEED_1_6_FLASH` | 更快的变体 |
+| `VOLCENGINE_DOUBAO_1_5_THINKING_VISION_PRO` | 推理模型 |
+
+### 可选设置 {#optional-settings-2}
+
+```bash .env
+# Use a custom API endpoint
+VOLCENGINE_API_BASE=https://ark.cn-beijing.volces.com/api/v3
+```
+
+---
+
+## Novita
+
+[Novita AI](https://novita.ai/) 提供 DeepSeek、Llama 及其他开源模型的访问。
+
+```bash .env
+ENABLE_NOVITA=true
+NOVITA_API_KEY=your-novita-api-key
+LLM_KEY=NOVITA_LLAMA_3_2_11B_VISION
+```
+
+### 可用模型 {#available-models-5}
+
+| LLM_KEY | 说明 |
+|---------|-------|
+| **DeepSeek** | |
+| `NOVITA_DEEPSEEK_R1` | 推理模型 |
+| `NOVITA_DEEPSEEK_V3` | |
+| **Llama 3.3** | |
+| `NOVITA_LLAMA_3_3_70B` | |
+| **Llama 3.2** | |
+| `NOVITA_LLAMA_3_2_11B_VISION` | 支持视觉 |
+| `NOVITA_LLAMA_3_2_3B` | |
+| `NOVITA_LLAMA_3_2_1B` | |
+| **Llama 3.1** | |
+| `NOVITA_LLAMA_3_1_405B` | |
+| `NOVITA_LLAMA_3_1_70B` | |
+| `NOVITA_LLAMA_3_1_8B` | |
+| **Llama 3** | |
+| `NOVITA_LLAMA_3_70B` | |
+| `NOVITA_LLAMA_3_8B` | |
+
+---
+
+## Moonshot
+
+[Moonshot AI](https://www.moonshot.cn/) 提供支持长上下文的 Kimi 系列模型。
+
+```bash .env
+ENABLE_MOONSHOT=true
+MOONSHOT_API_KEY=your-moonshot-api-key
+LLM_KEY=MOONSHOT_KIMI_K2
+```
+
+### 可用模型 {#available-models-6}
+
+| LLM_KEY | 说明 |
+|---------|-------|
+| `MOONSHOT_KIMI_K2` | |
+
+### 可选设置 {#optional-settings-3}
+
+```bash .env
+# Use a custom API endpoint
+MOONSHOT_API_BASE=https://api.moonshot.cn/v1
+```
+
+---
+
+## Inception
+
+[Inception AI](https://inception.ai/) 提供 Mercury 系列模型。
+
+```bash .env
+ENABLE_INCEPTION=true
+INCEPTION_API_KEY=your-inception-api-key
+LLM_KEY=INCEPTION_MERCURY_2
+```
+
+### 可用模型 {#available-models-7}
+
+| LLM_KEY | 说明 |
+|---------|-------|
+| `INCEPTION_MERCURY_2` | |
+
+### 可选设置 {#optional-settings-4}
+
+```bash .env
+# Use a custom API endpoint
+INCEPTION_API_BASE=https://api.inceptionlabs.ai/v1
+```
+
+---
+
+## Ollama（本地模型） {#ollama-local-models}
+
+使用 [Ollama](https://ollama.ai/) 在本地运行开源模型。无需 API 费用，但需要充足的本地算力。
+
+```bash .env
+ENABLE_OLLAMA=true
+LLM_KEY=OLLAMA
+OLLAMA_MODEL=gemma4
+OLLAMA_SERVER_URL=http://host.docker.internal:11434
+OLLAMA_SUPPORTS_VISION=false
+```
+
+### 配置步骤 {#setup-steps-2}
+
+1. [安装 Ollama](https://ollama.ai/download)
+2. 拉取模型：`ollama pull gemma4`
+3. 启动 Ollama：`ollama serve`
+4. 配置 Skyvern 连接至 Ollama
+
+<Warning>
+仅在模型支持读取图像时才将 `OLLAMA_SUPPORTS_VISION` 设为 `true`，其默认值为 `false`。关闭视觉支持后，Skyvern 不会向模型发送截图，而仅依赖页面元素信息工作，在复杂页面上可能会降低准确率。
+</Warning>
+
+### Docker 网络配置 {#docker-networking}
+
+当 Skyvern 运行在 Docker 中而 Ollama 运行在宿主机上时：
+
+| 宿主机操作系统 | OLLAMA_SERVER_URL |
+|---------|-------------------|
+| macOS/Windows | `http://host.docker.internal:11434` |
+| Linux | `http://172.17.0.1:11434`（Docker 网桥 IP） |
+
+---
+
+## OpenAI 兼容端点 {#openai-compatible-endpoints}
+
+可连接任何实现 OpenAI API 格式的服务，包括 LiteLLM、LocalAI、vLLM 和 text-generation-inference。
+
+```bash .env
+ENABLE_OPENAI_COMPATIBLE=true
+OPENAI_COMPATIBLE_MODEL_NAME=gemma4
+OPENAI_COMPATIBLE_API_KEY=sk-test
+OPENAI_COMPATIBLE_API_BASE=http://localhost:4000/v1
+LLM_KEY=OPENAI_COMPATIBLE
+```
+
+| 变量 | 默认值 | 作用 |
+|---|---|---|
+| `OPENAI_COMPATIBLE_SUPPORTS_VISION` | `false` | Skyvern 是否向模型发送截图。仅当所选模型支持图像时设为 `true`。 |
+| `OPENAI_COMPATIBLE_REASONING_EFFORT` | 未设置 | 发送给模型的推理强度，例如 `low`、`medium` 或 `high` |
+
+常见适用场景：
+- 通过统一 API 运行本地模型
+- 使用 LiteLLM 作为代理在不同提供商之间切换
+- 连接自托管推理服务器
+
+### 示例：DemonRoute {#example-demonroute}
+
+DemonRoute 通过 OpenAI 兼容端点提供模型服务。将上述相同变量指向其基础 URL，并将模型名称设为 DemonRoute 目录中的模型 ID 即可：
+
+```bash .env
+ENABLE_OPENAI_COMPATIBLE=true
+OPENAI_COMPATIBLE_MODEL_NAME=your-model-id
+OPENAI_COMPATIBLE_API_KEY=your-demonroute-api-key
+OPENAI_COMPATIBLE_API_BASE=https://api.demonroute.com/v1
+LLM_KEY=OPENAI_COMPATIBLE
+```
+
+<Note>
+第三方提供商未经 Skyvern 测试或背书。Skyvern 会将你运行过程中的页面内容发送到你配置的提供商，请在使用前仔细审查其模型和服务条款。
+</Note>
+
+---
+
+## OpenRouter
+
+通过 [openrouter.ai](https://openrouter.ai/) 的单一 API 访问多个模型。
+
+```bash .env
+ENABLE_OPENROUTER=true
+LLM_KEY=OPENROUTER
+OPENROUTER_API_KEY=sk-or-...
+OPENROUTER_MODEL=mistralai/mistral-small-3.1-24b-instruct
+```
+
+---
+
+## Groq
+
+在 [groq.com](https://groq.com/) 上对开源模型进行高速推理。
+
+```bash .env
+ENABLE_GROQ=true
+LLM_KEY=GROQ
+GROQ_API_KEY=gsk_...
+GROQ_MODEL=llama-3.1-8b-instant
+```
+
+<Note>
+Groq 专注于开源模型的快速推理。其响应速度通常远快于其他提供商，但可选模型相对有限。
+</Note>
+
+---
+
+## 使用多个模型 {#using-multiple-models}
+
+### 主模型与辅助模型 {#primary-and-secondary-models}
+
+为轻量操作配置成本更低的模型：
+
+```bash .env
+# Main model for complex decisions
+LLM_KEY=ANTHROPIC_CLAUDE4.7_OPUS
+# or: OPENAI_GPT5_5
+# or: GEMINI_3_PRO
+
+# Faster model for simple tasks like dropdown selection
+SECONDARY_LLM_KEY=ANTHROPIC_CLAUDE4.6_SONNET
+# or: OPENAI_GPT5_4
+# or: GEMINI_3.0_FLASH
+```
+
+<Tip>
+**推荐主模型（最新）：**
+- **Anthropic Claude 4.7 Opus**（`ANTHROPIC_CLAUDE4.7_OPUS`）——能力最强
+- **OpenAI GPT-5.5**（`OPENAI_GPT5_5`）——最新
+- **Google Gemini 3 Pro**（`GEMINI_3_PRO`）——最新
+
+**推荐辅助模型（最新）：**
+- **Claude 4.6 Sonnet**（`ANTHROPIC_CLAUDE4.6_SONNET`）——均衡之选
+- **GPT-5.4**（`OPENAI_GPT5_4`）——快速推理
+- **Gemini 3.0 Flash**（`GEMINI_3.0_FLASH`）——更快的 Gemini 3
+</Tip>
+
+### 任务专用模型 {#task-specific-models}
+
+如需更精细的控制，可以为特定操作单独覆盖模型配置：
+
+```bash .env
+# Model for data extraction from pages (defaults to LLM_KEY if not set)
+EXTRACTION_LLM_KEY=ANTHROPIC_CLAUDE4.5_SONNET
+
+# Model a cached script uses to work out the values it types (defaults to SECONDARY_LLM_KEY, then LLM_KEY)
+SCRIPT_GENERATION_LLM_KEY=OPENAI_GPT5
+```
+
+大多数部署不需要配置任务专用模型，先从 `LLM_KEY` 和 `SECONDARY_LLM_KEY` 开始即可。
+
+---
+
+## 浏览器设置 {#browser-settings}
+
+在 `.env`（或 Kubernetes 的后端 Secret）中设置以下变量并重启服务器。关于有界面（headful）、无头（headless）和 `cdp-connect` 模式的选择，请参阅[自托管](/zh/developers/self-hosted/overview#browser-options)。
+
+| 变量 | 默认值 | 作用 |
+|---|---|---|
+| `BROWSER_TYPE` | `chromium-headful` | `chromium-headful`、`chromium-headless` 或 `cdp-connect` |
+| `BROWSER_STREAMING_MODE` | `vnc`（Docker Compose 默认设为 `cdp`） | 应用实时推流浏览器画面的方式。若 `.env` 中已有配置，则以 `.env` 为准。 |
+| `BROWSER_LOCALE` | 未设置 | 浏览器语言区域设置，例如 `en-US` |
+| `BROWSER_TIMEZONE` | `America/New_York` | IANA 时区 |
+| `BROWSER_WIDTH` / `BROWSER_HEIGHT` | `1920` / `1080` | 视口尺寸 |
+| `BROWSER_ACTION_TIMEOUT_MS` | `5000` | 单次点击或按键的等待超时 |
+| `BROWSER_ELEMENT_LOOKUP_TIMEOUT_MS` | `5000` | Playwright 自身无法限制超时的元素查找操作（如统计匹配数或遍历 iframe 链）的等待时间。Skyvern 会额外增加 5 秒余量，超时后直接判定操作失败，避免在无响应页面上无限等待。 |
+| `BROWSER_SCREENSHOT_TIMEOUT_MS` | `20000` | 截图等待超时 |
+| `BROWSER_LOADING_TIMEOUT_MS` | `60000` | 页面加载等待超时 |
+| `BROWSER_SCRAPING_BUILDING_ELEMENT_TREE_TIMEOUT_MS` | `60000` | 大型页面 DOM 分析等待超时 |
+| `AUTO_COMPLETION_LADDER_BUDGET_SECONDS` | `60` | 当自动补全输入框首次输入未匹配任何结果时，Skyvern 尝试输入备选值的总时间预算（从首次尝试开始计时）。超出预算后，Skyvern 不再发起新的猜测（已在执行的尝试会继续完成），随后清空输入框并尝试直接从完整选项列表中选择。设为 `0` 表示取消限制。 |
+| `BROWSER_MAX_PAGES_NUMBER` | `10` | 每个浏览器允许打开的标签页上限。调低该值可节省内存。 |
+| `BROWSER_LOGS_ENABLED` | `true` | 将浏览器控制台日志保存为产物 |
+| `VIDEO_PATH` | `./video`（`.env.example` 设为 `./videos`） | 浏览器运行时录屏文件的写入路径 |
+| `MAX_STEPS_PER_RUN` | `10`（`.env.example` 设为 `50`） | 单次运行的步骤上限 |
+| `MAX_SCRAPING_RETRIES` | `0` | 读取页面失败时的额外重试次数 |
+| `EXTENSIONS_BASE_PATH` | `./extensions` | 存放未打包 Chrome 扩展程序的目录 |
+| `EXTENSIONS` | `[]` | 位于 `EXTENSIONS_BASE_PATH` 下、需要加载到每个浏览器中的扩展目录名，格式为 JSON 列表：`EXTENSIONS='["my-extension"]'` |
+
+请确保 `BROWSER_LOCALE` 和 `BROWSER_TIMEZONE` 与目标站点预期的地区一致，不匹配可能触发反爬虫检测。
+
+| 地区 | `BROWSER_LOCALE` | `BROWSER_TIMEZONE` |
+|---|---|---|
+| 美国东部 | `en-US` | `America/New_York` |
+| 美国西部 | `en-US` | `America/Los_Angeles` |
+| 英国 | `en-GB` | `Europe/London` |
+| 德国 | `de-DE` | `Europe/Berlin` |
+| 日本 | `ja-JP` | `Asia/Tokyo` |
+
+每个并发运行都会启动独立的浏览器实例。大致内存需求如下：
+
+| 并发运行数 | 内存 |
+|---|---|
+| 1–2 | 4 GB |
+| 3–5 | 8 GB |
+| 6–10 | 16 GB |
+| 10+ | 32 GB+ |
+
+如果遇到内存不足（OOM）错误，可调低 `BROWSER_MAX_PAGES_NUMBER`、缩小视口尺寸、切换为 `chromium-headless`，或减少同时运行的任务数。
+
+### 连接自己的 Chrome（CDP） {#connect-your-own-chrome-cdp}
+
+| 变量 | 默认值 | 作用 |
+|---|---|---|
+| `CHROME_EXECUTABLE_PATH` | 未设置 | 使用 `cdp-connect` 时，Skyvern 会使用你的浏览器配置档案副本启动该路径的 Chrome |
+| `BROWSER_REMOTE_DEBUGGING_URL` | `http://127.0.0.1:9222` | HTTP CDP 端点，或完整的 `ws://.../devtools/browser/<id>` URL |
+| `BROWSER_REMOTE_DEBUGGING_HOST_HEADER` | 未设置 | 请求时发送的 Host 请求头，用于拒绝其他主机名的 Chrome 监听器 |
+| `BROWSER_CDP_CONNECT_TIMEOUT_MS` | `120000` | CDP 连接等待超时 |
+
+**启动已安装的 Chrome。** 设置 `BROWSER_TYPE=cdp-connect` 和 `CHROME_EXECUTABLE_PATH`。Skyvern 会将你的浏览器配置档案复制到 `./tmp/user_data_dir`，在端口 9222 上开启远程调试启动 Chrome 并建立连接。请先关闭所有 Chrome 窗口；如果 Chrome 已在运行，Skyvern 会返回错误。如果端口 9222 已被占用，Skyvern 会直接连接到该已有实例。
+
+| 操作系统 | `CHROME_EXECUTABLE_PATH` |
+|---|---|
+| macOS | `/Applications/Google Chrome.app/Contents/MacOS/Google Chrome` |
+| Windows | `"C:\Program Files\Google\Chrome\Application\chrome.exe"` |
+| Linux | `/usr/bin/google-chrome`、`/usr/bin/chromium` 或 `/usr/bin/chromium-browser` |
+
+**连接到已在运行的 Chrome。** 在 Chrome 中打开 `chrome://inspect/#remote-debugging` 并开启远程调试。Skyvern 会自动发现本地调试服务器，也支持直接粘贴 `ws://.../devtools/browser/...` URL。运行 `skyvern init browser` 可按引导完成配置。
+
+若要在端口 9222 上使用传统端点，请使用独立的用户数据目录启动 Chrome。自 Chrome 136 起，`--remote-debugging-port` 对默认配置目录不再有效，因此务必传入 `--user-data-dir`：
+
+```bash
+google-chrome \
+  --remote-debugging-port=9222 \
+  --user-data-dir="$HOME/chrome-cdp-profile" \
+  --no-first-run \
+  --no-default-browser-check
+```
+
+Chrome 仅在 `127.0.0.1` 上监听，且会忽略 `--remote-debugging-address`（已在 Chrome 149 有界面及无头模式下验证），因此 `0.0.0.0` 无法将端口暴露给 Docker 或其他机器。在 Linux 上，Docker 通过 `172.17.0.1` 而非回环地址访问宿主机，因此需要将该地址上的某个端口转发到 Chrome 端口。在 Windows 上，请使用下方的辅助脚本。
+
+| Skyvern 运行环境 | `BROWSER_REMOTE_DEBUGGING_URL` |
+|---|---|
+| 同一宿主机，Docker 外部 | `http://127.0.0.1:9222` |
+| macOS 上的 Docker | `http://host.docker.internal:9222/` |
+| Windows 上的 Docker | 由下方辅助脚本写入的 `ws://host.docker.internal:9223/devtools/browser/<id>` URL |
+| Linux 上的 Docker | `http://172.17.0.1:<port>/`，其中 `<port>` 转发到宿主机上 Chrome 的 9222 端口 |
+| 浏览器池（Browserless、Playwright 集群） | 该服务的 CDP URL，例如 `http://browserless:3000/` |
+
+如果 Chrome 拒绝了 `host.docker.internal` 主机名，Skyvern 会自动使用 Docker 宿主机网关 IPv4 地址重试。
+
+在安装了 Docker Desktop 的 Windows 上，`chrome://inspect` 监听器仅限本地回环访问。请在 Skyvern 仓库目录中以管理员身份打开 PowerShell，运行 `.\scripts\windows_chrome_inspect_cdp.ps1 -UpdateEnv`，然后执行 `docker compose up -d --force-recreate skyvern`。该辅助脚本会将 `0.0.0.0:9223` 代理到 Chrome、添加防火墙规则，并将 `BROWSER_REMOTE_DEBUGGING_URL=ws://host.docker.internal:9223/devtools/browser/<id>` 和 `BROWSER_REMOTE_DEBUGGING_HOST_HEADER` 写入 `.env`。如果 Chrome 弹出连接确认提示，请点击 **Allow**。
+
+可使用 `curl http://localhost:9222/json/version` 检查传统端点，该命令会返回 Chrome 版本及 `webSocketDebuggerUrl`。
+
+<Warning>
+在 `0.0.0.0` 上做端口转发（如辅助脚本使用的 9223 端口）会将 Chrome 暴露到网络中。远程调试没有任何身份认证，任何能访问该端口的人都可以控制浏览器及其配置档案，请仅在受信任的网络中使用。在 Docker 外部运行时，请直接连接 `127.0.0.1:9222`，不要配置任何端口转发。
+</Warning>
+
+## 凭据与加密 {#credentials-and-encryption}
+
+`CREDENTIAL_VAULT_TYPE` 用于指定新凭据的存储位置。修改该变量后请重启服务器。
+
+| 值 | 存储位置 | 相关设置 |
+|---|---|---|
+| `skyvern`（默认） | 服务器上的加密文件 | `ENABLE_LOCAL_CREDENTIAL_VAULT`（自托管时默认开启）、`LOCAL_CREDENTIAL_VAULT_PATH`（默认 `~/.skyvern/credential_vault`）、`LOCAL_CREDENTIAL_VAULT_KEY`（未设置时会在该目录自动生成；生产环境请从密钥管理服务注入） |
+| `bitwarden` | 通过 `bw serve` CLI 服务器接入的 Bitwarden 或 Vaultwarden 组织 | 参阅 [Bitwarden 与 Vaultwarden](#bitwarden-and-vaultwarden) |
+| `azure_vault` | Azure Key Vault | `AZURE_CREDENTIAL_VAULT`（保管库名称）。配置 `AZURE_TENANT_ID`、`AZURE_CLIENT_ID`、`AZURE_CLIENT_SECRET`，或留空密钥以使用 Workload Identity。 |
+| `gcp` | Google Secret Manager | `GCP_CREDENTIAL_VAULT_PROJECT_ID`、`GCP_CREDENTIAL_VAULT_PREFIX`（默认 `skyvern-cred-`，每个部署需保持唯一） |
+| `aws_secrets_manager` | AWS Secrets Manager，每条凭据对应一个密钥 | `AWS_CREDENTIAL_VAULT_REGION`（设置后即启用该存储）、`AWS_CREDENTIAL_VAULT_PREFIX`（默认 `skyvern-credentials/`，每个部署需保持唯一）、`AWS_CREDENTIAL_VAULT_KMS_KEY_ID`（可选；未设置时使用 `aws/secretsmanager` 默认密钥）。AWS 凭据来自默认凭证链（例如 ECS 任务角色）。服务器负责在该前缀下创建、读取、更新和删除密钥；Worker 仅负责读取。删除凭据时会直接删除对应密钥且无恢复窗口。 |
+| `custom` | 你自己的 HTTP 服务 | `CUSTOM_CREDENTIAL_API_BASE_URL`、`CUSTOM_CREDENTIAL_API_TOKEN`。所需实现的 API 规范请参阅[凭据](/zh/credentials)。 |
+
+### Bitwarden 与 Vaultwarden {#bitwarden-and-vaultwarden}
+
+Skyvern 不直接调用 Bitwarden，而是与已登录并解锁保管库的 Bitwarden CLI 服务器（`bw serve`）通信。
+
+| 变量 | 默认值 | 作用 |
+|---|---|---|
+| `SKYVERN_AUTH_BITWARDEN_ORGANIZATION_ID` | 未设置 | 存放 Skyvern 凭据条目的 Bitwarden 组织 ID |
+| `SKYVERN_AUTH_BITWARDEN_CLIENT_ID` / `_CLIENT_SECRET` | 未设置 | Bitwarden API 密钥（`user.…` 客户端 ID 与密钥） |
+| `SKYVERN_AUTH_BITWARDEN_MASTER_PASSWORD` | 未设置 | 主密码；当保管库锁定时，Skyvern 会将其发送到 CLI 服务器的 `/unlock` 端点 |
+| `BITWARDEN_SERVER` | `http://localhost` | CLI 服务器地址（不含端口） |
+| `BITWARDEN_SERVER_PORT` | `8002` | CLI 服务器端口 |
+| `BITWARDEN_TIMEOUT_SECONDS` / `BITWARDEN_MAX_RETRIES` | `60` / `3` | 单次操作超时时间与重试次数 |
+| `BITWARDEN_LOGIN_TIMEOUT_SECONDS` | `180` | 开启 CLI 会话时的登录超时，以及 API 密钥登录后的解锁超时。登录需要下载并解密整个保管库，因此时间预算比普通读取更长。如果该值低于 `BITWARDEN_TIMEOUT_SECONDS`，会自动提升至与其相等。 |
+
+`BITWARDEN_TIMEOUT_SECONDS`、`BITWARDEN_MAX_RETRIES` 和 `BITWARDEN_LOGIN_TIMEOUT_SECONDS` 不适用于发往 CLI 服务器的请求（CLI 服务器请求使用固定超时），仅在 Skyvern 直接运行 `bw` CLI 时生效（例如读取工作流参数中指定的 Bitwarden 条目）。
+
+**自托管 Vaultwarden。** 开源版 `docker-compose.yml` 内置了两个默认注释掉的服务：`vaultwarden`（服务端，监听 `127.0.0.1:11002`）和 `bitwarden-cli`（基于 `bitwarden-cli-server/` 构建）。启用步骤如下：
+
+1. 取消注释 `vaultwarden`，启动服务，注册账号并创建主密码和一个组织，然后将 `SIGNUPS_ALLOWED` 设为 `"false"`。
+2. 在 Vaultwarden 中复制 API 客户端 ID 和密钥。
+3. 取消注释 `bitwarden-cli` 并配置其环境变量。它会自动运行 `bw config server`、使用 API 密钥登录、解锁保管库，并在 `8087` 端口提供服务（映射到宿主机的 `127.0.0.1:8002`）。
+
+   | 变量 | 值 |
+   |---|---|
+   | `BW_HOST` | Vaultwarden URL，例如 `http://vaultwarden` |
+   | `BW_CLIENTID` / `BW_CLIENTSECRET` | API 客户端 ID 与密钥 |
+   | `BW_PASSWORD` | 主密码 |
+
+4. 在 Skyvern 服务器上设置 `CREDENTIAL_VAULT_TYPE=bitwarden` 及 `SKYVERN_AUTH_BITWARDEN_*`（使用相同的 API 密钥和密码）。将 `BITWARDEN_SERVER` 指向 CLI 服务器：从宿主机访问填 `http://localhost` 与端口 `8002`；从同一 Compose 项目中的其他容器访问填 `http://bitwarden-cli` 与端口 `8087`。
+5. 验证状态：运行 `curl http://localhost:8002/status` 即可返回保管库状态。
+
+### 静态加密 {#encryption-at-rest}
+
+设置 `ENABLE_ENCRYPTION=true` 后，Skyvern 会加密存储的机密信息（如组织令牌和 OAuth 刷新令牌）。使用 Google 集成时必须开启此项。
+
+| 变量 | 默认值 | 作用 |
+|---|---|---|
+| `ENABLE_ENCRYPTION` | `false` | 开启对已存储机密信息的 AES 加密 |
+| `ENCRYPTOR_AES_SECRET_KEY` | `fillmein` | AES 密钥。可通过 `openssl rand -base64 32` 生成。开启加密后，如果该值为空或仍为 `fillmein`，服务器将拒绝启动。无论是否开启 `ENABLE_ENCRYPTION`，Skyvern 都会基于该密钥计算 Bitwarden 设备标识符。 |
+| `ENCRYPTOR_AES_SALT` | 由密钥派生 | AES 盐值 |
+| `ENCRYPTOR_AES_IV` | 由密钥派生 | AES 初始化向量 |
+
+<Warning>
+一旦存储了机密信息，切勿更改 `ENCRYPTOR_AES_SECRET_KEY`、`ENCRYPTOR_AES_SALT` 或 `ENCRYPTOR_AES_IV`，否则 Skyvern 将无法解密此前加密存储的数据。
+</Warning>
+
+已保存的浏览器配置档案、已保存的浏览器会话状态以及运行记录的网络流量均以文件形式存储，不属于上述机密数据，因此不受 `ENABLE_ENCRYPTION` 覆盖，而是使用独立的配置项和密钥。
+
+| 变量 | 默认值 | 作用 |
+|---|---|---|
+| `SKYVERN_ENCRYPT_BROWSER_PROFILES` | `false` | 在写入任何[存储](#storage)后端之前，使用 AES-GCM 加密已保存的浏览器配置档案和浏览器会话状态。开启此项但未配置有效密钥时，服务器将拒绝启动。 |
+| `SKYVERN_ENCRYPT_HAR_FILES` | `false` | 在写入之前，使用 zstd 压缩录制的网络流量（运行任务归档中的 `har.har` 文件）并使用 AES-GCM 加密。开启此项但未配置有效密钥，或未设置 [`ARTIFACT_CONTENT_HMAC_KEYRING`](#storage) 时，服务器将拒绝启动。一旦有录制文件以此模式写入，请保持开启：若将其关闭，从 `s3` 存储下载的任务归档中的录制文件仍保持加密状态。 |
+| `SKYVERN_ARTIFACT_ENCRYPTION_KEYS` | 空 | Base64 编码的 32 字节密钥的 JSON 列表，例如 `SKYVERN_ARTIFACT_ENCRYPTION_KEYS=["<base64 key>"]`。可通过 `openssl rand -base64 32` 生成。列表中的第一个密钥用于加密；读取加密文件需要写入时使用的对应密钥，因此请保留所有仍在使用的旧密钥。这些密钥与 `ENCRYPTOR_AES_SECRET_KEY` 相互独立。 |
+
+请先将密钥部署到所有服务器，再开启加密功能。已经加密的浏览器配置档案即使在关闭 `SKYVERN_ENCRYPT_BROWSER_PROFILES` 后仍保持加密状态，因此未配置密钥的服务器无法读取它们。
+
+## 其他服务器设置 {#other-server-settings}
+
+| 变量 | 默认值 | 作用 |
+|---|---|---|
+| `LOG_LEVEL` | `INFO` | `DEBUG`、`INFO`、`WARNING`、`ERROR` 或 `CRITICAL`。其他值均等同于 `INFO`。 |
+| `CODE_BLOCK_MODE` | `enabled` | `enabled`、`disabled` 或 `entitlement`。在自托管服务器上，`disabled` 和 `entitlement` 都会拒绝运行中的[代码块](/zh/reference/blocks)。未设置该变量时，旧版的 `DISABLE_CODE_BLOCK_EXECUTION=true` 或 `ENABLE_CODE_BLOCK=false` 仍可关闭代码块。在 Docker Compose 环境下，`.env` 中的 `ENABLE_CODE_BLOCK=false` 不会生效，因为 `docker-compose.yml` 设置了 `ENABLE_CODE_BLOCK=true` 且优先级高于 `.env`；请改为在 `.env` 中设置 `CODE_BLOCK_MODE=disabled`。 |
+| `TOTP_LIFESPAN_MINUTES` | `10` | 发送到 Skyvern 的双因素认证验证码的有效时长（分钟），超时的验证码将被忽略。 |
+| `RUN_HEARTBEAT_TIMEOUT_MINUTES` | `30` | 执行运行的服务器进程无心跳的超时分钟数。超过该时间后，服务器会将该运行标记为 `failed` 并发送失败 Webhook，或按工作流重试策略启动重试。执行此判定的可以是重启后的同一服务器，也可以是共享同一数据库的其他服务器。该检查在 API 服务器自行执行运行（默认模式）时生效。 |
+| `ENABLE_URL_VALIDATION` | `false` | 设为 `true` 时，Skyvern 会拒绝指向回环地址、私有网络或云元数据端点的 URL。默认关闭。参阅 [URL 校验](#url-validation)。 |
+| `ENABLE_ARTIFACT_VALUE_SCRUB_ALL_RUNS` | `true` | 对 Agent 关闭了 **机密脱敏（Mask Secrets）** 的运行，从存储的文本产物（页面 HTML、元素树、LLM 提示词与响应、日志及网络日志）以及数据库中保存的运行文本（失败原因、任务错误、操作推理、块输出与提示词、Agent 思考过程）中清除长度不少于 8 个字符的已知机密值。设为 `false` 可关闭该层脱敏。开启了 **机密脱敏** 的运行不受影响。 |
+| `ENABLE_ARTIFACT_CREDENTIAL_SHAPE_SCRUB` | `true` | 替换所有运行的存储文本产物中符合凭据特征的字符串，包括运行未注册为机密的值：JWT、带有厂商前缀的 API 密钥、私钥、`Authorization` 和 `Cookie` 请求头值，以及赋给 `password`、`api_key` 等凭据键的值。设为 `false` 可关闭该层脱敏。不会修改传给模型的输入。 |
+| `MAX_API_REQUEST_BODY_SIZE` | `33554432`（32 MiB） | 大多数 API 路由（包括文件上传）允许的最大请求体大小。超出此限制会返回 `413`。如需允许上传更大的文件，请同时调高 [`MAX_UPLOAD_FILE_SIZE`](#storage)，并保持本项大于该值。 |
+| `SKYVERN_TELEMETRY` | `true` | 向 Skyvern 产品分析服务发送使用事件：调用的 API 端点、每个任务的起始 URL、运行状态、配置步骤、配置错误及其报错信息和堆栈跟踪，以及 MCP 和 CLI 工具调用。工具调用事件包含工具名称、调用是否成功及错误类型；MCP 调用还会附带耗时、响应大小以及请求和会话 ID。事件按 `ANALYTICS_ID`（你在 `skyvern init` 中提供的邮箱，或随机 ID）归类，MCP 调用按组织 ID 归类。配置事件和工具调用事件还会附带你的操作系统、CPU 架构、平台、Python 版本、Skyvern 版本和 `ENV` 值，MCP 事件还会附带 MCP 客户端名称与版本。设为 `false` 可全部关闭。 |
+
+将 `RUN_HEARTBEAT_TIMEOUT_MINUTES` 设为 `0` 可关闭心跳超时检查，允许的取值范围为 `0` 或 `2` 到 `1440`。该检查不会使没有执行租约的运行失败，包括来自旧版本、脚本、嵌入式客户端或关闭了检查的服务器的运行，以及升级前已卡住的运行。共享同一数据库的所有服务器进程必须使用相同的配置值，并保持时钟同步（NTP）。当多台服务器共享数据库时，若某台服务器卡死或无法连接数据库超过该时长，其他服务器会将其负责的运行标记为失败；单台服务器部署在恢复后会保留并继续执行原有运行。尚未开始的运行（`created` 或 `queued`）仅在接管它的服务器于启动前停止时才会被标记为失败；已排队的工作流重试仍遵循重试策略。服务器关闭时最多等待 15 秒，以便其清理进程已触发的失败 Webhook 完成发送；超时未完成的 Webhook 不会再发送。如果将运行标记为 `failed` 的服务器在保存状态后立即停止，尚未完成的后续操作（失败 Webhook、运行列表中的状态更新以及子任务状态更新）可能会丢失，而该运行仍保持 `failed` 状态；对于配置了重试策略的运行，重试恢复机制仍可恢复部分重试决策。Webhook 接收端应按运行 ID、尝试次数和状态进行去重处理。
+
+### URL 校验 {#url-validation}
+
+URL 校验默认关闭，以便 Skyvern 无需额外配置即可打开、抓取和调用内部主机，包括内网门户、局域网服务和 `localhost`。如果不受信任的用户可以在你的服务器上启动任务或工作流，或者服务器部署在内部服务或云元数据端点旁，请设置 `ENABLE_URL_VALIDATION=true`。
+
+开启后，如果 URL 的主机名为 `localhost`、以 `.local`、`.localhost`、`.internal`、`.svc` 或 `.cluster.local` 结尾，或其地址属于回环、私有网络（`10.0.0.0/8`、`172.16.0.0/12`、`192.168.0.0/16`）、链路本地（`169.254.0.0/16`，含云元数据地址）、共享地址（`100.64.0.0/10`）、保留、组播或未指定网段，Skyvern 均会拒绝该 URL。域名会在 DNS 解析后进行校验，因此解析到私有 IP 的公网域名同样会被拒绝。该校验覆盖运行或工作流提供给 Skyvern 的各类 URL：页面导航与链接点击、文件下载、Webhook、双因素认证回调，以及 SFTP、SMTP 和 S3 兼容端点。SFTP、SMTP 和 S3 目标还各自提供独立开关：`ALLOW_SFTP_INTERNAL_HOSTS`、`ALLOW_SMTP_INTERNAL_HOSTS` 和 `ALLOW_S3_ENDPOINT_INTERNAL_HOSTS`（其中 S3 开关同时允许明文 `http://` 端点）。
+
+开启校验后，可在 `ALLOWED_HOSTS` 中列出需要保持可访问的主机，格式为精确主机名或 IP 地址的 JSON 列表，例如 `ALLOWED_HOSTS=["intranet.example.com"]`。`BLOCKED_HOSTS` 用于追加需要拒绝的主机。
+
+<Warning>
+任何能启动任务的人都可以决定 Skyvern 访问哪些 URL。关闭校验时，他们可以让 Skyvern 访问你的服务器能够触达的任何地址。在与不受信任的用户共享服务器之前，请务必开启 URL 校验。
+</Warning>
+
+## 存储 {#storage}
+
+`SKYVERN_STORAGE_TYPE` 用于指定产物的存储后端。
+
+| 值 | 存储位置 | 适用场景 |
+|---|---|---|
+| `local`（默认） | 服务器磁盘 | 单服务器部署、本地开发 |
+| `s3` | AWS S3 | AWS 生产环境、多服务器部署 |
+| `azureblob` | Azure Blob Storage | Azure 生产环境 |
+| `gcs` | Google Cloud Storage | GCP 生产环境 |
+
+| 变量 | 默认值 | 适用后端 |
+|---|---|---|
+| `ARTIFACT_STORAGE_PATH` | 已安装 `skyvern` 包内的 `artifacts/`（Docker 中为 `/data/artifacts`） | `local` |
+| `VIDEO_PATH`、`HAR_PATH`、`LOG_PATH` | `./video`、`./har`、`./log` | 全部。录制文件会先写入这些本地目录，再上传至存储后端。 |
+| `PRESIGNED_URL_EXPIRATION` | `86400`（24 小时） | `s3`。运行响应中签名链接（如下载文件链接）的有效期。截图和录屏链接最长有效 1 小时。在 `azureblob` 和 `gcs` 上，链接默认有效 24 小时（截图和录屏为 1 小时），不使用该变量。如果设置了 `ARTIFACT_CONTENT_HMAC_KEYRING`，运行响应中的链接将指向你的服务器而非存储后端，因此该变量也不生效。 |
+| `ARTIFACT_CONTENT_HMAC_KEYRING` | 未设置 | 全部。服务器用于签署自有产物链接的 JSON 密钥集，例如 `{"current_kid":"v1","keys":{"v1":{"secret":"<secret>"}}}`。可通过 `openssl rand -base64 32` 生成密钥。设置此项后，运行响应中的链接会指向你的服务器而非存储后端，因此请将 `SKYVERN_BASE_URL` 设为客户端访问服务器的地址。此类链接无需 API 密钥即可访问，默认有效期 12 小时（截图和录屏为 1 小时）。 |
+| `MAX_UPLOAD_FILE_SIZE` | `31457280`（30 MB） | 全部。如果调高此值，请同时保持 [`MAX_API_REQUEST_BODY_SIZE`](#other-server-settings) 大于它，否则向 API 上传较大文件时会返回 `413`。 |
+
+每个云端存储后端都使用四个存储桶（Azure 中称为容器），默认名称为 `skyvern-artifacts`、`skyvern-screenshots`、`skyvern-browser-sessions` 和 `skyvern-uploads`。
+
+| 存储桶 | 存储内容 |
+|---|---|
+| Artifacts | 提取的数据、HTML 快照、日志、录制文件 |
+| Screenshots | 每一步的页面截图 |
+| Browser sessions | 用于浏览器配置档案的已保存浏览器状态 |
+| Uploads | 为 Agent 运行上传的文件 |
+
+Docker Compose 会在 `docker-compose.yml` 同级目录挂载 `./artifacts`、`./videos`、`./har` 和 `./log`。本地存储不会在多台服务器之间共享，也不会自动清理；请自行删除旧文件，例如运行 `find ./artifacts -type f -mtime +30 -delete`。
+
+### AWS S3
+
+```bash .env
+SKYVERN_STORAGE_TYPE=s3
+AWS_REGION=us-east-1
+AWS_S3_BUCKET_ARTIFACTS=acme-skyvern-artifacts
+AWS_S3_BUCKET_SCREENSHOTS=acme-skyvern-screenshots
+AWS_S3_BUCKET_BROWSER_SESSIONS=acme-skyvern-browser-sessions
+AWS_S3_BUCKET_UPLOADS=acme-skyvern-uploads
+```
+
+凭据来自标准 AWS 凭证链：`AWS_ACCESS_KEY_ID` 和 `AWS_SECRET_ACCESS_KEY`、EC2 / ECS / EKS 上的 IAM 角色，或容器环境变量中设置的 `AWS_PROFILE`。
+
+请先创建存储桶。由于 S3 存储桶名称全局唯一，建议添加专属前缀：
+
+```bash
+for b in artifacts screenshots browser-sessions uploads; do
+  aws s3 mb s3://acme-skyvern-$b --region us-east-1
+done
+```
+
+最小权限 IAM 策略：
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": ["s3:GetObject", "s3:PutObject", "s3:DeleteObject", "s3:ListBucket"],
+      "Resource": [
+        "arn:aws:s3:::acme-skyvern-artifacts",
+        "arn:aws:s3:::acme-skyvern-artifacts/*",
+        "arn:aws:s3:::acme-skyvern-screenshots",
+        "arn:aws:s3:::acme-skyvern-screenshots/*",
+        "arn:aws:s3:::acme-skyvern-browser-sessions",
+        "arn:aws:s3:::acme-skyvern-browser-sessions/*",
+        "arn:aws:s3:::acme-skyvern-uploads",
+        "arn:aws:s3:::acme-skyvern-uploads/*"
+      ]
+    }
+  ]
+}
+```
+
+通过生命周期规则自动清理过期产物：
+
+```bash
+aws s3api put-bucket-lifecycle-configuration \
+  --bucket acme-skyvern-artifacts \
+  --lifecycle-configuration '{"Rules":[{"ID":"DeleteOldArtifacts","Status":"Enabled","Filter":{},"Expiration":{"Days":30}}]}'
+```
+
+请按组织安全策略为存储桶开启服务端加密和访问日志。如遇“Access Denied”错误，请检查 IAM 策略、确认存储桶已存在，并核实 `AWS_REGION` 与存储桶所在区域一致。
+
+如需使用自有 KMS 密钥（而非存储桶默认加密）写入新对象，请同时配置以下两项：
+
+| 变量 | 默认值 | 作用 |
+|---|---|---|
+| `AWS_S3_SSE_KMS_KEY_ID` | 未设置 | 使用该密钥配合 S3 Bucket Key，通过 SSE-KMS 加密写入 artifacts、browser-sessions 和 uploads 存储桶的新对象。screenshots 存储桶以及使用独立凭据、配置文件或端点的客户端仍沿用存储桶默认设置。请为服务器的 IAM 角色授予该密钥的使用权限，否则读写操作会失败。 |
+| `AWS_S3_PRESIGN_SIGV4` | `false` | 使用 Signature Version 4 对 S3 请求签名，使生成的预签名链接为 SigV4 而非 SigV2。配置 `AWS_S3_SSE_KMS_KEY_ID` 时必须开启此项：若设置了密钥但关闭该项，服务器将拒绝启动，因为 SigV2 签名链接无法访问 SSE-KMS 加密对象。SigV4 链接最长有效 7 天，因此开启此项且 `PRESIGNED_URL_EXPIRATION` 大于 `604800` 时服务器同样会拒绝启动。 |
+
+取消设置 `AWS_S3_SSE_KMS_KEY_ID` 后，此前已写入的对象仍会保持使用该密钥加密，因此之后仍需保留该密钥、相应权限以及 `AWS_S3_PRESIGN_SIGV4` 配置。
+
+### Azure Blob Storage
+
+```bash .env
+SKYVERN_STORAGE_TYPE=azureblob
+AZURE_STORAGE_ACCOUNT_NAME=acmeskyvern
+AZURE_STORAGE_ACCOUNT_KEY=your-storage-account-key
+AZURE_STORAGE_CONTAINER_ARTIFACTS=skyvern-artifacts
+AZURE_STORAGE_CONTAINER_SCREENSHOTS=skyvern-screenshots
+AZURE_STORAGE_CONTAINER_BROWSER_SESSIONS=skyvern-browser-sessions
+AZURE_STORAGE_CONTAINER_UPLOADS=skyvern-uploads
+```
+
+账户密钥为必填项。目前不支持托管身份（Managed Identity），未提供密钥时 Skyvern 会报错。
+
+```bash
+az group create --name skyvern-rg --location eastus
+az storage account create --name acmeskyvern --resource-group skyvern-rg --location eastus --sku Standard_LRS
+az storage account keys list --account-name acmeskyvern --resource-group skyvern-rg --query '[0].value' -o tsv
+for c in artifacts screenshots browser-sessions uploads; do
+  az storage container create --name skyvern-$c --account-name acmeskyvern
+done
+```
+
+可使用 Azure 生命周期管理策略定期清理过期 Blob。
+
+### Google Cloud Storage
+
+```bash .env
+SKYVERN_STORAGE_TYPE=gcs
+GCS_PROJECT_ID=your-gcp-project-id
+GCS_BUCKET_ARTIFACTS=skyvern-artifacts
+GCS_BUCKET_SCREENSHOTS=skyvern-screenshots
+GCS_BUCKET_BROWSER_SESSIONS=skyvern-browser-sessions
+GCS_BUCKET_UPLOADS=skyvern-uploads
+# Only under Workload Identity, where the runtime service account has no signing key
+GCS_SIGNER_SA_EMAIL=skyvern@your-gcp-project-id.iam.gserviceaccount.com
+```
+
+认证采用 Application Default Credentials：在 GKE 上使用 Workload Identity，或通过 `GOOGLE_APPLICATION_CREDENTIALS` 指向服务账号密钥文件。请先创建对应的存储桶。
+
+### 迁移已有本地产物 {#move-existing-local-artifacts}
+
+修改 `SKYVERN_STORAGE_TYPE` 仅对新生成的产物生效。如需迁移旧产物，请先同步一次数据，再切换配置并重启服务：
+
+```bash
+# S3
+aws s3 sync ./artifacts s3://acme-skyvern-artifacts/
+# Azure
+azcopy copy './artifacts/*' 'https://acmeskyvern.blob.core.windows.net/skyvern-artifacts' --recursive
+
+docker compose up -d skyvern
+```
+
+如果产物未正常显示，请运行 `docker compose logs skyvern | grep -i storage` 查看日志。
+
+## Kubernetes
+
+[`kubernetes-deployment/`](https://github.com/Skyvern-AI/skyvern/tree/main/kubernetes-deployment) 中的清单文件会创建一个 `skyvern` 命名空间，内含 `postgres`、`skyvern-backend`（API 与浏览器，端口 8000）和 `skyvern-frontend`（UI 端口 8080，产物端口 9090），以及一个将 `/api` 路由到后端、`/artifacts` 路由到 9090、`/` 路由到 UI 的 Traefik Ingress。任何 Ingress Controller 均可使用，按需修改 `ingressClassName` 即可。
+
+| 文件 | 需配置项 |
+|---|---|
+| `backend/backend-secrets.yaml` | 与 `.env` 相同的变量：LLM 提供商、`DATABASE_STRING`、`BROWSER_TYPE` |
+| `frontend/frontend-secrets.yaml` | `VITE_API_BASE_URL`、`VITE_WSS_BASE_URL`、`VITE_ARTIFACT_API_BASE_URL`、`ARTIFACT_ALLOWED_ORIGIN`（填写 UI 的源地址，而非产物 URL）、`VITE_SKYVERN_API_KEY`（首次部署留空） |
+| `ingress.yaml` | 你的域名与 TLS 配置 |
+
+运行 `./k8s-deploy.sh` 后，等待后端 Pod 状态变为 `1/1`（数据库迁移大约需要 1–2 分钟），然后读取 API 密钥并填入前端配置：
+
+```bash
+kubectl exec -n skyvern deployment/skyvern-backend -- cat /app/.skyvern/credentials.toml
+# put the cred value in VITE_SKYVERN_API_KEY, then:
+kubectl apply -f frontend/frontend-secrets.yaml -n skyvern
+kubectl rollout restart deployment/skyvern-frontend -n skyvern
+```
+
+**持久卷。** 后端默认使用 `hostPath` 卷，仅适用于单节点集群。生产环境请在 `backend/backend-deployment.yaml` 中将其替换为 PVC，或直接使用 S3、Azure Blob 或 GCS：
+
+```yaml
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: skyvern-artifacts-pvc
+  namespace: skyvern
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 50Gi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: skyvern-videos-pvc
+  namespace: skyvern
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 100Gi
+```
+
+```yaml
+volumes:
+  - name: artifacts
+    persistentVolumeClaim:
+      claimName: skyvern-artifacts-pvc
+  - name: videos
+    persistentVolumeClaim:
+      claimName: skyvern-videos-pvc
+```
+
+**扩缩容与资源限制。** 调高后端 Deployment 的 `replicas` 可运行更多 Pod，每个 Pod 都会运行独立的浏览器。部署多于一个 Pod 时必须使用共享存储（S3、Azure Blob、GCS 或 `ReadWriteMany` 卷）。请为每个后端 Pod 分配至少 2 GB 内存：
+
+```yaml
+resources:
+  requests:
+    memory: "2Gi"
+    cpu: "500m"
+  limits:
+    memory: "4Gi"
+    cpu: "2000m"
+```
+
+**TLS。** 取消注释 `ingress.yaml` 中的 `tls` 配置段并创建对应 Secret（或使用 cert-manager），然后将前端 URL 切换为 `https://` 和 `wss://`：
+
+```bash
+kubectl create secret tls skyvern-tls-secret --cert=path/to/tls.crt --key=path/to/tls.key -n skyvern
+```
+
+**外部数据库。** 移除 `postgres/` 清单文件，并在后端 Secret 中设置 `DATABASE_STRING: "postgresql+psycopg://user:password@your-db-host:5432/skyvern"`。
+
+| 现象 | 排查方式 |
+|---|---|
+| Pod 卡在 `Pending` 状态 | `kubectl describe pod -n skyvern <pod>`：检查节点资源、卷挂载与镜像拉取 |
+| 后端启动即崩溃 | `kubectl logs -n skyvern deployment/skyvern-backend`：检查 LLM 密钥与数据库连接 |
+| UI 显示“Unauthorized” | `VITE_SKYVERN_API_KEY` 与后端密钥不匹配，请重新复制 |
+| Ingress 未正确路由 | `kubectl describe ingress skyvern-ingress -n skyvern` |
+
+上述清单默认不包含身份认证，请在 Ingress 层配置认证，或确保集群不暴露在公网上。运行 `kubectl delete namespace skyvern` 可清理全部资源。
+
+---
+
+## 故障排查 {#troubleshooting}
+
+以下为 LLM 提供商相关错误。Kubernetes 排查请参阅 [Kubernetes](#kubernetes) 章节下的表格。
+
+### "To enable svg shape conversion, please set the Secondary LLM key"
+
+部分操作需要辅助模型。请在环境变量中设置 `SECONDARY_LLM_KEY`：
+
+```bash .env
+SECONDARY_LLM_KEY=OPENAI_GPT5_4
+```
+
+### "Context window exceeded"
+
+页面内容超出了模型的上下文窗口限制。可选解决方式：
+- 换用上下文窗口更大的模型（GPT-5.5、Gemini 3.1 Pro 或 Claude 4.7 Opus）
+- 精简提示词，减少需要分析的页面范围
+- 从内容更少的更具体 URL 启动任务
+
+### "Environment variables LLM_API_KEY are required for LLMProvider ..."
+
+配置的 `LLM_KEY` 未匹配任何已启用的提供商，导致 Skyvern 将其视为通用模型名并要求提供 `LLM_API_KEY`。请核对：
+1. 对应提供商已启用（如 `ENABLE_OPENAI=true` 等）
+2. `LLM_KEY` 的值与支持的模型名称完全一致
+3. 模型名称区分大小写：应为 `OPENAI_GPT5_5`，而非 `openai_gpt5_5`
+
+### 容器日志显示认证错误 {#container-logs-show-authentication-errors}
+
+请检查 API 密钥配置：
+- 确认密钥填写正确且不含多余空格
+- 确认密钥未过期或被吊销
+- 若使用 Azure，确认 `AZURE_API_BASE` 包含完整的 `https://` URL
+
+### 响应速度缓慢 {#slow-response-times}
+
+LLM 调用通常耗时 2–10 秒。耗时过长可能源于：
+- 到提供商的网络延迟
+- 速率限制（提供商可能正在限流）
+- 使用 Ollama 时本地算力资源不足

@@ -1,0 +1,262 @@
+---
+title: 在 Studio 中构建
+description: 在 Studio 中使用 Ember 或手动方式构建和编辑 Skyvern Agent。添加与配置块、定义输入参数、选择引擎、保存版本，并通过文件夹与模板组织 Agent。
+keywords:
+  - Studio
+  - Ember
+  - Copilot
+  - editor
+  - blocks
+  - inputs
+  - parameters
+  - YAML
+  - engine
+  - version history
+  - template
+  - folders
+  - import
+  - export
+---
+
+Studio 是你在应用中打开 Agent 并对其进行构建、修改、运行与监控的工作台。你可以让 Ember 完成构建，也可以自行编辑块，或者在同一个 Agent 中结合使用两种方式。
+
+要打开 Studio，可在 **Agents** → **All Agents** 列表中点击某个 Agent 行内的 **Open in Editor**（铅笔图标），或在侧边栏点击 **New Agent** 创建新的 Agent。直接点击行本身则会打开该 Agent 的历史运行记录。页面路径为 `/agents/<agent id>/studio`。
+
+<img src="/images/cloud/cloud-studio-overview.png" alt="Studio 界面：并排展示 Ember、Browser 与 Editor 面板，顶部栏包含面板切换按钮，右侧为 Inputs 和 Run 按钮" />
+
+## 界面布局 {#the-layout}
+
+Studio 包含五个面板。你可以在顶部栏 Agent 标题旁逐个切换开启或关闭，并支持多个面板并排显示。当窗口宽度小于 720 像素时，Studio 一次仅显示一个面板：可通过面板下方的切换器选择，此时顶部栏仅保留 **Run** 面板的控制项。
+
+| 面板 | 功能说明 |
+|---|---|
+| **Ember** | 对话面板，为你构建和编辑 Agent |
+| **Editor** | 以流程图形式手动编辑 Agent 中的块，支持 **Visual**（可视化）或 **YAML** 视图 |
+| **Browser** | Agent 驱动的浏览器视图：运行时为 **Live**（实时画面），结束后可查看 **Recording**（录屏）和 **Screenshots**（截图） |
+| **Run** | 单次运行的 **Timeline**（时间线）、**Inputs**（输入参数）和 **Outputs**（输出结果）。未打开任何运行时，该按钮显示为 **Past Runs** 并列出历史运行记录。 |
+| **Triggers**（闪电图标） | 当前 Agent 的事件触发器，用于通过已签名的 HTTP 请求启动运行。仅对你有权修改的 Agent 显示（已删除的 Agent 或仅提供 **Make a Copy to Edit** 的只读 Agent 不显示）。详见[事件触发器](/zh/developers/event-triggers)。 |
+
+顶部栏右侧放置着 Agent 的操作控件。打开 Ember 或 Editor 面板时会显示 **Schedule**、**More actions** 和 **Inputs**；打开上述面板或存在未保存更改时会显示保存按钮。当宽度小于 720 像素时，**Schedule** 和 **Inputs** 会收纳至 **More actions** 菜单中。
+
+| 控件 | 功能说明 |
+|---|---|
+| 保存（磁盘图标） | 保存你的手动编辑。图标上的圆点表示存在未保存更改。当 Ember 正在处理请求或应用变更，或正在应用 YAML 编辑时，该按钮会被禁用，悬停提示会说明原因。当 Ember 为避免覆盖更新的变更而暂停保存时（例如在 Ember 提出变更后 Agent 又被修改过），保存按钮仍可点击，点击后会打开 **Save is paused** 对话框说明原因并提供 **Reload and discard my edits** 选项。 |
+| **Schedule**（日历图标） | 列出该 Agent 的定时任务并添加新的定时任务。详见[运行与定时任务](/zh/cloud/runs#schedule-an-agent)。 |
+| **More actions** (⋯) | **Version history**（版本历史）、**Save as Template**（保存为模板）、**Take a tour**（界面导览） |
+| **Inputs** | Agent 每次运行接收的输入参数。详见[输入参数](#inputs)。 |
+| **Run** | 打开运行表单。运行期间显示为 **Stop**，运行结束后显示为 **Re-run**。详见[运行与定时任务](/zh/cloud/runs)。 |
+
+要重命名 Agent，点击左上角标题旁的铅笔图标；点击标题本身则会跳转到该 Agent 的历史运行记录。点击 **Take a tour**（或按 <kbd>Shift</kbd>+<kbd>?</kbd>）可在应用内体验 Studio 引导导览。
+
+<a id="build-with-copilot" style={{ scrollMarginTop: "var(--scroll-mt)" }}></a>
+
+## 使用 Ember 构建 {#build-with-ember}
+
+在 Ember 消息框（"Ask Ember to build or change your workflow…"）中输入需求并发送。Ember 会规划步骤、在 **Browser** 面板中打开目标网站、添加或编辑块，并运行它们进行测试。
+
+Ember 所做的每项修改都会以 **Proposed changes** 卡片形式呈现：
+
+- 卡片会列出每个 **Added**（新增）、**Changed**（修改）或 **Removed**（移除）的块，并标注 **Tested**（已测试）、**Untested**（未测试）、**Test failed**（测试失败）或 **Couldn't test**（无法测试）。**Couldn't test** 表示测试无权使用已连接的账号，并不代表块本身有问题；卡片会提供使用你的账号运行一次测试的选项。
+- **Accept** 会应用这些变更并保存到 Agent 中。
+- **Review** 让你在决定前先将建议的 Agent 与上一版本进行对比。
+- **Reject** 会放弃这些变更，使 Agent 恢复至上一版本。
+- **Always accept**（位于 **Accept** 旁的下拉箭头中）会在当前对话中自动应用 Ember 后续的所有变更而不再逐次询问。点击 **Auto-accepting** 旁的 **Turn off** 即可关闭。
+- **Test end-to-end** 会在真实网站上完整串联运行所有块。
+
+<Warning>
+**Test end-to-end** 会执行真实操作，可能会实际提交表单、下单或发送消息。
+</Warning>
+
+在 Ember 面板中你还可以执行以下操作：
+
+- **附加文件**：点击消息框中的 **+** 按钮上传附件，或附加 PDF / Word（.docx）操作手册（SOP），让 Ember 将其转化为块。
+- **回答问题**：当 Ember 提问时，直接点选预设答案或自行输入回复。
+- **提供登录信息**：当目标网站需要账号时，**Ember needs to sign in** 卡片允许你从 **Saved logins** 中选择已保存的登录信息。详见[凭据与 2FA](/zh/credentials)。
+- **重新开始或回看历史**：**New chat** 开启新对话，**History** 重新打开该 Agent 的历史对话。
+
+如果某次运行失败，Run 面板会提供 **Fix with Ember** 按钮，将失败信息发送给 Ember 进行诊断并提出修复方案。
+
+<img src="/images/cloud/cloud-ember-proposal.png" alt="Ember 回复提取出的帖子内容，并展示标有 Tested 的 Proposed changes 卡片，包含 Accept 及其 Always accept 选项、Review 和 Reject 按钮" />
+
+### 演示任务 {#demonstrate-a-task}
+
+当某个网站的操作流程演示起来比文字描述更直观时，你可以亲自操作一遍，让 Ember 根据你的操作构建块。点击消息框 **+** 菜单或 Editor 添加菜单中的 **Demonstrate task** 即可开始（前提是浏览器已就绪）。如果你直接告诉 Ember 你想演示给它看，它的回复中会附带一张包含 **Start demonstration** 按钮的 **Show Ember how in the browser** 卡片。
+
+在你操作浏览器期间，消息框会显示 **Demonstrating** 及目前已记录的操作数，每一步操作都会记录为一个步骤：包括点击、输入、下拉框选择、按键、页面跳转、将一个元素拖拽到另一个元素上，以及能展开下一步所需控件的悬停操作（例如展开悬停菜单）。多级嵌套菜单会沿展开路径逐级记录悬停；如果悬停没有展开下一步用到的任何控件，则不会被记录。在画布（canvas）或网页自定义滑块上的自由拖动，以及嵌套页面内的拖拽，会标记为 **Drag not recorded**。浏览器原生的滑块或取色器会标记为 **Step not recorded**。当某一步操作的控件在录制早期曾处于隐藏状态，且之前没有任何已记录的悬停能解释其出现时，前一步会标记为 **Reveal not attributed**；如果页面过大无法检查元素显隐，该步骤会标记为 **Reveal check skipped**。
+
+以下两类请求会出现在对话面板而非浏览器中：
+
+- **登录输入**：当你聚焦到密码框或一次性验证码框时，Skyvern 会询问你是否从已保存的登录信息中填充或手动输入。该步骤仅记录字段本身而不记录具体值，显示为 **Fill password (value not recorded)** 或 **Fill one-time code (value not recorded)**。如果未输入就跳过该字段，则不会记录对应步骤。
+- **文件选择**：当页面打开文件选择器时，对话面板会提示你为该字段选择文件，并提供 **Choose file** 和 **Skip** 按钮。你选择的文件会被附加到页面中，且 Ember 会将其设为该 Agent 文件输入参数的默认值。
+
+录制期间，发送按钮会显示为 **Done, build the workflow**。点击后 Ember 会根据你的演示构建 Agent；点击 **Discard** 则会丢弃本次演示。
+
+## 手动编辑块 {#edit-blocks-by-hand}
+
+打开 **Editor** 面板。块会按照界面中从上到下的顺序依次执行。
+
+### 添加块 {#add-a-block}
+
+<Steps>
+  <Step title="打开添加菜单">
+    将鼠标悬停在两个块之间连线上的 **+** 图标上（新建 Agent 时位于 **Start** 下方）。
+  </Step>
+  <Step title="选择 Add Block">
+    菜单提供 **Add Block**（添加块）、**Demonstrate task**（在实时浏览器中亲自演示操作并转为块）和 **Upload SOP**（将 PDF 或 Word (.docx) 操作手册附加给 Ember，并生成一条可编辑后发送的草稿消息）。
+  </Step>
+  <Step title="选择块类型">
+    块库列出了所有可用的块。在 **Search blocks...** 中输入关键词筛选，然后点击某个块即可插入。
+  </Step>
+</Steps>
+
+<img src="/images/cloud/cloud-studio-add-block.png" alt="Editor 中打开的 Block Library，展示搜索框与各类块选项" />
+
+块库包含浏览器类块（如 **Browser Task**、**Extraction** 和 **Login**）、数据类块（如 **Text Prompt**、**文件解析（File Parser）** 和 **Code**）、流程控制类块（**Loop**、**Conditional**、**Wait**、**Terminate**）以及集成类块（**Send Email**、**HTTP Request**、**Google Sheets Read** 与 **Write** 等）。[块参考文档](/zh/reference/blocks)详细说明了每个块及其字段。
+
+列表末尾为 **Apps** 分组，每个应用占一行，已连接的应用排在最前。点击某个应用即可展开其操作列表，点击具体操作即可作为块插入。在搜索框中输入关键词时，所有应用中匹配的操作会优先显示在基础块上方。其中 Google Drive 集成提供上传文件、保存网页下载项至 Drive、列出文件夹内容、新建子目录、移动文件与下载文件等操作。点击底部的 **Browse all apps** 可打开[集成](/zh/cloud/integrations)页面。
+
+### 配置块 {#configure-a-block}
+
+点击任意块即可在右侧块配置边栏中打开其设置。每个块都有一个 **Label**（标签名），该标签同时决定此块的输出名称，后续块可通过 `{{ <label>_output }}` 读取其结果。
+
+点击流程顶部的 **Start** 节点可打开 **Agent Settings**，配置作用于整个 Agent 的全局设置，包括 **Webhook Callback URL**、**Proxy Location**（代理地区）、**Prevent Overlapping Runs**（防止并发重叠运行）和 **Max Run Time (minutes)**（最大运行时间，单位：分钟）。部分设置可在每次运行时通过运行表单覆盖。
+
+<img src="/images/cloud/cloud-studio-block-config.png" alt="Browser Task 块配置界面，显示 URL、Prompt、Engine 选择器及 Advanced Settings" />
+
+### 块操作 {#block-actions}
+
+- **Run this block**（块上的播放按钮）：仅在 Browser 面板中运行当前这一个块，非常适合单步调试。
+- 块上的 **⋯** 菜单（**Block Actions**）：用于复制或删除该块。
+- **Search blocks**（Editor 面板顶部的放大镜图标）：在较长的流程中按名称快速定位到指定块。
+
+### Visual 与 YAML 视图 {#visual-and-yaml}
+
+Editor 面板顶部可在 **Visual**（可视化流程图）与 **YAML**（完整 Agent 文本定义）之间切换。任一视图中的修改都会作用于同一个 Agent。需要复制 Agent 结构或批量修改配置时，YAML 视图最为高效。
+
+### 为每个块选择引擎 {#choose-an-engine-per-block}
+
+浏览器类块提供 **Engine** 设置：
+
+| 选项 | 应用内标注 |
+|---|---|
+| **Default** | 自 2026 年 10 月 1 日起创建的 Agent 默认使用 Skyvern 3.0 运行 |
+| **Skyvern 3.0** | 推荐（Recommended） |
+| **Skyvern 1.0** | 旧版（Legacy） |
+| **OpenAI CUA** | 企业版（Enterprise） |
+| **Anthropic CUA** | 企业版（Enterprise） |
+
+除非某个块明确需要特定引擎，否则保持 **Default** 即可。各引擎的区别详见[核心概念](/zh/concepts#engines)。
+
+## 输入参数 {#inputs}
+
+输入参数（Inputs）是每次运行时会变化的值，例如搜索词、账号或文件。只需定义一次，即可在任意块中引用。
+
+<Steps>
+  <Step title="打开 Inputs">
+    点击顶部栏的 **Inputs**。按钮上的数字角标表示该 Agent 当前包含的输入参数数量。
+  </Step>
+  <Step title="添加输入参数">
+    点击 **Add Input**。填写 **Key**（引用时使用的名称）、可选的 **Description**（描述），并选择 **Value Type**（值类型）。
+  </Step>
+  <Step title="设置默认值（可选）">
+    开启 **Use Default Value**，以便在运行表单和定时任务中自动预填该值。
+  </Step>
+  <Step title="保存">
+    点击 **Save**，随后保存 Agent。
+  </Step>
+</Steps>
+
+<img src="/images/cloud/cloud-studio-inputs.png" alt="Inputs 面板中的 Add Input 表单，展示 Key、Description、Value Type 与 Use Default Value 字段" />
+
+支持的值类型包括 **string**、**credential**、**float**、**integer**、**boolean**、**file** 和 **JSON**。
+
+在任意块的字段中使用双大括号即可引用输入参数：
+
+```text
+Search for {{ search_term }} and open the first result.
+```
+
+### 凭据输入参数 {#credential-inputs}
+
+选择 **credential** 值类型，即可在不将登录信息或机密写入 Agent 定义的前提下安全传入它们。
+
+1. 选择 **Credential Type**：**Password**（密码）、**Secret**（机密）或 **Credit Card**（信用卡）。
+2. 选择 **Source**：**Skyvern**（保存在应用中的凭据）、**Bitwarden**、**1Password**、**Azure Key Vault**，或组织配置的 **Custom Credential Service**。不同来源支持的凭据类型有所不同。
+3. 选择目标凭据，或按所选来源要求填写密钥库详情。
+
+Skyvern 会在运行时读取真实值，并在日志与输出中对其进行脱敏处理。关于保存凭据及连接密钥库，详见[凭据与 2FA](/zh/credentials)。
+
+### 脱敏输入 {#redacted-inputs}
+
+部分输入参数包含必须由 AI 模型读取的个人数据，例如姓名、电话号码或出生日期。将此类输入参数的 **Sensitivity** 设为 **Redacted**，可防止 Skyvern 将该值持久化存储。Inputs 面板会将该参数标记为 **Redacted**。
+
+- 模型仍能正常看到并使用该值。
+- Skyvern 会从所有存储文本（页面 HTML、提示词、模型响应和日志）中移除该值。
+- 匹配策略刻意采用尽力而为的宽松匹配：忽略大小写、电话号码标点及常见日期格式，并且会单独匹配简短姓名中的每个词，因此遮盖范围可能略大于精确原值。
+- 在截图、录屏和实时视图中，只要某次运行在对应网站输入过该值或在 URL 中打开过该值，页面上以文本形式显示该值的位置都会被黑色遮罩覆盖。未传入该值但网站自行展示的内容不会被遮盖；位于图片内部或绘制在 canvas 上的值也不会被遮盖。由于采用相同的宽松匹配规则，简短姓名中的单个词在页面上出现时同样会被遮盖。
+- 仅依赖截图工作的块（**OpenAI CUA** 和 **Anthropic CUA** 引擎）在输入该值后，看到的页面上该位置也将是黑色遮罩而非明文。
+- 如果页面在加载瞬间就显示了该值，录屏中在遮罩生效前可能会露出 1 到 2 帧；截图不受此影响。
+- 工作流从网页打印生成的 PDF 不会被遮罩。
+- 应用中展示的运行输入参数和块输出内容本身不会被修改。
+- 无论 **机密脱敏（Mask Secrets）** 是否开启，该功能均会生效。
+
+密码和 API 密钥应使用[凭据输入参数](#credential-inputs)，而非脱敏输入。
+
+在 API 中，可将工作流参数设置为 `sensitivity: redacted`。
+
+### 每个 Agent 内置的变量 {#values-every-agent-has}
+
+以下名称为系统保留变量，不能用作自定义输入参数的 Key：
+
+| 名称 | 含义 |
+|---|---|
+| `current_date` | 当天 UTC 日期（YYYY-MM-DD） |
+| `workflow_run_id` | 当前运行的 ID |
+| `workflow_id`、`workflow_permanent_id` | 当前 Agent 的 ID |
+| `workflow_title` | 当前 Agent 的标题 |
+| `workflow_run_outputs` | 截至目前所有块输出的 JSON 对象 |
+| `workflow_run_summary` | 截至目前所有块输出的合并摘要 |
+| `current_value`、`current_item`、`current_index` | 仅在 **Loop** 块内部可用：当前迭代项及其从 0 开始的索引 |
+
+## 保存与版本管理 {#save-and-versions}
+
+当你接受 Ember 的修改时，变更会自动保存。你在 Editor 或 YAML 中的手动编辑则需点击保存图标才会保存，保存前会弹出 **Saving Changes** 对话框列出即将变更的内容。
+
+每次保存都会生成一个新版本。点击 **More actions** → **Version history** 可在 **Agent History** 面板中查看所有版本；选中任意两个版本并点击 **Visual Compare** 即可直观对比差异。
+
+## 保存为模板 {#save-as-template}
+
+点击 **More actions** → **Save as Template** 可将该 Agent 添加到组织模板库中。组织内任何成员都可以通过 **All Agents** → **Create** → **From Template** 基于它创建副本。模板 Agent 在列表中会带有书签图标。点击 **Remove from Templates** 可取消模板标记。
+
+## 组织与管理 Agent {#organize-agents}
+
+**Agents** → **All Agents** 列出了组织内的所有 Agent，包含 **ID**、**Title**、**Folder**、**Created At** 和 **Actions** 列（部分组织还会显示 **Created By**）。
+
+<img src="/images/cloud/cloud-agents-list.png" alt="All Agents 页面：展示 Folders 文件夹、搜索框、Import 与 Create 按钮，以及展开的行菜单（含 Open in editor、Run、Move to folder、Duplicate Agent、Save as template、Export 和 Delete）" />
+
+- **Create** → **Blank Agent** 或 **From Template** 用于新建 Agent；点击 **Or start from a description →** 可跳转到 Home 页面使用 Ember 创建。
+- **Folders**：点击 **+ New folder** 创建文件夹，点击文件夹卡片可仅查看该文件夹内的 Agent。每行都会显示其所属文件夹。
+- **Search by title or input...** 可按标题或输入参数筛选列表。
+- 行内快捷按钮可直接在 Studio 中打开 Agent（**Open in Editor**）或立即发起运行（**Create New Run**）。
+
+每行的 **⋯** 菜单提供以下操作：
+
+| 操作 | 说明 |
+|---|---|
+| **Open in editor** | 在 Studio 中打开该 Agent |
+| **Run** | 启动一次新运行 |
+| **Move to folder** | 将 Agent 移入或移出文件夹 |
+| **Duplicate Agent** | 创建该 Agent 的副本 |
+| **Save as template** / **Remove from template** | 将 Agent 添加至或移出组织模板库 |
+| **Export** | 将 Agent 导出下载为 **YAML** 或 **JSON** 文件 |
+| **Delete** | 经确认后删除该 Agent 及其所有[定时任务](/zh/cloud/runs#manage-schedules) |
+
+执行 **Duplicate Agent** 和 **Export** 时，系统会保留 Agent 的请求头名称，但会将所有回显为 `***` 的值置空（详见[高级设置](/zh/cloud/runs#run-an-agent)），并通过提示条列出被置空的项。你需要在副本中，或从导出文件重新导入后的 Agent 中重新填写这些值。
+
+**Import** 支持从 `.yaml`、`.yml`、`.json` 或 `.zip` 文件上传导入一个或多个 Agent；上传 `.pdf` 操作手册（SOP）则会自动转化为一个新的 Agent。
+
+## 下一步 {#next}
+
+- [运行与定时任务](/zh/cloud/runs)：了解运行设置、实时接管、运行历史与定时任务。
+- [块参考文档](/zh/reference/blocks)：查阅所有块及其字段说明。
+- [凭据与 2FA](/zh/credentials)：为你的 Agent 管理登录凭据、机密和 2FA 验证码。

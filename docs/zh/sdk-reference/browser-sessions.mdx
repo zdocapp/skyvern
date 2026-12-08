@@ -1,0 +1,538 @@
+---
+title: "浏览器会话"
+description: "创建和管理持久化的云端浏览器会话。"
+slug: zh/sdk-reference/browser-sessions
+keywords:
+  - "browser session"
+  - "persistent browser"
+---
+
+{/* Generated from the Skyvern SDK source (signatures and docstrings). Do not edit by hand; change the SDK docstrings. */}
+
+浏览器会话是在多次运行之间保持打开状态的云端浏览器，便于任务与 Agent 共享 Cookie 和页面状态。将其 `browser_session_id`（`pbs_…`）传入 `run_task` 或 `run_workflow` 即可复用。
+
+本页中的每个方法都接受 `request_options`（Python）或末尾的 `requestOptions` 参数（TypeScript），用于针对单次调用覆盖超时时间、重试次数或请求头；详见[请求选项](/zh/sdk-reference/overview#request-options)。
+
+---
+
+## create_browser_session
+
+创建一个可在多次运行之间持久化的浏览器会话
+
+<CodeGroup>
+```python Python
+await skyvern.create_browser_session(
+    *,
+    url: str | None = ...,
+    timeout: int | None = ...,
+    proxy_location: CreateBrowserSessionRequestProxyLocation | None = ...,
+    proxy_session_id: str | None = ...,
+    extensions: Sequence[Extensions] | None = ...,
+    browser_type: PersistentBrowserType | None = ...,
+    browser_profile_id: str | None = ...,
+    generate_browser_profile: bool | None = ...,
+) -> BrowserSessionResponse
+```
+
+```typescript TypeScript
+skyvern.createBrowserSession(request?: CreateBrowserSessionRequest): Promise<BrowserSessionResponse>
+```
+</CodeGroup>
+
+**参数**
+
+<ParamField path={"url"} type={"str | None"}>
+独立浏览器会话启动时打开的可选 URL。
+
+仅在传入时发送
+</ParamField>
+
+<ParamField path={"timeout"} type={"int | None"}>
+会话的超时时间（单位：分钟）。超时计时在会话启动后开始生效。取值必须在 5 到 240 之间，默认为 60。
+
+仅在传入时发送
+</ParamField>
+
+<ParamField path={"proxy_location"} type={"CreateBrowserSessionRequestProxyLocation | None"}>
+用于路由浏览器流量的地理代理地区。该功能仅在 Skyvern Cloud 中可用。
+
+仅在传入时发送
+</ParamField>
+
+<ParamField path={"proxy_session_id"} type={"str | None"}>
+由 Skyvern 管理的代理粘性会话 ID（不透明标识符），用于固定 Residential ISP 会话。
+
+仅在传入时发送
+</ParamField>
+
+<ParamField path={"extensions"} type={"Sequence[Extensions] | None"}>
+要在浏览器会话中安装的扩展列表。
+
+仅在传入时发送
+</ParamField>
+
+<ParamField path={"browser_type"} type={"PersistentBrowserType | None"}>
+该会话使用的浏览器类型。
+
+仅在传入时发送
+</ParamField>
+
+<ParamField path={"browser_profile_id"} type={"str | None"}>
+要加载到此会话中的浏览器配置档案 ID（用于恢复 Cookie、`localStorage` 等）。`browser_profile_id` 以 `bp_` 开头。
+
+仅在传入时发送
+</ParamField>
+
+<ParamField path={"generate_browser_profile"} type={"bool | None"}>
+为 `true` 时，会话结束时会将其浏览器配置档案（Cookie、`localStorage` 等）保存到存储中，以便后续转换为可复用的浏览器配置档案。默认为 `false`，以避免为不需要保存的会话存储配置档案。使用 `browser_profile_id` 启动的会话无论此标志为何值，都会持久化其配置档案。
+
+仅在传入时发送
+</ParamField>
+
+**返回值** `BrowserSessionResponse` · TypeScript `Promise<BrowserSessionResponse>`
+
+<Accordion title="BrowserSessionResponse 字段">
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `browser_session_id` | `str` | 浏览器会话的唯一标识符。`browser_session_id` 以 `pbs_` 开头。 |
+| `organization_id` | `str` | 拥有此会话的组织 ID |
+| `status` | `str \| None` | 浏览器会话的当前状态 |
+| `runnable_type` | `str \| None` | 当前与此会话关联的可运行对象类型（工作流、任务等）。`copilot_build_test_prestart` 表示 Ember 在测试运行前预启动的浏览器。 |
+| `runnable_id` | `str \| None` | 当前可运行对象的 ID |
+| `timeout` | `int \| None` | 会话的超时时间（单位：分钟）。超时计时在会话启动后开始生效。默认为 60 分钟。 |
+| `browser_address` | `str \| None` | 用于连接浏览器的 URL |
+| `app_url` | `str \| None` | 浏览器会话页面的 URL |
+| `extensions` | `list["ad-blocker" \| "captcha-solver" \| Any] \| None` | 浏览器会话中已安装的扩展列表。 |
+| `browser_type` | `"msedge" \| "chrome" \| "stealth-chromium" \| None` | 会话所使用的浏览器类型。 |
+| `browser_profile_id` | `str \| None` | 加载到此会话中的浏览器配置档案 ID（如有）。`browser_profile_id` 以 `bp_` 开头。 |
+| `generate_browser_profile` | `bool \| None` | 会话结束时是否保存其浏览器配置档案，以便后续成为可复用的浏览器配置档案。 |
+| `vnc_streaming_supported` | `bool \| None` | 该浏览器会话是否支持 VNC 流式传输 |
+| `download_path` | `str \| None` | 浏览器会话下载文件的路径 |
+| `downloaded_files` | `list[FileInfo] \| None` | 该浏览器会话下载的文件列表 |
+| `recordings` | `list[FileInfo] \| None` | 该浏览器会话的视频录屏列表 |
+| `started_at` | `datetime \| None` | 会话开始的时间戳 |
+| `completed_at` | `datetime \| None` | 会话完成的时间戳 |
+| `created_at` | `datetime` | 会话创建的时间戳（初始请求的时间戳） |
+| `modified_at` | `datetime` | 会话最后修改的时间戳 |
+| `deleted_at` | `datetime \| None` | 会话被删除的时间戳（如适用） |
+
+</Accordion>
+
+**示例**
+
+<CodeGroup>
+```python Python
+import asyncio
+
+from skyvern import Skyvern
+
+
+async def main() -> None:
+    skyvern = Skyvern(api_key="YOUR_API_KEY")
+    result = await skyvern.create_browser_session()
+    print(result)
+
+
+asyncio.run(main())
+```
+
+```typescript TypeScript
+import { Skyvern } from "@skyvern/client";
+
+const skyvern = new Skyvern({ apiKey: "YOUR_API_KEY" });
+const result = await skyvern.createBrowserSession();
+console.log(result);
+```
+</CodeGroup>
+
+---
+
+## get_browser_session
+
+获取指定浏览器会话的详细信息，包括用于 CDP 连接的浏览器地址。
+
+<CodeGroup>
+```python Python
+await skyvern.get_browser_session(browser_session_id: str) -> BrowserSessionResponse
+```
+
+```typescript TypeScript
+skyvern.getBrowserSession(browserSessionId: string): Promise<BrowserSessionResponse>
+```
+</CodeGroup>
+
+**参数**
+
+<ParamField path={"browser_session_id"} type={"str"} required>
+浏览器会话 ID。`browser_session_id` 以 `pbs_` 开头。
+
+TypeScript：`browserSessionId`
+</ParamField>
+
+**返回值** `BrowserSessionResponse` · TypeScript `Promise<BrowserSessionResponse>`
+
+<Accordion title="BrowserSessionResponse 字段">
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `browser_session_id` | `str` | 浏览器会话的唯一标识符。`browser_session_id` 以 `pbs_` 开头。 |
+| `organization_id` | `str` | 拥有此会话的组织 ID |
+| `status` | `str \| None` | 浏览器会话的当前状态 |
+| `runnable_type` | `str \| None` | 当前与此会话关联的可运行对象类型（工作流、任务等）。`copilot_build_test_prestart` 表示 Ember 在测试运行前预启动的浏览器。 |
+| `runnable_id` | `str \| None` | 当前可运行对象的 ID |
+| `timeout` | `int \| None` | 会话的超时时间（单位：分钟）。超时计时在会话启动后开始生效。默认为 60 分钟。 |
+| `browser_address` | `str \| None` | 用于连接浏览器的 URL |
+| `app_url` | `str \| None` | 浏览器会话页面的 URL |
+| `extensions` | `list["ad-blocker" \| "captcha-solver" \| Any] \| None` | 浏览器会话中已安装的扩展列表。 |
+| `browser_type` | `"msedge" \| "chrome" \| "stealth-chromium" \| None` | 会话所使用的浏览器类型。 |
+| `browser_profile_id` | `str \| None` | 加载到此会话中的浏览器配置档案 ID（如有）。`browser_profile_id` 以 `bp_` 开头。 |
+| `generate_browser_profile` | `bool \| None` | 会话结束时是否保存其浏览器配置档案，以便后续成为可复用的浏览器配置档案。 |
+| `vnc_streaming_supported` | `bool \| None` | 该浏览器会话是否支持 VNC 流式传输 |
+| `download_path` | `str \| None` | 浏览器会话下载文件的路径 |
+| `downloaded_files` | `list[FileInfo] \| None` | 该浏览器会话下载的文件列表 |
+| `recordings` | `list[FileInfo] \| None` | 该浏览器会话的视频录屏列表 |
+| `started_at` | `datetime \| None` | 会话开始的时间戳 |
+| `completed_at` | `datetime \| None` | 会话完成的时间戳 |
+| `created_at` | `datetime` | 会话创建的时间戳（初始请求的时间戳） |
+| `modified_at` | `datetime` | 会话最后修改的时间戳 |
+| `deleted_at` | `datetime \| None` | 会话被删除的时间戳（如适用） |
+
+</Accordion>
+
+**示例**
+
+<CodeGroup>
+```python Python
+import asyncio
+
+from skyvern import Skyvern
+
+
+async def main() -> None:
+    skyvern = Skyvern(api_key="YOUR_API_KEY")
+    result = await skyvern.get_browser_session(browser_session_id="pbs_123")
+    print(result)
+
+
+asyncio.run(main())
+```
+
+```typescript TypeScript
+import { Skyvern } from "@skyvern/client";
+
+const skyvern = new Skyvern({ apiKey: "YOUR_API_KEY" });
+const result = await skyvern.getBrowserSession("pbs_123");
+console.log(result);
+```
+</CodeGroup>
+
+---
+
+## get_browser_sessions
+
+获取当前组织下的所有活跃浏览器会话
+
+<CodeGroup>
+```python Python
+await skyvern.get_browser_sessions() -> list[BrowserSessionResponse]
+```
+
+```typescript TypeScript
+skyvern.getBrowserSessions(): Promise<BrowserSessionResponse[]>
+```
+</CodeGroup>
+
+**返回值** `list[BrowserSessionResponse]` · TypeScript `Promise<BrowserSessionResponse[]>`
+
+<Accordion title="BrowserSessionResponse 字段">
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `browser_session_id` | `str` | 浏览器会话的唯一标识符。`browser_session_id` 以 `pbs_` 开头。 |
+| `organization_id` | `str` | 拥有此会话的组织 ID |
+| `status` | `str \| None` | 浏览器会话的当前状态 |
+| `runnable_type` | `str \| None` | 当前与此会话关联的可运行对象类型（工作流、任务等）。`copilot_build_test_prestart` 表示 Ember 在测试运行前预启动的浏览器。 |
+| `runnable_id` | `str \| None` | 当前可运行对象的 ID |
+| `timeout` | `int \| None` | 会话的超时时间（单位：分钟）。超时计时在会话启动后开始生效。默认为 60 分钟。 |
+| `browser_address` | `str \| None` | 用于连接浏览器的 URL |
+| `app_url` | `str \| None` | 浏览器会话页面的 URL |
+| `extensions` | `list["ad-blocker" \| "captcha-solver" \| Any] \| None` | 浏览器会话中已安装的扩展列表。 |
+| `browser_type` | `"msedge" \| "chrome" \| "stealth-chromium" \| None` | 会话所使用的浏览器类型。 |
+| `browser_profile_id` | `str \| None` | 加载到此会话中的浏览器配置档案 ID（如有）。`browser_profile_id` 以 `bp_` 开头。 |
+| `generate_browser_profile` | `bool \| None` | 会话结束时是否保存其浏览器配置档案，以便后续成为可复用的浏览器配置档案。 |
+| `vnc_streaming_supported` | `bool \| None` | 该浏览器会话是否支持 VNC 流式传输 |
+| `download_path` | `str \| None` | 浏览器会话下载文件的路径 |
+| `downloaded_files` | `list[FileInfo] \| None` | 该浏览器会话下载的文件列表 |
+| `recordings` | `list[FileInfo] \| None` | 该浏览器会话的视频录屏列表 |
+| `started_at` | `datetime \| None` | 会话开始的时间戳 |
+| `completed_at` | `datetime \| None` | 会话完成的时间戳 |
+| `created_at` | `datetime` | 会话创建的时间戳（初始请求的时间戳） |
+| `modified_at` | `datetime` | 会话最后修改的时间戳 |
+| `deleted_at` | `datetime \| None` | 会话被删除的时间戳（如适用） |
+
+</Accordion>
+
+**示例**
+
+<CodeGroup>
+```python Python
+import asyncio
+
+from skyvern import Skyvern
+
+
+async def main() -> None:
+    skyvern = Skyvern(api_key="YOUR_API_KEY")
+    result = await skyvern.get_browser_sessions()
+    print(result)
+
+
+asyncio.run(main())
+```
+
+```typescript TypeScript
+import { Skyvern } from "@skyvern/client";
+
+const skyvern = new Skyvern({ apiKey: "YOUR_API_KEY" });
+const result = await skyvern.getBrowserSessions();
+console.log(result);
+```
+</CodeGroup>
+
+---
+
+## update_browser_session
+
+更新正在运行的浏览器会话。目前支持切换 `generate_browser_profile`，该值会在会话结束时被读取以决定是否保存其浏览器配置档案。由外部浏览器服务商托管的会话在创建时即固定该设置，调用此方法将返回 409。
+
+<CodeGroup>
+```python Python
+await skyvern.update_browser_session(
+    browser_session_id: str,
+    *,
+    generate_browser_profile: bool,
+) -> BrowserSessionResponse
+```
+
+```typescript TypeScript
+skyvern.updateBrowserSession(browserSessionId: string, request: UpdateBrowserSessionRequest): Promise<BrowserSessionResponse>
+```
+</CodeGroup>
+
+**参数**
+
+<ParamField path={"browser_session_id"} type={"str"} required>
+浏览器会话 ID。`browser_session_id` 以 `pbs_` 开头。
+
+TypeScript：`browserSessionId`
+</ParamField>
+
+<ParamField path={"generate_browser_profile"} type={"bool"} required>
+启用或禁用在会话结束时保存其浏览器配置档案。只要会话仍处于活跃状态即可随时切换，但由外部浏览器服务商托管的会话除外——其设置在创建时即固定（返回 409）；该值在会话销毁时被读取。
+</ParamField>
+
+**返回值** `BrowserSessionResponse` · TypeScript `Promise<BrowserSessionResponse>`
+
+<Accordion title="BrowserSessionResponse 字段">
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `browser_session_id` | `str` | 浏览器会话的唯一标识符。`browser_session_id` 以 `pbs_` 开头。 |
+| `organization_id` | `str` | 拥有此会话的组织 ID |
+| `status` | `str \| None` | 浏览器会话的当前状态 |
+| `runnable_type` | `str \| None` | 当前与此会话关联的可运行对象类型（工作流、任务等）。`copilot_build_test_prestart` 表示 Ember 在测试运行前预启动的浏览器。 |
+| `runnable_id` | `str \| None` | 当前可运行对象的 ID |
+| `timeout` | `int \| None` | 会话的超时时间（单位：分钟）。超时计时在会话启动后开始生效。默认为 60 分钟。 |
+| `browser_address` | `str \| None` | 用于连接浏览器的 URL |
+| `app_url` | `str \| None` | 浏览器会话页面的 URL |
+| `extensions` | `list["ad-blocker" \| "captcha-solver" \| Any] \| None` | 浏览器会话中已安装的扩展列表。 |
+| `browser_type` | `"msedge" \| "chrome" \| "stealth-chromium" \| None` | 会话所使用的浏览器类型。 |
+| `browser_profile_id` | `str \| None` | 加载到此会话中的浏览器配置档案 ID（如有）。`browser_profile_id` 以 `bp_` 开头。 |
+| `generate_browser_profile` | `bool \| None` | 会话结束时是否保存其浏览器配置档案，以便后续成为可复用的浏览器配置档案。 |
+| `vnc_streaming_supported` | `bool \| None` | 该浏览器会话是否支持 VNC 流式传输 |
+| `download_path` | `str \| None` | 浏览器会话下载文件的路径 |
+| `downloaded_files` | `list[FileInfo] \| None` | 该浏览器会话下载的文件列表 |
+| `recordings` | `list[FileInfo] \| None` | 该浏览器会话的视频录屏列表 |
+| `started_at` | `datetime \| None` | 会话开始的时间戳 |
+| `completed_at` | `datetime \| None` | 会话完成的时间戳 |
+| `created_at` | `datetime` | 会话创建的时间戳（初始请求的时间戳） |
+| `modified_at` | `datetime` | 会话最后修改的时间戳 |
+| `deleted_at` | `datetime \| None` | 会话被删除的时间戳（如适用） |
+
+</Accordion>
+
+**示例**
+
+<CodeGroup>
+```python Python
+import asyncio
+
+from skyvern import Skyvern
+
+
+async def main() -> None:
+    skyvern = Skyvern(api_key="YOUR_API_KEY")
+    result = await skyvern.update_browser_session(
+        browser_session_id="pbs_123",
+        generate_browser_profile=True,
+    )
+    print(result)
+
+
+asyncio.run(main())
+```
+
+```typescript TypeScript
+import { Skyvern } from "@skyvern/client";
+
+const skyvern = new Skyvern({ apiKey: "YOUR_API_KEY" });
+const result = await skyvern.updateBrowserSession("pbs_123", { generate_browser_profile: true });
+console.log(result);
+```
+</CodeGroup>
+
+---
+
+## extend_browser_session
+
+将正在运行的浏览器会话延长指定分钟数。会话创建时的超时时间上限为 240 分钟，可延长一次或多次，总存活时长上限为 360 分钟（6 小时）。新增分钟数将累加到会话当前的截止时间上。若请求的延长时长超过剩余可用额度，将按剩余额度授予并在响应中附带警告。响应中的 `timeout` 字段表示自会话启动起计算的新总时长预算（单位：分钟）。
+
+<CodeGroup>
+```python Python
+await skyvern.extend_browser_session(
+    browser_session_id: str,
+    *,
+    additional_minutes: int,
+) -> BrowserSessionResponse
+```
+
+```typescript TypeScript
+skyvern.extendBrowserSession(browserSessionId: string, request: ExtendBrowserSessionRequest): Promise<BrowserSessionResponse>
+```
+</CodeGroup>
+
+**参数**
+
+<ParamField path={"browser_session_id"} type={"str"} required>
+浏览器会话 ID。`browser_session_id` 以 `pbs_` 开头。
+
+TypeScript：`browserSessionId`
+</ParamField>
+
+<ParamField path={"additional_minutes"} type={"int"} required>
+要累加到会话当前截止时间的分钟数。一个会话可延长一次或多次，自启动起总存活时长上限为 360 分钟（6 小时）；若请求超出剩余可用额度，将按剩余额度授予并在响应中附带警告。
+</ParamField>
+
+**返回值** `BrowserSessionResponse` · TypeScript `Promise<BrowserSessionResponse>`
+
+<Accordion title="BrowserSessionResponse 字段">
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `browser_session_id` | `str` | 浏览器会话的唯一标识符。`browser_session_id` 以 `pbs_` 开头。 |
+| `organization_id` | `str` | 拥有此会话的组织 ID |
+| `status` | `str \| None` | 浏览器会话的当前状态 |
+| `runnable_type` | `str \| None` | 当前与此会话关联的可运行对象类型（工作流、任务等）。`copilot_build_test_prestart` 表示 Ember 在测试运行前预启动的浏览器。 |
+| `runnable_id` | `str \| None` | 当前可运行对象的 ID |
+| `timeout` | `int \| None` | 会话的超时时间（单位：分钟）。超时计时在会话启动后开始生效。默认为 60 分钟。 |
+| `browser_address` | `str \| None` | 用于连接浏览器的 URL |
+| `app_url` | `str \| None` | 浏览器会话页面的 URL |
+| `extensions` | `list["ad-blocker" \| "captcha-solver" \| Any] \| None` | 浏览器会话中已安装的扩展列表。 |
+| `browser_type` | `"msedge" \| "chrome" \| "stealth-chromium" \| None` | 会话所使用的浏览器类型。 |
+| `browser_profile_id` | `str \| None` | 加载到此会话中的浏览器配置档案 ID（如有）。`browser_profile_id` 以 `bp_` 开头。 |
+| `generate_browser_profile` | `bool \| None` | 会话结束时是否保存其浏览器配置档案，以便后续成为可复用的浏览器配置档案。 |
+| `vnc_streaming_supported` | `bool \| None` | 该浏览器会话是否支持 VNC 流式传输 |
+| `download_path` | `str \| None` | 浏览器会话下载文件的路径 |
+| `downloaded_files` | `list[FileInfo] \| None` | 该浏览器会话下载的文件列表 |
+| `recordings` | `list[FileInfo] \| None` | 该浏览器会话的视频录屏列表 |
+| `started_at` | `datetime \| None` | 会话开始的时间戳 |
+| `completed_at` | `datetime \| None` | 会话完成的时间戳 |
+| `created_at` | `datetime` | 会话创建的时间戳（初始请求的时间戳） |
+| `modified_at` | `datetime` | 会话最后修改的时间戳 |
+| `deleted_at` | `datetime \| None` | 会话被删除的时间戳（如适用） |
+
+</Accordion>
+
+**示例**
+
+<CodeGroup>
+```python Python
+import asyncio
+
+from skyvern import Skyvern
+
+
+async def main() -> None:
+    skyvern = Skyvern(api_key="YOUR_API_KEY")
+    result = await skyvern.extend_browser_session(
+        browser_session_id="pbs_123",
+        additional_minutes=60,
+    )
+    print(result)
+
+
+asyncio.run(main())
+```
+
+```typescript TypeScript
+import { Skyvern } from "@skyvern/client";
+
+const skyvern = new Skyvern({ apiKey: "YOUR_API_KEY" });
+const result = await skyvern.extendBrowserSession("pbs_123", { additional_minutes: 60 });
+console.log(result);
+```
+</CodeGroup>
+
+---
+
+## close_browser_session
+
+关闭会话。一旦关闭，该会话将无法再次使用。
+
+<CodeGroup>
+```python Python
+await skyvern.close_browser_session(browser_session_id: str) -> Any | None
+```
+
+```typescript TypeScript
+skyvern.closeBrowserSession(browserSessionId: string): Promise<unknown>
+```
+</CodeGroup>
+
+**参数**
+
+<ParamField path={"browser_session_id"} type={"str"} required>
+要关闭的浏览器会话 ID。关闭浏览器会话时会设置 `completed_at`。`browser_session_id` 以 `pbs_` 开头。
+
+TypeScript：`browserSessionId`
+</ParamField>
+
+**返回值** `Any | None` · TypeScript `Promise<unknown>`
+
+**示例**
+
+<CodeGroup>
+```python Python
+import asyncio
+
+from skyvern import Skyvern
+
+
+async def main() -> None:
+    skyvern = Skyvern(api_key="YOUR_API_KEY")
+    result = await skyvern.close_browser_session(browser_session_id="pbs_123")
+    print(result)
+
+
+asyncio.run(main())
+```
+
+```typescript TypeScript
+import { Skyvern } from "@skyvern/client";
+
+const skyvern = new Skyvern({ apiKey: "YOUR_API_KEY" });
+const result = await skyvern.closeBrowserSession("pbs_123");
+console.log(result);
+```
+</CodeGroup>

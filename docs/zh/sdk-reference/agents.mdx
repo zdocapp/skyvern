@@ -1,0 +1,1439 @@
+---
+title: "Agent"
+description: "创建、运行和管理 Agent（工作流）及其运行记录。"
+slug: zh/sdk-reference/agents
+keywords:
+  - "run_workflow"
+  - "create_workflow"
+  - "agents"
+  - "workflows"
+---
+
+{/* Generated from the Skyvern SDK source (signatures and docstrings). Do not edit by hand; change the SDK docstrings. */}
+
+Agent 是已保存的多步骤自动化流程（在旧版 SDK 和方法名中称为工作流）。Agent ID 以 `wpid_` 开头；Agent 运行 ID 以 `wr_` 开头。
+
+本页中的每个方法都接受 `request_options`（Python）或末尾的 `requestOptions` 参数（TypeScript），用于针对单次调用覆盖超时时间、重试次数或请求头；详见[请求选项](/zh/sdk-reference/overview#request-options)。
+
+## 运行 Agent {#run-an-agent}
+
+### run_workflow
+
+运行一个 Agent
+
+<CodeGroup>
+```python Python
+await skyvern.run_workflow(
+    workflow_id: str,
+    parameters: dict[str, Any] | None = None,
+    template: bool | None = None,
+    title: str | None = None,
+    proxy_location: ProxyLocationInput = None,
+    webhook_url: str | None = None,
+    totp_url: str | None = None,
+    totp_identifier: str | None = None,
+    browser_session_id: str | None = None,
+    max_steps_override: int | None = None,
+    user_agent: str | None = None,
+    browser_profile_id: str | None = None,
+    max_screenshot_scrolls: int | None = None,
+    max_elapsed_time_minutes: int | None = None,
+    extra_http_headers: dict[str, str] | None = None,
+    browser_address: str | None = None,
+    ai_fallback: bool | None = None,
+    run_with: str | None = None,
+    run_metadata: dict[str, str] | None = None,
+    wait_for_completion: bool = False,
+    timeout: float = 1800,
+) -> WorkflowRunResponse
+```
+
+```typescript TypeScript
+skyvern.runWorkflow(request: RunWorkflowOptions): Promise<WorkflowRunResponse>
+```
+</CodeGroup>
+
+**参数**
+
+<ParamField path={"workflow_id"} type={"str"} required>
+Agent 的 ID（`wpid_…`）。
+
+TypeScript：`agent_id`
+</ParamField>
+
+<ParamField path={"parameters"} type={"dict[str, Any] | None"}>
+传递给工作流的参数。
+
+默认值：`None`
+</ParamField>
+
+<ParamField path={"template"} type={"bool | None"}>
+默认值：`None`
+</ParamField>
+
+<ParamField path={"title"} type={"str | None"}>
+本次工作流运行的标题。
+
+默认值：`None`
+</ParamField>
+
+<ParamField path={"proxy_location"} type={"ProxyLocationInput"}>
+用于路由浏览器流量的地理代理地区。该功能仅在 Skyvern Cloud 中可用。
+
+默认值：`None`
+</ParamField>
+
+<ParamField path={"webhook_url"} type={"str | None"}>
+运行结束后用于接收工作流状态更新的 URL。请参阅 https://www.skyvern.com/docs/running-tasks/webhooks-faq 了解 Webhook 常见问题。
+
+默认值：`None`
+</ParamField>
+
+<ParamField path={"totp_url"} type={"str | None"}>
+在工作流运行期间向 Skyvern 提供 TOTP/2FA/MFA 验证码的 URL。请参阅 https://www.skyvern.com/docs/credentials/totp#option-2-get-code-from-your-endpoint 了解更多详情。
+
+默认值：`None`
+</ParamField>
+
+<ParamField path={"totp_identifier"} type={"str | None"}>
+向 Skyvern 推送 TOTP/2FA/MFA 验证码时使用的标识符。请参阅 https://www.skyvern.com/docs/credentials/totp#option-3-push-code-to-skyvern 了解更多详情。
+
+默认值：`None`
+</ParamField>
+
+<ParamField path={"browser_session_id"} type={"str | None"}>
+要复用的 Skyvern 浏览器会话 ID，使本次运行从当前屏幕状态继续执行。
+
+默认值：`None`
+</ParamField>
+
+<ParamField path={"max_steps_override"} type={"int | None"}>
+为本次运行覆盖 Agent 的最大步骤数。
+
+默认值：`None` · TypeScript：`x-max-steps-override`
+</ParamField>
+
+<ParamField path={"user_agent"} type={"str | None"}>
+浏览器发送的 User-Agent 字符串。
+
+默认值：`None` · TypeScript：`x-user-agent`
+</ParamField>
+
+<ParamField path={"browser_profile_id"} type={"str | None"}>
+本次工作流运行要复用的浏览器配置档案 ID。
+
+默认值：`None`
+</ParamField>
+
+<ParamField path={"max_screenshot_scrolls"} type={"int | None"}>
+操作后截图的最大滚动次数。当该值为 `None` 或 `0` 时，仅截取当前视口截图。
+
+默认值：`None`
+</ParamField>
+
+<ParamField path={"max_elapsed_time_minutes"} type={"int | None"}>
+在达到配置的已运行时间（分钟）后使本次工作流运行超时。省略时平台默认值为 240 分钟，最大可配置值为 480 分钟。
+
+默认值：`None`
+</ParamField>
+
+<ParamField path={"extra_http_headers"} type={"dict[str, str] | None"}>
+浏览器请求附带的额外 HTTP 请求头。
+
+默认值：`None`
+</ParamField>
+
+<ParamField path={"browser_address"} type={"str | None"}>
+工作流运行使用的 CDP 地址。
+
+默认值：`None`
+</ParamField>
+
+<ParamField path={"ai_fallback"} type={"bool | None"}>
+工作流运行失败时是否回退到 AI。
+
+默认值：`None`
+</ParamField>
+
+<ParamField path={"run_with"} type={"str | None"}>
+指定使用 Agent 还是代码运行工作流。为 `null` 时继承工作流的设置。
+
+默认值：`None`
+</ParamField>
+
+<ParamField path={"run_metadata"} type={"dict[str, str] | None"}>
+附加到本次工作流运行的字符串键值对元数据，用于分析标签筛选。
+
+默认值：`None`
+</ParamField>
+
+<ParamField path={"wait_for_completion"} type={"bool"}>
+在返回前等待运行达到终态。
+
+默认值：`False` · TypeScript：`waitForCompletion`
+</ParamField>
+
+<ParamField path={"timeout"} type={"float"}>
+等待完成的最长时间（单位：秒）。
+
+默认值：`1800`
+</ParamField>
+
+<ParamField path={"cdp_connect_headers"} type={"Record<string, string | undefined>"}>
+通过 `browser_address` 连接远程浏览器时，仅附加在 CDP WebSocket 握手阶段的 HTTP 请求头。适用于浏览器服务商鉴权（例如 Skyvern Cloud、Browserless 等所需的 `x-api-key`）。这些请求头绝不会被转发到目标网站。
+
+仅限 TypeScript
+</ParamField>
+
+**返回值** `WorkflowRunResponse` · TypeScript `Promise<WorkflowRunResponse>`
+
+<Accordion title="WorkflowRunResponse 字段">
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `run_id` | `str` | 该运行的唯一标识符。任务运行以 `tsk_` 开头，工作流运行以 `wr_` 开头。 |
+| `status` | `"created" \| "queued" \| "running" \| "paused" \| "timed_out" \| "failed" \| "terminated" \| "completed" \| "canceled"` | 运行的当前状态 |
+| `output` | `dict[str, Any \| None] \| list[Any \| None] \| str \| None` | 运行输出的数据（如有）。格式/Schema 取决于运行所提取的数据。 |
+| `downloaded_files` | `list[FileInfo] \| None` | 运行期间下载的文件列表 |
+| `recording_url` | `str \| None` | 运行录屏的 URL |
+| `recording_archived` | `bool \| None` | 当录屏存在但已归档至冷存储且当前无法访问时为 `true`。 |
+| `screenshot_urls` | `list[str] \| None` | 最近 n 张截图的 URL 列表，按时间倒序排列——列表中第一个即为最新截图。 |
+| `failure_reason` | `str \| None` | 当运行失败或被终止时的失败原因 |
+| `created_at` | `datetime` | 该运行的创建时间戳 |
+| `modified_at` | `datetime` | 该运行的最后修改时间戳 |
+| `queued_at` | `datetime \| None` | 该运行进入队列的时间戳 |
+| `started_at` | `datetime \| None` | 该运行开始执行的时间戳 |
+| `finished_at` | `datetime \| None` | 该运行完成的时间戳 |
+| `app_url` | `str \| None` | 可查看该运行的应用界面 URL |
+| `browser_session_id` | `str \| None` | 该运行所使用的 Skyvern 持久化浏览器会话 ID |
+| `browser_profile_id` | `str \| None` | 该运行所使用的浏览器配置档案 ID |
+| `max_screenshot_scrolls` | `int \| None` | 操作后截图的最大滚动次数。为 `None` 或 `0` 时仅截取当前视口截图 |
+| `script_run` | `ScriptRunResponse \| None` | 脚本运行结果 |
+| `errors` | `list[dict[str, Any \| None]] \| None` | 运行过程中的错误列表 |
+| `step_count` | `int \| None` | 该运行已执行的总步骤数 |
+| `run_with` | `str \| None` | 该工作流运行是使用 Agent 还是代码执行 |
+| `ai_fallback` | `bool \| None` | 代码运行失败时是否回退到 AI。 |
+| `script_id` | `str \| None` | 本次工作流运行所使用的缓存脚本 ID（如有）。 |
+| `run_request` | `WorkflowRunRequestOutput \| None` | 启动该工作流运行时使用的原始请求参数 |
+
+</Accordion>
+
+**示例**
+
+<CodeGroup>
+```python Python
+import asyncio
+
+from skyvern import Skyvern
+
+
+async def main() -> None:
+    skyvern = Skyvern(api_key="YOUR_API_KEY")
+    result = await skyvern.run_workflow(workflow_id="wpid_123")
+    print(result)
+
+
+asyncio.run(main())
+```
+
+```typescript TypeScript
+import { Skyvern } from "@skyvern/client";
+
+const skyvern = new Skyvern({ apiKey: "YOUR_API_KEY" });
+const result = await skyvern.runWorkflow({ agent_id: "wpid_123" });
+console.log(result);
+```
+</CodeGroup>
+
+---
+
+### retry_workflow_run
+
+使用原始运行参数重试一次工作流运行。
+
+<CodeGroup>
+```python Python
+await skyvern.retry_workflow_run(
+    workflow_run_id: str,
+    *,
+    otp_request_id: str | None = None,
+    max_steps_override: int | None = None,
+    user_agent: str | None = None,
+) -> WorkflowRunResponse
+```
+
+```typescript TypeScript
+skyvern.retryWorkflowRun(workflowRunId: string, request?: RetryWorkflowRunRequest): Promise<WorkflowRunResponse>
+```
+</CodeGroup>
+
+**参数**
+
+<ParamField path={"workflow_run_id"} type={"str"} required>
+要重试的工作流运行 ID。
+
+TypeScript：`workflowRunId`
+</ParamField>
+
+<ParamField path={"otp_request_id"} type={"str | None"}>
+用于严格绑定 OTP 重试的全新显式标记。省略时保持旧版重试行为。
+
+默认值：`None` · 仅限 Python
+</ParamField>
+
+<ParamField path={"max_steps_override"} type={"int | None"}>
+为本次运行覆盖 Agent 的最大步骤数。
+
+默认值：`None` · TypeScript：`x-max-steps-override`
+</ParamField>
+
+<ParamField path={"user_agent"} type={"str | None"}>
+浏览器发送的 User-Agent 字符串。
+
+默认值：`None` · TypeScript：`x-user-agent`
+</ParamField>
+
+**返回值** `WorkflowRunResponse` · TypeScript `Promise<WorkflowRunResponse>`
+
+<Accordion title="WorkflowRunResponse 字段">
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `run_id` | `str` | 该运行的唯一标识符。任务运行以 `tsk_` 开头，工作流运行以 `wr_` 开头。 |
+| `status` | `"created" \| "queued" \| "running" \| "paused" \| "timed_out" \| "failed" \| "terminated" \| "completed" \| "canceled"` | 运行的当前状态 |
+| `output` | `dict[str, Any \| None] \| list[Any \| None] \| str \| None` | 运行输出的数据（如有）。格式/Schema 取决于运行所提取的数据。 |
+| `downloaded_files` | `list[FileInfo] \| None` | 运行期间下载的文件列表 |
+| `recording_url` | `str \| None` | 运行录屏的 URL |
+| `recording_archived` | `bool \| None` | 当录屏存在但已归档至冷存储且当前无法访问时为 `true`。 |
+| `screenshot_urls` | `list[str] \| None` | 最近 n 张截图的 URL 列表，按时间倒序排列——列表中第一个即为最新截图。 |
+| `failure_reason` | `str \| None` | 当运行失败或被终止时的失败原因 |
+| `created_at` | `datetime` | 该运行的创建时间戳 |
+| `modified_at` | `datetime` | 该运行的最后修改时间戳 |
+| `queued_at` | `datetime \| None` | 该运行进入队列的时间戳 |
+| `started_at` | `datetime \| None` | 该运行开始执行的时间戳 |
+| `finished_at` | `datetime \| None` | 该运行完成的时间戳 |
+| `app_url` | `str \| None` | 可查看该运行的应用界面 URL |
+| `browser_session_id` | `str \| None` | 该运行所使用的 Skyvern 持久化浏览器会话 ID |
+| `browser_profile_id` | `str \| None` | 该运行所使用的浏览器配置档案 ID |
+| `max_screenshot_scrolls` | `int \| None` | 操作后截图的最大滚动次数。为 `None` 或 `0` 时仅截取当前视口截图 |
+| `script_run` | `ScriptRunResponse \| None` | 脚本运行结果 |
+| `errors` | `list[dict[str, Any \| None]] \| None` | 运行过程中的错误列表 |
+| `step_count` | `int \| None` | 该运行已执行的总步骤数 |
+| `run_with` | `str \| None` | 该工作流运行是使用 Agent 还是代码执行 |
+| `ai_fallback` | `bool \| None` | 代码运行失败时是否回退到 AI。 |
+| `script_id` | `str \| None` | 本次工作流运行所使用的缓存脚本 ID（如有）。 |
+| `run_request` | `WorkflowRunRequestOutput \| None` | 启动该工作流运行时使用的原始请求参数 |
+
+</Accordion>
+
+**示例**
+
+<CodeGroup>
+```python Python
+import asyncio
+
+from skyvern import Skyvern
+
+
+async def main() -> None:
+    skyvern = Skyvern(api_key="YOUR_API_KEY")
+    result = await skyvern.retry_workflow_run(workflow_run_id="wr_123")
+    print(result)
+
+
+asyncio.run(main())
+```
+
+```typescript TypeScript
+import { Skyvern } from "@skyvern/client";
+
+const skyvern = new Skyvern({ apiKey: "YOUR_API_KEY" });
+const result = await skyvern.retryWorkflowRun("wr_123");
+console.log(result);
+```
+</CodeGroup>
+
+## 管理 Agent {#manage-agents}
+
+### create_workflow
+
+创建一个新的 Agent
+
+<CodeGroup>
+```python Python
+await skyvern.create_workflow(
+    *,
+    folder_id: str | None = None,
+    json_definition: WorkflowCreateYamlRequest | None = ...,
+    yaml_definition: str | None = ...,
+) -> Workflow
+```
+
+```typescript TypeScript
+skyvern.createWorkflow(request: CreateWorkflowRequest): Promise<Workflow>
+```
+</CodeGroup>
+
+**参数**
+
+<ParamField path={"folder_id"} type={"str | None"}>
+要将该工作流归入的可选文件夹 ID。
+
+默认值：`None`
+</ParamField>
+
+<ParamField path={"json_definition"} type={"WorkflowCreateYamlRequest | None"}>
+JSON 格式的工作流定义。
+
+仅在传入时发送 · TypeScript：`body.json_definition`
+</ParamField>
+
+<ParamField path={"yaml_definition"} type={"str | None"}>
+YAML 格式的工作流定义。
+
+仅在传入时发送 · TypeScript：`body.yaml_definition`
+</ParamField>
+
+<ParamField path={"body"} type={"WorkflowRequest"} required>
+仅限 TypeScript
+</ParamField>
+
+**返回值** `Workflow` · TypeScript `Promise<Workflow>`
+
+<Accordion title="Workflow 字段">
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `workflow_id` | `str` |  |
+| `organization_id` | `str` |  |
+| `title` | `str` |  |
+| `workflow_permanent_id` | `str` |  |
+| `version` | `int` |  |
+| `is_saved_task` | `bool` |  |
+| `is_template` | `bool \| None` |  |
+| `description` | `str \| None` |  |
+| `workflow_definition` | `WorkflowDefinition` |  |
+| `proxy_location` | `"RESIDENTIAL" \| "US-CA" \| "US-NY" \| "US-TX" \| "US-FL" \| "US-WA" \| "RESIDENTIAL_ES" \| "RESIDENTIAL_IE" \| "RESIDENTIAL_GB" \| "RESIDENTIAL_IN" \| "RESIDENTIAL_JP" \| "RESIDENTIAL_FR" \| "RESIDENTIAL_DE" \| "RESIDENTIAL_NZ" \| "RESIDENTIAL_ZA" \| "RESIDENTIAL_AR" \| "RESIDENTIAL_AU" \| "RESIDENTIAL_BR" \| "RESIDENTIAL_TR" \| "RESIDENTIAL_CA" \| "RESIDENTIAL_MX" \| "RESIDENTIAL_IT" \| "RESIDENTIAL_NL" \| "RESIDENTIAL_PH" \| "RESIDENTIAL_KR" \| "RESIDENTIAL_SA" \| "RESIDENTIAL_ISP" \| "NONE" \| Any \| GeoTarget \| dict[str, Any \| None] \| None` |  |
+| `webhook_callback_url` | `str \| None` |  |
+| `totp_verification_url` | `str \| None` |  |
+| `totp_identifier` | `str \| None` |  |
+| `persist_browser_session` | `bool \| None` |  |
+| `pin_saved_session_ip` | `bool \| None` |  |
+| `browser_profile_id` | `str \| None` |  |
+| `browser_profile_key` | `str \| None` |  |
+| `model` | `dict[str, Any \| None] \| None` |  |
+| `status` | `"published" \| "draft" \| "auto_generated" \| "importing" \| "import_failed" \| None` |  |
+| `max_screenshot_scrolls` | `int \| None` |  |
+| `max_elapsed_time_minutes` | `int \| None` |  |
+| `extra_http_headers` | `dict[str, str \| None] \| None` |  |
+| `cdp_connect_headers` | `dict[str, str \| None] \| None` |  |
+| `run_with` | `str \| None` |  |
+| `ai_fallback` | `bool \| None` |  |
+| `cache_key` | `str \| None` |  |
+| `adaptive_caching` | `bool \| None` |  |
+| `enable_self_healing` | `bool \| None` |  |
+| `code_version` | `int \| None` |  |
+| `generate_script_on_terminal` | `bool \| None` |  |
+| `run_sequentially` | `bool \| None` |  |
+| `sequential_key` | `str \| None` |  |
+| `folder_id` | `str \| None` |  |
+| `import_error` | `str \| None` |  |
+| `created_by` | `str \| None` | 创建此版本的主体：用户 ID，或在由 Ember 创建时为 `copilot`。`copilot` 表示 Ember；`copilot_test` 表示 Ember 为测试构建而保存的草稿。 |
+| `edited_by` | `str \| None` | 最后编辑此版本的主体：用户 ID 或 `copilot`。`copilot` 表示 Ember。 |
+| `copilot_authored` | `bool \| None` | 已弃用：与 `ember_authored` 取值相同。 |
+| `ember_authored` | `bool \| None` | 当 Ember 编写过该 Agent 的任意版本时为 true。仅由详情端点填充。 |
+| `created_at` | `datetime` |  |
+| `modified_at` | `datetime` |  |
+| `deleted_at` | `datetime \| None` |  |
+| `agent_id` | `str \| None` | `workflow_permanent_id` 的别名——稳定的 Agent 标识符（以 `wpid_` 开头）。 |
+
+</Accordion>
+
+**示例**
+
+<CodeGroup>
+```python Python
+import asyncio
+
+from skyvern import Skyvern
+
+
+async def main() -> None:
+    skyvern = Skyvern(api_key="YOUR_API_KEY")
+    result = await skyvern.create_workflow(
+        json_definition={
+            "title": "Hacker News top post",
+            "workflow_definition": {
+                "parameters": [],
+                "blocks": [
+                    {
+                        "block_type": "task",
+                        "label": "top_post",
+                        "url": "https://news.ycombinator.com",
+                        "navigation_goal": "Find the top post and return its title",
+                    },
+                ],
+            },
+        },
+    )
+    print(result)
+
+
+asyncio.run(main())
+```
+
+```typescript TypeScript
+import { Skyvern } from "@skyvern/client";
+
+const skyvern = new Skyvern({ apiKey: "YOUR_API_KEY" });
+const result = await skyvern.createWorkflow({
+    body: {
+        json_definition: {
+            title: "Hacker News top post",
+            workflow_definition: {
+                parameters: [],
+                blocks: [
+                    {
+                        block_type: "task",
+                        label: "top_post",
+                        url: "https://news.ycombinator.com",
+                        navigation_goal: "Find the top post and return its title",
+                    },
+                ],
+            },
+        },
+    },
+});
+console.log(result);
+```
+</CodeGroup>
+
+---
+
+### get_workflow
+
+按 ID 获取 Agent
+
+<CodeGroup>
+```python Python
+await skyvern.get_workflow(
+    workflow_permanent_id: str,
+    *,
+    version: int | None = None,
+    template: bool | None = None,
+) -> Workflow
+```
+
+```typescript TypeScript
+skyvern.getWorkflow(workflowPermanentId: string, request?: GetWorkflowRequest): Promise<Workflow>
+```
+</CodeGroup>
+
+**参数**
+
+<ParamField path={"workflow_permanent_id"} type={"str"} required>
+Agent 的 ID（`wpid_…`）。
+
+TypeScript：`workflowPermanentId`
+</ParamField>
+
+<ParamField path={"version"} type={"int | None"}>
+默认值：`None`
+</ParamField>
+
+<ParamField path={"template"} type={"bool | None"}>
+默认值：`None`
+</ParamField>
+
+**返回值** `Workflow` · TypeScript `Promise<Workflow>`
+
+<Accordion title="Workflow 字段">
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `workflow_id` | `str` |  |
+| `organization_id` | `str` |  |
+| `title` | `str` |  |
+| `workflow_permanent_id` | `str` |  |
+| `version` | `int` |  |
+| `is_saved_task` | `bool` |  |
+| `is_template` | `bool \| None` |  |
+| `description` | `str \| None` |  |
+| `workflow_definition` | `WorkflowDefinition` |  |
+| `proxy_location` | `"RESIDENTIAL" \| "US-CA" \| "US-NY" \| "US-TX" \| "US-FL" \| "US-WA" \| "RESIDENTIAL_ES" \| "RESIDENTIAL_IE" \| "RESIDENTIAL_GB" \| "RESIDENTIAL_IN" \| "RESIDENTIAL_JP" \| "RESIDENTIAL_FR" \| "RESIDENTIAL_DE" \| "RESIDENTIAL_NZ" \| "RESIDENTIAL_ZA" \| "RESIDENTIAL_AR" \| "RESIDENTIAL_AU" \| "RESIDENTIAL_BR" \| "RESIDENTIAL_TR" \| "RESIDENTIAL_CA" \| "RESIDENTIAL_MX" \| "RESIDENTIAL_IT" \| "RESIDENTIAL_NL" \| "RESIDENTIAL_PH" \| "RESIDENTIAL_KR" \| "RESIDENTIAL_SA" \| "RESIDENTIAL_ISP" \| "NONE" \| Any \| GeoTarget \| dict[str, Any \| None] \| None` |  |
+| `webhook_callback_url` | `str \| None` |  |
+| `totp_verification_url` | `str \| None` |  |
+| `totp_identifier` | `str \| None` |  |
+| `persist_browser_session` | `bool \| None` |  |
+| `pin_saved_session_ip` | `bool \| None` |  |
+| `browser_profile_id` | `str \| None` |  |
+| `browser_profile_key` | `str \| None` |  |
+| `model` | `dict[str, Any \| None] \| None` |  |
+| `status` | `"published" \| "draft" \| "auto_generated" \| "importing" \| "import_failed" \| None` |  |
+| `max_screenshot_scrolls` | `int \| None` |  |
+| `max_elapsed_time_minutes` | `int \| None` |  |
+| `extra_http_headers` | `dict[str, str \| None] \| None` |  |
+| `cdp_connect_headers` | `dict[str, str \| None] \| None` |  |
+| `run_with` | `str \| None` |  |
+| `ai_fallback` | `bool \| None` |  |
+| `cache_key` | `str \| None` |  |
+| `adaptive_caching` | `bool \| None` |  |
+| `enable_self_healing` | `bool \| None` |  |
+| `code_version` | `int \| None` |  |
+| `generate_script_on_terminal` | `bool \| None` |  |
+| `run_sequentially` | `bool \| None` |  |
+| `sequential_key` | `str \| None` |  |
+| `folder_id` | `str \| None` |  |
+| `import_error` | `str \| None` |  |
+| `created_by` | `str \| None` | 创建此版本的主体：用户 ID，或在由 Ember 创建时为 `copilot`。`copilot` 表示 Ember；`copilot_test` 表示 Ember 为测试构建而保存的草稿。 |
+| `edited_by` | `str \| None` | 最后编辑此版本的主体：用户 ID 或 `copilot`。`copilot` 表示 Ember。 |
+| `copilot_authored` | `bool \| None` | 已弃用：与 `ember_authored` 取值相同。 |
+| `ember_authored` | `bool \| None` | 当 Ember 编写过该 Agent 的任意版本时为 true。仅由详情端点填充。 |
+| `created_at` | `datetime` |  |
+| `modified_at` | `datetime` |  |
+| `deleted_at` | `datetime \| None` |  |
+| `agent_id` | `str \| None` | `workflow_permanent_id` 的别名——稳定的 Agent 标识符（以 `wpid_` 开头）。 |
+
+</Accordion>
+
+**示例**
+
+<CodeGroup>
+```python Python
+import asyncio
+
+from skyvern import Skyvern
+
+
+async def main() -> None:
+    skyvern = Skyvern(api_key="YOUR_API_KEY")
+    result = await skyvern.get_workflow(workflow_permanent_id="wpid_123")
+    print(result)
+
+
+asyncio.run(main())
+```
+
+```typescript TypeScript
+import { Skyvern } from "@skyvern/client";
+
+const skyvern = new Skyvern({ apiKey: "YOUR_API_KEY" });
+const result = await skyvern.getWorkflow("wpid_123");
+console.log(result);
+```
+</CodeGroup>
+
+---
+
+### get_workflows
+
+获取当前组织下所有工作流的最新版本。
+
+搜索语义：
+- 如果提供了 `search_key`，其值将作为统一搜索词，匹配 `workflows.title`、`folders.title` 以及工作流参数元数据（`WorkflowParameterModel` 的 `key`、`description` 和 `default_value`）。
+- 如果未提供 `search_key`，则回退至已弃用的 `title` 参数（仅按标题搜索）。
+- 参数元数据搜索会自动排除所有参数表中已软删除的参数行。
+
+<CodeGroup>
+```python Python
+await skyvern.get_workflows(
+    *,
+    page: int | None = None,
+    page_size: int | None = None,
+    only_saved_tasks: bool | None = None,
+    only_workflows: bool | None = None,
+    only_templates: bool | None = None,
+    search_key: str | None = None,
+    title: str | None = None,
+    folder_id: str | None = None,
+    status: WorkflowStatus | Sequence[WorkflowStatus] | None = None,
+    tags: str | Sequence[str] | None = None,
+    template: bool | None = None,
+) -> list[Workflow]
+```
+
+```typescript TypeScript
+skyvern.getWorkflows(request?: GetWorkflowsRequest): Promise<Workflow[]>
+```
+</CodeGroup>
+
+**参数**
+
+<ParamField path={"page"} type={"int | None"}>
+默认值：`None`
+</ParamField>
+
+<ParamField path={"page_size"} type={"int | None"}>
+默认值：`None`
+</ParamField>
+
+<ParamField path={"only_saved_tasks"} type={"bool | None"}>
+默认值：`None`
+</ParamField>
+
+<ParamField path={"only_workflows"} type={"bool | None"}>
+默认值：`None`
+</ParamField>
+
+<ParamField path={"only_templates"} type={"bool | None"}>
+默认值：`None`
+</ParamField>
+
+<ParamField path={"search_key"} type={"str | None"}>
+不区分大小写的子串搜索，覆盖工作流标题、文件夹名称以及参数元数据（`key`、`description`、`default_value`）。只要上述任意字段匹配，即返回该工作流。已软删除的参数定义会被排除。优先级高于已弃用的 `title` 参数。
+
+默认值：`None`
+</ParamField>
+
+<ParamField path={"title"} type={"str | None"}>
+已弃用：请改用 `search_key`。未提供 `search_key` 时回退至仅按标题搜索。
+
+默认值：`None`
+</ParamField>
+
+<ParamField path={"folder_id"} type={"str | None"}>
+按文件夹 ID 筛选工作流。
+
+默认值：`None`
+</ParamField>
+
+<ParamField path={"status"} type={"WorkflowStatus | Sequence[WorkflowStatus] | None"}>
+默认值：`None`
+</ParamField>
+
+<ParamField path={"tags"} type={"str | Sequence[str] | None"}>
+按标签筛选。每个条件可以是单个标签（`production`）、分组通配（`env:*`）或「分组:标签」（`env:prod`）。可重复传参或用逗号分隔（`?tags=env:prod,env:staging`）。不同条件之间为 AND 逻辑，同一分组内的多个标签之间为 OR 逻辑（`?tags=customer:acme,env:prod,env:staging` → `customer=acme` 且 `env` 属于 `prod` 或 `staging`）。单个标签条件会匹配任意分组或无分组中的同名标签。仅匹配当前标签值。不支持与 `template=true` 同时使用。
+
+默认值：`None`
+</ParamField>
+
+<ParamField path={"template"} type={"bool | None"}>
+默认值：`None`
+</ParamField>
+
+**返回值** `list[Workflow]` · TypeScript `Promise<Workflow[]>`
+
+<Accordion title="Workflow 字段">
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `workflow_id` | `str` |  |
+| `organization_id` | `str` |  |
+| `title` | `str` |  |
+| `workflow_permanent_id` | `str` |  |
+| `version` | `int` |  |
+| `is_saved_task` | `bool` |  |
+| `is_template` | `bool \| None` |  |
+| `description` | `str \| None` |  |
+| `workflow_definition` | `WorkflowDefinition` |  |
+| `proxy_location` | `"RESIDENTIAL" \| "US-CA" \| "US-NY" \| "US-TX" \| "US-FL" \| "US-WA" \| "RESIDENTIAL_ES" \| "RESIDENTIAL_IE" \| "RESIDENTIAL_GB" \| "RESIDENTIAL_IN" \| "RESIDENTIAL_JP" \| "RESIDENTIAL_FR" \| "RESIDENTIAL_DE" \| "RESIDENTIAL_NZ" \| "RESIDENTIAL_ZA" \| "RESIDENTIAL_AR" \| "RESIDENTIAL_AU" \| "RESIDENTIAL_BR" \| "RESIDENTIAL_TR" \| "RESIDENTIAL_CA" \| "RESIDENTIAL_MX" \| "RESIDENTIAL_IT" \| "RESIDENTIAL_NL" \| "RESIDENTIAL_PH" \| "RESIDENTIAL_KR" \| "RESIDENTIAL_SA" \| "RESIDENTIAL_ISP" \| "NONE" \| Any \| GeoTarget \| dict[str, Any \| None] \| None` |  |
+| `webhook_callback_url` | `str \| None` |  |
+| `totp_verification_url` | `str \| None` |  |
+| `totp_identifier` | `str \| None` |  |
+| `persist_browser_session` | `bool \| None` |  |
+| `pin_saved_session_ip` | `bool \| None` |  |
+| `browser_profile_id` | `str \| None` |  |
+| `browser_profile_key` | `str \| None` |  |
+| `model` | `dict[str, Any \| None] \| None` |  |
+| `status` | `"published" \| "draft" \| "auto_generated" \| "importing" \| "import_failed" \| None` |  |
+| `max_screenshot_scrolls` | `int \| None` |  |
+| `max_elapsed_time_minutes` | `int \| None` |  |
+| `extra_http_headers` | `dict[str, str \| None] \| None` |  |
+| `cdp_connect_headers` | `dict[str, str \| None] \| None` |  |
+| `run_with` | `str \| None` |  |
+| `ai_fallback` | `bool \| None` |  |
+| `cache_key` | `str \| None` |  |
+| `adaptive_caching` | `bool \| None` |  |
+| `enable_self_healing` | `bool \| None` |  |
+| `code_version` | `int \| None` |  |
+| `generate_script_on_terminal` | `bool \| None` |  |
+| `run_sequentially` | `bool \| None` |  |
+| `sequential_key` | `str \| None` |  |
+| `folder_id` | `str \| None` |  |
+| `import_error` | `str \| None` |  |
+| `created_by` | `str \| None` | 创建此版本的主体：用户 ID，或在由 Ember 创建时为 `copilot`。`copilot` 表示 Ember；`copilot_test` 表示 Ember 为测试构建而保存的草稿。 |
+| `edited_by` | `str \| None` | 最后编辑此版本的主体：用户 ID 或 `copilot`。`copilot` 表示 Ember。 |
+| `copilot_authored` | `bool \| None` | 已弃用：与 `ember_authored` 取值相同。 |
+| `ember_authored` | `bool \| None` | 当 Ember 编写过该 Agent 的任意版本时为 true。仅由详情端点填充。 |
+| `created_at` | `datetime` |  |
+| `modified_at` | `datetime` |  |
+| `deleted_at` | `datetime \| None` |  |
+| `agent_id` | `str \| None` | `workflow_permanent_id` 的别名——稳定的 Agent 标识符（以 `wpid_` 开头）。 |
+
+</Accordion>
+
+**示例**
+
+<CodeGroup>
+```python Python
+import asyncio
+
+from skyvern import Skyvern
+
+
+async def main() -> None:
+    skyvern = Skyvern(api_key="YOUR_API_KEY")
+    result = await skyvern.get_workflows()
+    print(result)
+
+
+asyncio.run(main())
+```
+
+```typescript TypeScript
+import { Skyvern } from "@skyvern/client";
+
+const skyvern = new Skyvern({ apiKey: "YOUR_API_KEY" });
+const result = await skyvern.getWorkflows();
+console.log(result);
+```
+</CodeGroup>
+
+---
+
+### get_workflow_versions
+
+按永久 ID 获取工作流的所有版本。
+
+<CodeGroup>
+```python Python
+await skyvern.get_workflow_versions(
+    workflow_permanent_id: str,
+    *,
+    template: bool | None = None,
+) -> list[Workflow]
+```
+
+```typescript TypeScript
+skyvern.getWorkflowVersions(workflowPermanentId: string, request?: GetWorkflowVersionsRequest): Promise<Workflow[]>
+```
+</CodeGroup>
+
+**参数**
+
+<ParamField path={"workflow_permanent_id"} type={"str"} required>
+Agent 的 ID（`wpid_…`）。
+
+TypeScript：`workflowPermanentId`
+</ParamField>
+
+<ParamField path={"template"} type={"bool | None"}>
+默认值：`None`
+</ParamField>
+
+**返回值** `list[Workflow]` · TypeScript `Promise<Workflow[]>`
+
+<Accordion title="Workflow 字段">
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `workflow_id` | `str` |  |
+| `organization_id` | `str` |  |
+| `title` | `str` |  |
+| `workflow_permanent_id` | `str` |  |
+| `version` | `int` |  |
+| `is_saved_task` | `bool` |  |
+| `is_template` | `bool \| None` |  |
+| `description` | `str \| None` |  |
+| `workflow_definition` | `WorkflowDefinition` |  |
+| `proxy_location` | `"RESIDENTIAL" \| "US-CA" \| "US-NY" \| "US-TX" \| "US-FL" \| "US-WA" \| "RESIDENTIAL_ES" \| "RESIDENTIAL_IE" \| "RESIDENTIAL_GB" \| "RESIDENTIAL_IN" \| "RESIDENTIAL_JP" \| "RESIDENTIAL_FR" \| "RESIDENTIAL_DE" \| "RESIDENTIAL_NZ" \| "RESIDENTIAL_ZA" \| "RESIDENTIAL_AR" \| "RESIDENTIAL_AU" \| "RESIDENTIAL_BR" \| "RESIDENTIAL_TR" \| "RESIDENTIAL_CA" \| "RESIDENTIAL_MX" \| "RESIDENTIAL_IT" \| "RESIDENTIAL_NL" \| "RESIDENTIAL_PH" \| "RESIDENTIAL_KR" \| "RESIDENTIAL_SA" \| "RESIDENTIAL_ISP" \| "NONE" \| Any \| GeoTarget \| dict[str, Any \| None] \| None` |  |
+| `webhook_callback_url` | `str \| None` |  |
+| `totp_verification_url` | `str \| None` |  |
+| `totp_identifier` | `str \| None` |  |
+| `persist_browser_session` | `bool \| None` |  |
+| `pin_saved_session_ip` | `bool \| None` |  |
+| `browser_profile_id` | `str \| None` |  |
+| `browser_profile_key` | `str \| None` |  |
+| `model` | `dict[str, Any \| None] \| None` |  |
+| `status` | `"published" \| "draft" \| "auto_generated" \| "importing" \| "import_failed" \| None` |  |
+| `max_screenshot_scrolls` | `int \| None` |  |
+| `max_elapsed_time_minutes` | `int \| None` |  |
+| `extra_http_headers` | `dict[str, str \| None] \| None` |  |
+| `cdp_connect_headers` | `dict[str, str \| None] \| None` |  |
+| `run_with` | `str \| None` |  |
+| `ai_fallback` | `bool \| None` |  |
+| `cache_key` | `str \| None` |  |
+| `adaptive_caching` | `bool \| None` |  |
+| `enable_self_healing` | `bool \| None` |  |
+| `code_version` | `int \| None` |  |
+| `generate_script_on_terminal` | `bool \| None` |  |
+| `run_sequentially` | `bool \| None` |  |
+| `sequential_key` | `str \| None` |  |
+| `folder_id` | `str \| None` |  |
+| `import_error` | `str \| None` |  |
+| `created_by` | `str \| None` | 创建此版本的主体：用户 ID，或在由 Ember 创建时为 `copilot`。`copilot` 表示 Ember；`copilot_test` 表示 Ember 为测试构建而保存的草稿。 |
+| `edited_by` | `str \| None` | 最后编辑此版本的主体：用户 ID 或 `copilot`。`copilot` 表示 Ember。 |
+| `copilot_authored` | `bool \| None` | 已弃用：与 `ember_authored` 取值相同。 |
+| `ember_authored` | `bool \| None` | 当 Ember 编写过该 Agent 的任意版本时为 true。仅由详情端点填充。 |
+| `created_at` | `datetime` |  |
+| `modified_at` | `datetime` |  |
+| `deleted_at` | `datetime \| None` |  |
+| `agent_id` | `str \| None` | `workflow_permanent_id` 的别名——稳定的 Agent 标识符（以 `wpid_` 开头）。 |
+
+</Accordion>
+
+**示例**
+
+<CodeGroup>
+```python Python
+import asyncio
+
+from skyvern import Skyvern
+
+
+async def main() -> None:
+    skyvern = Skyvern(api_key="YOUR_API_KEY")
+    result = await skyvern.get_workflow_versions(workflow_permanent_id="wpid_123")
+    print(result)
+
+
+asyncio.run(main())
+```
+
+```typescript TypeScript
+import { Skyvern } from "@skyvern/client";
+
+const skyvern = new Skyvern({ apiKey: "YOUR_API_KEY" });
+const result = await skyvern.getWorkflowVersions("wpid_123");
+console.log(result);
+```
+</CodeGroup>
+
+---
+
+### update_workflow
+
+更新一个 Agent
+
+<CodeGroup>
+```python Python
+await skyvern.update_workflow(
+    workflow_id: str,
+    *,
+    json_definition: WorkflowCreateYamlRequest | None = ...,
+    yaml_definition: str | None = ...,
+) -> Workflow
+```
+
+```typescript TypeScript
+skyvern.updateWorkflow(workflowId: string, request: WorkflowRequest): Promise<Workflow>
+```
+</CodeGroup>
+
+**参数**
+
+<ParamField path={"workflow_id"} type={"str"} required>
+要更新的 Agent ID，以 `wpid_` 开头。
+
+TypeScript：`workflowId`
+</ParamField>
+
+<ParamField path={"json_definition"} type={"WorkflowCreateYamlRequest | None"}>
+JSON 格式的工作流定义。
+
+仅在传入时发送
+</ParamField>
+
+<ParamField path={"yaml_definition"} type={"str | None"}>
+YAML 格式的工作流定义。
+
+仅在传入时发送
+</ParamField>
+
+**返回值** `Workflow` · TypeScript `Promise<Workflow>`
+
+<Accordion title="Workflow 字段">
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `workflow_id` | `str` |  |
+| `organization_id` | `str` |  |
+| `title` | `str` |  |
+| `workflow_permanent_id` | `str` |  |
+| `version` | `int` |  |
+| `is_saved_task` | `bool` |  |
+| `is_template` | `bool \| None` |  |
+| `description` | `str \| None` |  |
+| `workflow_definition` | `WorkflowDefinition` |  |
+| `proxy_location` | `"RESIDENTIAL" \| "US-CA" \| "US-NY" \| "US-TX" \| "US-FL" \| "US-WA" \| "RESIDENTIAL_ES" \| "RESIDENTIAL_IE" \| "RESIDENTIAL_GB" \| "RESIDENTIAL_IN" \| "RESIDENTIAL_JP" \| "RESIDENTIAL_FR" \| "RESIDENTIAL_DE" \| "RESIDENTIAL_NZ" \| "RESIDENTIAL_ZA" \| "RESIDENTIAL_AR" \| "RESIDENTIAL_AU" \| "RESIDENTIAL_BR" \| "RESIDENTIAL_TR" \| "RESIDENTIAL_CA" \| "RESIDENTIAL_MX" \| "RESIDENTIAL_IT" \| "RESIDENTIAL_NL" \| "RESIDENTIAL_PH" \| "RESIDENTIAL_KR" \| "RESIDENTIAL_SA" \| "RESIDENTIAL_ISP" \| "NONE" \| Any \| GeoTarget \| dict[str, Any \| None] \| None` |  |
+| `webhook_callback_url` | `str \| None` |  |
+| `totp_verification_url` | `str \| None` |  |
+| `totp_identifier` | `str \| None` |  |
+| `persist_browser_session` | `bool \| None` |  |
+| `pin_saved_session_ip` | `bool \| None` |  |
+| `browser_profile_id` | `str \| None` |  |
+| `browser_profile_key` | `str \| None` |  |
+| `model` | `dict[str, Any \| None] \| None` |  |
+| `status` | `"published" \| "draft" \| "auto_generated" \| "importing" \| "import_failed" \| None` |  |
+| `max_screenshot_scrolls` | `int \| None` |  |
+| `max_elapsed_time_minutes` | `int \| None` |  |
+| `extra_http_headers` | `dict[str, str \| None] \| None` |  |
+| `cdp_connect_headers` | `dict[str, str \| None] \| None` |  |
+| `run_with` | `str \| None` |  |
+| `ai_fallback` | `bool \| None` |  |
+| `cache_key` | `str \| None` |  |
+| `adaptive_caching` | `bool \| None` |  |
+| `enable_self_healing` | `bool \| None` |  |
+| `code_version` | `int \| None` |  |
+| `generate_script_on_terminal` | `bool \| None` |  |
+| `run_sequentially` | `bool \| None` |  |
+| `sequential_key` | `str \| None` |  |
+| `folder_id` | `str \| None` |  |
+| `import_error` | `str \| None` |  |
+| `created_by` | `str \| None` | 创建此版本的主体：用户 ID，或在由 Ember 创建时为 `copilot`。`copilot` 表示 Ember；`copilot_test` 表示 Ember 为测试构建而保存的草稿。 |
+| `edited_by` | `str \| None` | 最后编辑此版本的主体：用户 ID 或 `copilot`。`copilot` 表示 Ember。 |
+| `copilot_authored` | `bool \| None` | 已弃用：与 `ember_authored` 取值相同。 |
+| `ember_authored` | `bool \| None` | 当 Ember 编写过该 Agent 的任意版本时为 true。仅由详情端点填充。 |
+| `created_at` | `datetime` |  |
+| `modified_at` | `datetime` |  |
+| `deleted_at` | `datetime \| None` |  |
+| `agent_id` | `str \| None` | `workflow_permanent_id` 的别名——稳定的 Agent 标识符（以 `wpid_` 开头）。 |
+
+</Accordion>
+
+**示例**
+
+<CodeGroup>
+```python Python
+import asyncio
+
+from skyvern import Skyvern
+
+
+async def main() -> None:
+    skyvern = Skyvern(api_key="YOUR_API_KEY")
+    result = await skyvern.update_workflow(
+        workflow_id="wpid_123",
+        json_definition={
+            "title": "Hacker News top post",
+            "workflow_definition": {
+                "parameters": [],
+                "blocks": [
+                    {
+                        "block_type": "task",
+                        "label": "top_post",
+                        "url": "https://news.ycombinator.com",
+                        "navigation_goal": "Find the top post and return its title and URL",
+                    },
+                ],
+            },
+        },
+    )
+    print(result)
+
+
+asyncio.run(main())
+```
+
+```typescript TypeScript
+import { Skyvern } from "@skyvern/client";
+
+const skyvern = new Skyvern({ apiKey: "YOUR_API_KEY" });
+const result = await skyvern.updateWorkflow("wpid_123", {
+    json_definition: {
+        title: "Hacker News top post",
+        workflow_definition: {
+            parameters: [],
+            blocks: [
+                {
+                    block_type: "task",
+                    label: "top_post",
+                    url: "https://news.ycombinator.com",
+                    navigation_goal: "Find the top post and return its title and URL",
+                },
+            ],
+        },
+    },
+});
+console.log(result);
+```
+</CodeGroup>
+
+---
+
+### delete_workflow
+
+删除一个 Agent
+
+<CodeGroup>
+```python Python
+await skyvern.delete_workflow(workflow_id: str) -> Any | None
+```
+
+```typescript TypeScript
+skyvern.deleteWorkflow(workflowId: string): Promise<unknown>
+```
+</CodeGroup>
+
+**参数**
+
+<ParamField path={"workflow_id"} type={"str"} required>
+要删除的 Agent ID，以 `wpid_` 开头。
+
+TypeScript：`workflowId`
+</ParamField>
+
+**返回值** `Any | None` · TypeScript `Promise<unknown>`
+
+**示例**
+
+<CodeGroup>
+```python Python
+import asyncio
+
+from skyvern import Skyvern
+
+
+async def main() -> None:
+    skyvern = Skyvern(api_key="YOUR_API_KEY")
+    result = await skyvern.delete_workflow(workflow_id="wpid_123")
+    print(result)
+
+
+asyncio.run(main())
+```
+
+```typescript TypeScript
+import { Skyvern } from "@skyvern/client";
+
+const skyvern = new Skyvern({ apiKey: "YOUR_API_KEY" });
+const result = await skyvern.deleteWorkflow("wpid_123");
+console.log(result);
+```
+</CodeGroup>
+
+## Agent 运行 {#agent-runs}
+
+### get_workflow_runs
+
+列出当前组织下所有工作流的运行记录。
+
+结果支持分页，并可按 **status**、**search_key** 和 **error_code** 进行筛选。所有筛选条件均使用 **AND** 逻辑组合——只有同时满足全部所传条件的运行记录才会被返回。
+
+**search_key**
+
+不区分大小写的子串搜索，匹配以下**任意**字段：
+
+| 搜索字段 | 说明 |
+|---|---|
+| `workflow_run_id` | 唯一运行标识符（例如 `wr_123…`） |
+| 参数 **key** | 与该运行关联的任意工作流参数定义的 `key` |
+| 参数 **description** | 任意工作流参数定义的 `description` |
+| 运行参数 **value** | 创建运行时为任意参数传入的实际值 |
+| `extra_http_headers` | 附加到该运行的额外 HTTP 请求头（按原始 JSON 文本搜索） |
+
+已软删除的参数定义不参与 key/description 匹配。只要上述**任意**字段包含搜索词，即返回该运行记录。
+
+**error_code**
+
+对每个任务的 `errors` JSON 数组中的 `error_code` 字段进行**精确匹配**筛选。只要运行中的**任意**任务包含具有匹配 `error_code` 值的错误对象，即命中筛选。错误码是在工作流执行期间由用户定义的字符串（例如 `INVALID_CREDENTIALS`、`LOGIN_FAILED`、`CAPTCHA_DETECTED`）。
+
+**组合筛选条件**
+
+所有查询参数之间均采用 AND 逻辑：
+- `?status=failed` — 仅返回失败的运行
+- `?status=failed&error_code=LOGIN_FAILED` — 失败的运行**且**包含 `LOGIN_FAILED` 错误
+- `?status=failed&error_code=LOGIN_FAILED&search_key=prod_credential` — 必须同时满足全部三个条件
+
+<CodeGroup>
+```python Python
+await skyvern.get_workflow_runs(
+    *,
+    page: int | None = None,
+    page_size: int | None = None,
+    status: WorkflowRunStatus | Sequence[WorkflowRunStatus] | None = None,
+    search_key: str | None = None,
+    error_code: str | None = None,
+    created_at_start: datetime | None = None,
+    created_at_end: datetime | None = None,
+) -> list[WorkflowRun]
+```
+
+```typescript TypeScript
+skyvern.getWorkflowRuns(request?: GetWorkflowRunsRequest): Promise<WorkflowRun[]>
+```
+</CodeGroup>
+
+**参数**
+
+<ParamField path={"page"} type={"int | None"}>
+分页页码。
+
+默认值：`None`
+</ParamField>
+
+<ParamField path={"page_size"} type={"int | None"}>
+每页返回的运行数量。
+
+默认值：`None`
+</ParamField>
+
+<ParamField path={"status"} type={"WorkflowRunStatus | Sequence[WorkflowRunStatus] | None"}>
+按一个或多个运行状态筛选。
+
+默认值：`None`
+</ParamField>
+
+<ParamField path={"search_key"} type={"str | None"}>
+不区分大小写的子串搜索，覆盖工作流运行 ID、参数 key、参数 description、运行参数值以及额外 HTTP 请求头。只要上述任意字段匹配，即返回该运行。已软删除的参数定义不参与 key/description 匹配。
+
+默认值：`None`
+</ParamField>
+
+<ParamField path={"error_code"} type={"str | None"}>
+对每个任务的 `errors` JSON 数组中的 `error_code` 字段进行精确匹配筛选。只要运行中的任意任务包含具有匹配 `error_code` 的错误，即命中筛选。错误码是在工作流执行期间由用户定义的字符串。
+
+默认值：`None`
+</ParamField>
+
+<ParamField path={"created_at_start"} type={"datetime | None"}>
+仅包含在此时间或之后创建的运行。请传入带时区信息的 `datetime`：不带时区的 `datetime` 会按发起调用机器的本地时区发送，而非 UTC。传入此参数会覆盖自由文本 `search_key` 默认的 30 天时间窗口。
+
+默认值：`None` · 仅限 Python
+</ParamField>
+
+<ParamField path={"created_at_end"} type={"datetime | None"}>
+仅包含严格早于此时间创建的运行。请传入带时区信息的 `datetime`：不带时区的 `datetime` 会按发起调用机器的本地时区发送，而非 UTC。未传入 `created_at_start` 时，自由文本 `search_key` 会覆盖此时间之前的 30 天范围。
+
+默认值：`None` · 仅限 Python
+</ParamField>
+
+**返回值** `list[WorkflowRun]` · TypeScript `Promise<WorkflowRun[]>`
+
+<Accordion title="WorkflowRun 字段">
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `workflow_run_id` | `str` |  |
+| `workflow_id` | `str` |  |
+| `workflow_permanent_id` | `str` |  |
+| `organization_id` | `str` |  |
+| `browser_session_id` | `str \| None` |  |
+| `browser_profile_id` | `str \| None` |  |
+| `debug_session_id` | `str \| None` |  |
+| `status` | `"created" \| "queued" \| "running" \| "failed" \| "terminated" \| "canceled" \| "timed_out" \| "completed" \| "paused"` |  |
+| `extra_http_headers` | `dict[str, str \| None] \| None` |  |
+| `cdp_connect_headers` | `dict[str, str \| None] \| None` |  |
+| `proxy_location` | `"RESIDENTIAL" \| "US-CA" \| "US-NY" \| "US-TX" \| "US-FL" \| "US-WA" \| "RESIDENTIAL_ES" \| "RESIDENTIAL_IE" \| "RESIDENTIAL_GB" \| "RESIDENTIAL_IN" \| "RESIDENTIAL_JP" \| "RESIDENTIAL_FR" \| "RESIDENTIAL_DE" \| "RESIDENTIAL_NZ" \| "RESIDENTIAL_ZA" \| "RESIDENTIAL_AR" \| "RESIDENTIAL_AU" \| "RESIDENTIAL_BR" \| "RESIDENTIAL_TR" \| "RESIDENTIAL_CA" \| "RESIDENTIAL_MX" \| "RESIDENTIAL_IT" \| "RESIDENTIAL_NL" \| "RESIDENTIAL_PH" \| "RESIDENTIAL_KR" \| "RESIDENTIAL_SA" \| "RESIDENTIAL_ISP" \| "NONE" \| Any \| GeoTarget \| dict[str, Any \| None] \| None` |  |
+| `webhook_callback_url` | `str \| None` |  |
+| `webhook_failure_reason` | `str \| None` |  |
+| `totp_verification_url` | `str \| None` |  |
+| `totp_identifier` | `str \| None` |  |
+| `failure_reason` | `str \| None` |  |
+| `failure_category` | `list[dict[str, Any \| None]] \| None` |  |
+| `parent_workflow_run_id` | `str \| None` |  |
+| `workflow_title` | `str \| None` |  |
+| `max_screenshot_scrolls` | `int \| None` |  |
+| `max_elapsed_time_minutes` | `int \| None` |  |
+| `browser_address` | `str \| None` |  |
+| `run_with` | `str \| None` |  |
+| `script_run` | `ScriptRunResponse \| None` |  |
+| `job_id` | `str \| None` |  |
+| `depends_on_workflow_run_id` | `str \| None` |  |
+| `sequential_key` | `str \| None` |  |
+| `ai_fallback` | `bool \| None` |  |
+| `code_gen` | `bool \| None` |  |
+| `trigger_type` | `"manual" \| "mcp" \| "api" \| "scheduled" \| "webhook" \| None` |  |
+| `workflow_schedule_id` | `str \| None` |  |
+| `ignore_inherited_workflow_system_prompt` | `bool \| None` |  |
+| `copilot_session_id` | `str \| None` | 已弃用：与 `ember_session_id` 取值相同。 |
+| `ember_session_id` | `str \| None` | 启动该运行的 Ember 对话 ID，或为 null。 |
+| `credits_used` | `int \| None` |  |
+| `cached_credits_used` | `int \| None` |  |
+| `queued_at` | `datetime \| None` |  |
+| `started_at` | `datetime \| None` |  |
+| `finished_at` | `datetime \| None` |  |
+| `created_at` | `datetime` |  |
+| `modified_at` | `datetime` |  |
+
+</Accordion>
+
+**示例**
+
+<CodeGroup>
+```python Python
+import asyncio
+
+from skyvern import Skyvern
+
+
+async def main() -> None:
+    skyvern = Skyvern(api_key="YOUR_API_KEY")
+    result = await skyvern.get_workflow_runs()
+    print(result)
+
+
+asyncio.run(main())
+```
+
+```typescript TypeScript
+import { Skyvern } from "@skyvern/client";
+
+const skyvern = new Skyvern({ apiKey: "YOUR_API_KEY" });
+const result = await skyvern.getWorkflowRuns();
+console.log(result);
+```
+</CodeGroup>
+
+---
+
+### get_workflow_runs_by_id
+
+列出指定工作流的运行记录。
+
+支持按 **status**、**search_key** 和 **error_code** 进行筛选。所有筛选条件均使用 **AND** 逻辑组合。
+
+**search_key**
+
+不区分大小写的子串搜索，覆盖工作流运行 ID、参数 key、参数 description、运行参数值以及额外 HTTP 请求头。已软删除的参数定义会被排除。
+
+**error_code**
+
+对每个任务的 `errors` JSON 数组中的 `error_code` 字段进行精确匹配筛选。只要运行中的任意任务包含具有匹配 `error_code` 的错误，即命中筛选。
+
+<CodeGroup>
+```python Python
+await skyvern.get_workflow_runs_by_id(
+    workflow_id: str,
+    *,
+    page: int | None = None,
+    page_size: int | None = None,
+    status: WorkflowRunStatus | Sequence[WorkflowRunStatus] | None = None,
+    search_key: str | None = None,
+    error_code: str | None = None,
+    created_at_start: datetime | None = None,
+    created_at_end: datetime | None = None,
+) -> list[WorkflowRun]
+```
+
+```typescript TypeScript
+skyvern.getWorkflowRunsById(workflowId: string, request?: GetWorkflowRunsByIdRequest): Promise<WorkflowRun[]>
+```
+</CodeGroup>
+
+**参数**
+
+<ParamField path={"workflow_id"} type={"str"} required>
+Agent 的 ID（`wpid_…`）。
+
+TypeScript：`workflowId`
+</ParamField>
+
+<ParamField path={"page"} type={"int | None"}>
+分页页码。
+
+默认值：`None`
+</ParamField>
+
+<ParamField path={"page_size"} type={"int | None"}>
+每页返回的运行数量。
+
+默认值：`None`
+</ParamField>
+
+<ParamField path={"status"} type={"WorkflowRunStatus | Sequence[WorkflowRunStatus] | None"}>
+按一个或多个运行状态筛选。
+
+默认值：`None`
+</ParamField>
+
+<ParamField path={"search_key"} type={"str | None"}>
+不区分大小写的子串搜索，覆盖工作流运行 ID、参数 key、参数 description、运行参数值以及额外 HTTP 请求头。只要上述任意字段匹配，即返回该运行。已软删除的参数定义不参与 key/description 匹配。
+
+默认值：`None`
+</ParamField>
+
+<ParamField path={"error_code"} type={"str | None"}>
+对每个任务的 `errors` JSON 数组中的 `error_code` 字段进行精确匹配筛选。只要运行中的任意任务包含具有匹配 `error_code` 的错误，即命中筛选。错误码是在工作流执行期间由用户定义的字符串。
+
+默认值：`None`
+</ParamField>
+
+<ParamField path={"created_at_start"} type={"datetime | None"}>
+仅包含在此 UTC 时间戳（ISO 8601）或之后创建的运行。
+
+默认值：`None`
+</ParamField>
+
+<ParamField path={"created_at_end"} type={"datetime | None"}>
+仅包含严格早于此 UTC 时间戳（ISO 8601）创建的运行。
+
+默认值：`None`
+</ParamField>
+
+**返回值** `list[WorkflowRun]` · TypeScript `Promise<WorkflowRun[]>`
+
+<Accordion title="WorkflowRun 字段">
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `workflow_run_id` | `str` |  |
+| `workflow_id` | `str` |  |
+| `workflow_permanent_id` | `str` |  |
+| `organization_id` | `str` |  |
+| `browser_session_id` | `str \| None` |  |
+| `browser_profile_id` | `str \| None` |  |
+| `debug_session_id` | `str \| None` |  |
+| `status` | `"created" \| "queued" \| "running" \| "failed" \| "terminated" \| "canceled" \| "timed_out" \| "completed" \| "paused"` |  |
+| `extra_http_headers` | `dict[str, str \| None] \| None` |  |
+| `cdp_connect_headers` | `dict[str, str \| None] \| None` |  |
+| `proxy_location` | `"RESIDENTIAL" \| "US-CA" \| "US-NY" \| "US-TX" \| "US-FL" \| "US-WA" \| "RESIDENTIAL_ES" \| "RESIDENTIAL_IE" \| "RESIDENTIAL_GB" \| "RESIDENTIAL_IN" \| "RESIDENTIAL_JP" \| "RESIDENTIAL_FR" \| "RESIDENTIAL_DE" \| "RESIDENTIAL_NZ" \| "RESIDENTIAL_ZA" \| "RESIDENTIAL_AR" \| "RESIDENTIAL_AU" \| "RESIDENTIAL_BR" \| "RESIDENTIAL_TR" \| "RESIDENTIAL_CA" \| "RESIDENTIAL_MX" \| "RESIDENTIAL_IT" \| "RESIDENTIAL_NL" \| "RESIDENTIAL_PH" \| "RESIDENTIAL_KR" \| "RESIDENTIAL_SA" \| "RESIDENTIAL_ISP" \| "NONE" \| Any \| GeoTarget \| dict[str, Any \| None] \| None` |  |
+| `webhook_callback_url` | `str \| None` |  |
+| `webhook_failure_reason` | `str \| None` |  |
+| `totp_verification_url` | `str \| None` |  |
+| `totp_identifier` | `str \| None` |  |
+| `failure_reason` | `str \| None` |  |
+| `failure_category` | `list[dict[str, Any \| None]] \| None` |  |
+| `parent_workflow_run_id` | `str \| None` |  |
+| `workflow_title` | `str \| None` |  |
+| `max_screenshot_scrolls` | `int \| None` |  |
+| `max_elapsed_time_minutes` | `int \| None` |  |
+| `browser_address` | `str \| None` |  |
+| `run_with` | `str \| None` |  |
+| `script_run` | `ScriptRunResponse \| None` |  |
+| `job_id` | `str \| None` |  |
+| `depends_on_workflow_run_id` | `str \| None` |  |
+| `sequential_key` | `str \| None` |  |
+| `ai_fallback` | `bool \| None` |  |
+| `code_gen` | `bool \| None` |  |
+| `trigger_type` | `"manual" \| "mcp" \| "api" \| "scheduled" \| "webhook" \| None` |  |
+| `workflow_schedule_id` | `str \| None` |  |
+| `ignore_inherited_workflow_system_prompt` | `bool \| None` |  |
+| `copilot_session_id` | `str \| None` | 已弃用：与 `ember_session_id` 取值相同。 |
+| `ember_session_id` | `str \| None` | 启动该运行的 Ember 对话 ID，或为 null。 |
+| `credits_used` | `int \| None` |  |
+| `cached_credits_used` | `int \| None` |  |
+| `queued_at` | `datetime \| None` |  |
+| `started_at` | `datetime \| None` |  |
+| `finished_at` | `datetime \| None` |  |
+| `created_at` | `datetime` |  |
+| `modified_at` | `datetime` |  |
+
+</Accordion>
+
+**示例**
+
+<CodeGroup>
+```python Python
+import asyncio
+
+from skyvern import Skyvern
+
+
+async def main() -> None:
+    skyvern = Skyvern(api_key="YOUR_API_KEY")
+    result = await skyvern.get_workflow_runs_by_id(workflow_id="wpid_123")
+    print(result)
+
+
+asyncio.run(main())
+```
+
+```typescript TypeScript
+import { Skyvern } from "@skyvern/client";
+
+const skyvern = new Skyvern({ apiKey: "YOUR_API_KEY" });
+const result = await skyvern.getWorkflowRunsById("wpid_123");
+console.log(result);
+```
+</CodeGroup>

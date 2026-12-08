@@ -1,0 +1,875 @@
+---
+title: 操作参考
+subtitle: 所有页面操作与 Agent 方法
+description: 所有页面操作（act、extract、validate、prompt、click、fill、select_option）与 Agent 方法（login、run_task、download_files、run_workflow）的完整参考，包含参数与返回值类型。
+slug: zh/reference/actions
+keywords:
+  - act
+  - extract
+  - validate
+  - prompt
+  - click
+  - fill
+  - select_option
+  - agent.login
+  - agent.run_task
+  - agent.download_files
+  - agent.run_workflow
+  - fill_form
+  - locator
+  - frame_switch
+---
+
+代码形式的浏览器自动化建立在三层抽象之上：Page（AI 增强版 Playwright）、Agent（多步骤 AI 目标）以及 Browser（云端 Chromium 实例）。本页列出了 Page 和 Agent 上提供的所有操作。如需包含全部参数选项的完整 SDK 文档，请参阅 [SDK 参考](/zh/sdk-reference/browser-automation/page#page-act)。
+
+如果你采用可视化方式构建自动化，请参阅[块参考](/zh/reference/blocks)了解 Cloud UI Agent 编辑器中对应的块操作。
+
+---
+
+## 快速参考 {#quick-reference}
+
+### 页面操作 {#page-actions}
+
+| 操作 | 用途 | 返回值 |
+|--------|---------|---------|
+| [`act`](#act) | 根据自然语言提示词执行点击、输入、下拉选择、上传或悬停 | `None` |
+| [`extract`](#extract) | 从页面提取结构化数据 | `dict`、`list`、`str` 或 `None` |
+| [`validate`](#validate) | 断言当前页面是否满足某项条件 | `bool` |
+| [`prompt`](#prompt) | 向 LLM 发送提示词（模型看不到页面） | `dict`、`list`、`str` 或 `None` |
+| [`click`](#click) | 点击元素（选择器、AI，或两者结合） | `str \| None` |
+| [`fill`](#fill) | 填写输入框（选择器、AI，或两者结合） | `str` |
+| [`select_option`](#select_option) | 选择下拉框选项（选择器、AI，或两者结合） | `str \| None` |
+| [`type`](#type) | 向输入框键入文本；行为与 `fill` 相同（仅限 Python） | `str` |
+| [`hover`](#hover) | 将鼠标悬停在元素上（仅限 Python） | `str` |
+| [`scroll`](#scroll) | 按像素偏移量滚动页面（仅限 Python） | `None` |
+| [`upload_file`](#upload_file) | 向文件输入框上传文件（仅限 Python） | `str` |
+| [`locator`](#locator) | 用 AI 定位元素，返回可链式调用的 Locator（仅限 Python） | `Locator` |
+
+### Agent 方法 {#agent-methods}
+
+| 方法 | 用途 | 返回值 |
+|--------|---------|---------|
+| [`agent.login`](#agent-login) | 使用已存储的凭据登录认证 | [`WorkflowRunResponse`](/zh/sdk-reference/agents#run_workflow) |
+| [`agent.run_task`](#agent-run_task) | 在当前页面运行多步骤 AI 任务 | [`TaskRunResponse`](/zh/sdk-reference/runs#run_task) |
+| [`agent.download_files`](#agent-download_files) | 导航并下载文件 | [`WorkflowRunResponse`](/zh/sdk-reference/agents#run_workflow) |
+| [`agent.run_workflow`](#agent-run_workflow) | 在当前页面运行 Cloud UI 工作流 | [`WorkflowRunResponse`](/zh/sdk-reference/agents#run_workflow) |
+
+### 表单自动化（仅限 Python） {#form-automation-python-only}
+
+| 方法 | 用途 | 返回值 |
+|--------|---------|---------|
+| [`fill_form`](#fill_form) | AI 驱动的单页表单填写 | `None` |
+| [`fill_multipage_form`](#fill_multipage_form) | 跨多页表单填写 | `int`（已填写页数） |
+| [`fill_from_mapping`](#fill_from_mapping) | 按字段索引到值的映射填写表单 | `None` |
+| [`extract_form_fields`](#extract_form_fields) | 提取所有表单字段的元数据 | `list[dict]` |
+| [`validate_mapping`](#validate_mapping) | 对照指令校验字段映射 | `bool` |
+| [`fill_autocomplete`](#fill_autocomplete) | 填写带自动补全功能的输入框 | `str` |
+
+### iframe 管理（仅限 Python） {#iframe-management-python-only}
+
+| 方法 | 用途 | 返回值 |
+|--------|---------|---------|
+| [`frame_switch`](#frame_switch) | 将上下文切换到指定 iframe | `dict` |
+| [`frame_main`](#frame_main) | 切换回主页面 frame | `dict` |
+| [`frame_list`](#frame_list) | 列出页面上的所有 frame | `list[dict]` |
+
+---
+
+## 页面操作 {#page-actions-1}
+
+### act
+
+执行自然语言描述的单个操作：点击、文本输入、下拉选择、文件上传或悬停。
+
+<CodeGroup>
+```python Python
+await page.act("Click the login button")
+await page.act("Select 'Annual' in the billing period dropdown")
+```
+
+```typescript TypeScript
+await page.act("Click the login button")
+await page.act("Select 'Annual' in the billing period dropdown")
+```
+</CodeGroup>
+
+| 参数 | 类型 | 必填 | 说明 |
+|-----------|------|----------|-------------|
+| `prompt` | `str` | 是 | 要执行的操作描述 |
+| `skip_refresh` | `bool` | 否 | 执行前跳过页面刷新。SDK 不会透传该参数，因此此处不生效 |
+| `use_economy_tree` | `bool` | 否 | 使用精简 DOM 树以加快处理。SDK 不会透传该参数，因此此处不生效 |
+
+`act` 不支持滚动等其他操作。如果无法将提示词匹配到支持的操作，方法会直接返回且不执行操作、不抛出异常。
+
+**返回值：** `None`
+
+**SDK 参考：** [act](/zh/sdk-reference/browser-automation/page#page-act)
+
+---
+
+### extract
+
+从当前可见页面提取结构化数据。
+
+<CodeGroup>
+```python Python
+data = await page.extract(
+    "Extract all product names and prices",
+    schema={
+        "type": "array",
+        "items": {
+            "type": "object",
+            "properties": {
+                "name": {"type": "string"},
+                "price": {"type": "number"},
+            },
+        },
+    },
+)
+```
+
+```typescript TypeScript
+const data = await page.extract({
+    prompt: "Extract all product names and prices",
+    schema: {
+        type: "array",
+        items: {
+            type: "object",
+            properties: {
+                name: { type: "string" },
+                price: { type: "number" },
+            },
+        },
+    },
+})
+```
+</CodeGroup>
+
+| 参数 | 类型 | 必填 | 说明 |
+|-----------|------|----------|-------------|
+| `prompt` | `str` | 是 | 要提取的内容 |
+| `schema` | `dict \| list \| str` | 否 | 用于强类型输出的 JSON Schema |
+| `error_code_mapping` | `dict` | 否 | 映射自定义错误码 |
+
+**返回值：** `dict`、`list`、`str` 或 `None`
+
+**SDK 参考：** [extract](/zh/sdk-reference/browser-automation/page#page-extract)
+
+---
+
+### validate
+
+断言当前页面状态是否满足指定条件。
+
+<CodeGroup>
+```python Python
+is_logged_in = await page.validate("The user is logged in")
+```
+
+```typescript TypeScript
+const isLoggedIn = await page.validate("The user is logged in")
+```
+</CodeGroup>
+
+| 参数 | 类型 | 必填 | 说明 |
+|-----------|------|----------|-------------|
+| `prompt` | `str` | 是 | 要校验的条件 |
+| `model` | `dict \| str` | 否 | 覆盖 LLM 模型配置，或直接传入模型名称字符串 |
+
+**返回值：** `bool`
+
+**SDK 参考：** [validate](/zh/sdk-reference/browser-automation/page#page-validate)
+
+---
+
+### prompt
+
+向 LLM 发送提示词并获取回复。模型看不到页面内容，仅接收你传入的提示词文本。如需从页面读取数据，请使用 [`extract`](#extract)。
+
+<CodeGroup>
+```python Python
+result = await page.prompt(
+    "Classify this support message as billing, bug or other: 'I was charged twice this month'",
+    schema={"type": "object", "properties": {"category": {"type": "string"}}}
+)
+```
+
+```typescript TypeScript
+const result = await page.prompt(
+    "Classify this support message as billing, bug or other: 'I was charged twice this month'",
+    { type: "object", properties: { category: { type: "string" } } }
+)
+```
+</CodeGroup>
+
+| 参数 | 类型 | 必填 | 说明 |
+|-----------|------|----------|-------------|
+| `prompt` | `str` | 是 | 要发送的提示词 |
+| `schema` | `dict` | 否 | 用于结构化响应的 JSON Schema |
+| `model` | `dict \| str` | 否 | 覆盖 LLM 模型配置，或直接传入模型名称字符串 |
+
+**返回值：** `dict`、`list`、`str` 或 `None`。不传 `schema` 时，返回形如 `{"llm_response": "..."}` 的字典（TypeScript 中键名相同）；传入 `schema` 时，返回符合该 Schema 结构的数据。
+
+**SDK 参考：** [prompt](/zh/sdk-reference/browser-automation/page#page-prompt)
+
+---
+
+### click
+
+使用选择器、AI 提示词或两者结合来点击元素。
+
+<CodeGroup>
+```python Python
+await page.click("#submit-button")                                       # selector
+await page.click(prompt="Click the 'Submit' button")                     # AI
+await page.click("#submit-button", prompt="Click the 'Submit' button")   # both
+```
+
+```typescript TypeScript
+await page.click("#submit-button")                                       // selector
+await page.click({ prompt: "Click the 'Submit' button" })                // AI
+await page.click("#submit-button", { prompt: "Click the 'Submit' button" })  // both
+```
+</CodeGroup>
+
+| 参数 | 类型 | 必填 | 说明 |
+|-----------|------|----------|-------------|
+| `selector` | `str` | 否 | CSS 选择器 |
+| `prompt` | `str` | 否 | AI 提示词（作为回退或主定位方式） |
+| `ai` | `str` | 否 | AI 模式：`"fallback"`（默认）先尝试选择器再回退到 AI；`"proactive"` 优先使用 AI；`None` 仅使用选择器。仅限 Python |
+| `mode` | `str` | 否 | `"direct"` 执行纯 Playwright 点击，不启用 AI 回退。仅限 Python |
+
+**返回值：** `str | None`（解析后的选择器）。在 TypeScript 中无返回值。
+
+**SDK 参考：** [click](/zh/sdk-reference/browser-automation/page#page-click)
+
+---
+
+### fill
+
+使用选择器、AI 提示词或两者结合来填写输入框。
+
+<CodeGroup>
+```python Python
+await page.fill("#email", value="user@example.com")                         # selector
+await page.fill(prompt="Fill 'user@example.com' in the email field")         # AI
+await page.fill("#email", value="user@example.com", prompt="Fill email")     # both
+```
+
+```typescript TypeScript
+await page.fill("#email", "user@example.com")                               // selector
+await page.fill({ prompt: "Fill 'user@example.com' in the email field" })    // AI
+await page.fill("#email", "user@example.com", { prompt: "Fill email" })      // both
+```
+</CodeGroup>
+
+| 参数 | 类型 | 必填 | 说明 |
+|-----------|------|----------|-------------|
+| `selector` | `str` | 否 | CSS 选择器 |
+| `value` | `str` | 否 | 要填入的值 |
+| `prompt` | `str` | 否 | AI 提示词（作为回退或主定位方式） |
+| `ai` | `str` | 否 | AI 模式：`"fallback"`（默认）先尝试选择器再回退到 AI；`"proactive"` 优先使用 AI；`None` 仅使用选择器。仅限 Python |
+| `mode` | `str` | 否 | `"direct"` 执行纯 Playwright 填写，不启用 AI 回退。仅限 Python |
+| `totp_identifier` | `str` | 否 | 要填入的 2FA 验证码标识符。仅在由 AI 填写字段时生效（例如只传 `prompt` 不传 `selector`）。详见[双因素认证](/zh/credentials#two-factor-authentication)。仅限 Python |
+| `totp_url` | `str` | 否 | Skyvern 拉取 2FA 验证码时调用的端点。仅在由 AI 填写字段时生效。仅限 Python |
+
+**返回值：** `str`（实际填入的值）。在 TypeScript 中无返回值。
+
+**SDK 参考：** [fill](/zh/sdk-reference/browser-automation/page#page-fill)
+
+---
+
+### select_option
+
+使用选择器、AI 提示词或两者结合来选择下拉框选项。
+
+<CodeGroup>
+```python Python
+await page.select_option("#country", value="us")                                       # selector
+await page.select_option(prompt="Select 'United States' from the country dropdown")    # AI
+await page.select_option("#country", value="us", prompt="Select United States")         # both
+```
+
+```typescript TypeScript
+await page.selectOption("#country", "us")                                                  // selector
+await page.selectOption({ prompt: "Select 'United States' from the country dropdown" })    // AI
+await page.selectOption("#country", "us", { prompt: "Select United States" })              // both
+```
+</CodeGroup>
+
+| 参数 | 类型 | 必填 | 说明 |
+|-----------|------|----------|-------------|
+| `selector` | `str` | 否 | CSS 选择器 |
+| `value` | `str` | 否 | 要选择的选项值。在 TypeScript 中，`selectOption(selector, values)` 还支持传入 `string[]` 以多选 |
+| `prompt` | `str` | 否 | AI 提示词（作为回退或主定位方式） |
+| `ai` | `str` | 否 | AI 模式：`"fallback"`（默认）先尝试选择器再回退到 AI；`"proactive"` 优先使用 AI；`None` 仅使用选择器。仅限 Python |
+
+**返回值：** `str | None`（选中的值）。在 TypeScript 中无返回值。
+
+**SDK 参考：** [select_option](/zh/sdk-reference/browser-automation/page#page-select_option)
+
+---
+
+### type
+
+向输入框输入文本。`type` 的行为与 `fill` 相同：使用选择器时会一步直接设值，而非逐键敲击。对于依赖逐键事件的输入框（如搜索自动补全、OTP 验证码框），请改用 [`fill_autocomplete`](#fill_autocomplete) 或 Playwright Locator 上的 `press_sequentially`。仅限 Python。
+
+```python
+# Input via selector
+await page.type("#search", value="wireless headphones")
+
+# AI-powered type
+await page.type(prompt="Type 'hello' into the search box")
+
+# Selector with AI fallback
+await page.type("#search", value="query text", prompt="Type into the search field")
+```
+
+| 参数 | 类型 | 必填 | 说明 |
+|-----------|------|----------|-------------|
+| `selector` | `str` | 否 | 目标输入框的 CSS 或 XPath 选择器 |
+| `value` | `str` | 否 | 要输入的文本 |
+| `prompt` | `str` | 否 | 目标输入框的自然语言描述 |
+| `ai` | `str` | 否 | AI 模式：`"fallback"`（默认）先尝试选择器再回退到 AI；`"proactive"` 优先使用 AI；`None` 仅使用选择器 |
+| `totp_identifier` | `str` | 否 | 要填入的 2FA 验证码标识符。仅在由 AI 填写字段时生效（例如只传 `prompt` 不传 `selector`）。详见[双因素认证](/zh/credentials#two-factor-authentication)。 |
+| `totp_url` | `str` | 否 | Skyvern 拉取 2FA 验证码时调用的端点。仅在由 AI 填写字段时生效 |
+
+**返回值：** `str`（实际输入的值）
+
+**SDK 参考：** [type](/zh/sdk-reference/browser-automation/page#page-type)
+
+---
+
+### hover
+
+将鼠标悬停在目标元素上。仅限 Python。
+
+```python
+# Simple hover
+await page.hover("#menu-item")
+
+# Hover with a hold duration (useful for tooltip reveals)
+await page.hover("#tooltip-trigger", hold_seconds=1.5)
+
+# Hover with intention logging for debugging
+await page.hover("#menu-item", intention="Reveal the main menu dropdown")
+```
+
+| 参数 | 类型 | 必填 | 说明 |
+|-----------|------|----------|-------------|
+| `selector` | `str` | 是 | 目标元素的 CSS 或 XPath 选择器 |
+| `timeout` | `float` | 否 | 等待元素的最大超时时间（毫秒），默认取 `BROWSER_ACTION_TIMEOUT_MS` |
+| `hold_seconds` | `float` | 否 | 悬停保持时长（秒），默认 `0.0` |
+| `intention` | `str` | 否 | 悬停意图说明，用于日志记录 |
+
+**返回值：** `str`（解析后的选择器）
+
+**SDK 参考：** [hover](/zh/sdk-reference/browser-automation/page#page-hover)
+
+---
+
+### scroll
+
+按 X 轴和 Y 轴像素偏移量滚动页面。仅限 Python。
+
+```python
+await page.scroll(0, 500)   # Scroll down 500px
+await page.scroll(0, -300)  # Scroll up 300px
+await page.scroll(200, 0)   # Scroll right 200px
+```
+
+| 参数 | 类型 | 必填 | 说明 |
+|-----------|------|----------|-------------|
+| `scroll_x` | `int` | 是 | 水平滚动像素偏移量，正值向右滚动 |
+| `scroll_y` | `int` | 是 | 垂直滚动像素偏移量，正值向下滚动 |
+
+**返回值：** `None`
+
+**SDK 参考：** [scroll](/zh/sdk-reference/browser-automation/page#page-scroll)
+
+---
+
+### upload_file
+
+向文件输入框上传文件。可传入选择器走纯 Playwright 流程、传入提示词由 AI 自动识别文件输入框，或两者结合。仅限 Python。
+
+```python
+# Direct selector
+await page.upload_file("#file-input", files="https://example.com/resume.pdf")
+
+# AI-powered file input detection (no selector needed)
+await page.upload_file(prompt="Upload the resume to the file input")
+
+# Selector and prompt: the selector is tried first, then AI performs the upload,
+# using the selector only if it worked
+await page.upload_file(
+    "#file-input",
+    files="https://example.com/resume.pdf",
+    prompt="Upload the resume to the file input",
+)
+```
+
+| 参数 | 类型 | 必填 | 说明 |
+|-----------|------|----------|-------------|
+| `selector` | `str` | 否 | 文件输入框的 CSS 或 XPath 选择器 |
+| `files` | `str` | 否 | 要上传文件的 URL，每次调用支持一个文件 |
+| `prompt` | `str` | 否 | 目标文件输入框的自然语言描述。使用默认 `ai` 模式时，提供 `prompt` 表示由 AI 执行上传 |
+| `ai` | `str` | 否 | AI 模式：`"fallback"`（默认）先尝试选择器再回退到 AI；`"proactive"` 在提供 `prompt` 时优先使用 AI；`None` 仅使用选择器 |
+
+**返回值：** `str`（已上传文件的 URL）
+
+**SDK 参考：** [upload_file](/zh/sdk-reference/browser-automation/page#page-upload_file)
+
+---
+
+### locator
+
+使用 CSS/XPath 选择器、AI 提示词或两者结合来定位元素。传入 `prompt` 时返回一个 `AILocator`——这是一个延迟求值的 Playwright `Locator`，会在首次使用时通过 AI 解析目标元素。仅限 Python。
+
+```python
+# AI-powered: pass a natural-language prompt
+locator = page.locator(prompt="the submit button")
+await locator.click()
+
+# Full Playwright chaining works
+text = await page.locator(prompt="the error message").text_content()
+
+# Standard Playwright selector (no AI, identical to vanilla Playwright)
+locator = page.locator("#submit-btn")
+await locator.click()
+
+# Selector with AI fallback: try the selector first, use AI if it fails
+locator = page.locator("#submit-btn", prompt="the submit button")
+await locator.click()
+```
+
+<Note>
+仅传入 `selector`（不传 `prompt`）时，`page.locator(selector)` 的行为与标准 Playwright 的 `page.locator(selector)` 完全一致，不涉及任何 AI 调用。
+</Note>
+
+| 参数 | 类型 | 必填 | 说明 |
+|-----------|------|----------|-------------|
+| `selector` | `str` | 否 | 传给 Playwright 内置 `locator()` 的 CSS 或 XPath 选择器 |
+| `prompt` | `str` | 否 | 目标元素的自然语言描述。提供时返回通过 AI 解析的 `AILocator` |
+| `ai` | `str` | 否 | AI 模式：`"fallback"`（默认）先尝试选择器再回退到 AI |
+| `**kwargs` |  | 否 | 透传给 Playwright `locator()` 的其他关键字参数 |
+
+**返回值：** `Locator`（仅提供选择器时返回标准 Playwright `Locator`，提供 `prompt` 时返回 `AILocator`）
+
+#### AILocator 方法 {#ailocator-methods}
+
+提供 `prompt` 时，返回的 `AILocator` 支持所有标准 Playwright `Locator` 方法：
+
+- **操作类：** `click()`、`fill()`、`type()`、`select_option()`、`check()`、`uncheck()`、`clear()`、`hover()`、`focus()`、`press()`
+- **查询类：** `text_content()`、`inner_text()`、`inner_html()`、`get_attribute()`、`input_value()`、`count()`
+- **状态类：** `is_visible()`、`is_hidden()`、`is_enabled()`、`is_disabled()`、`is_editable()`、`is_checked()`
+- **链式定位：** `first()`、`last()`、`nth()`、`filter()`、`locator()`、`get_by_text()`、`get_by_role()`、`get_by_label()`、`get_by_placeholder()`
+- **辅助类：** `wait_for()`、`screenshot()`
+
+**SDK 参考：** [locator](/zh/sdk-reference/browser-automation/page#page-locator)
+
+---
+
+## Agent 方法 {#agent-methods-1}
+
+所有 Agent 方法均返回 [`TaskRunResponse`](/zh/sdk-reference/runs#run_task)（`agent.run_task`）或 [`WorkflowRunResponse`](/zh/sdk-reference/agents#run_workflow)（`agent.login`、`agent.download_files`、`agent.run_workflow`）。点击链接可查看完整字段列表。
+
+### agent.login
+
+使用已存储的凭据完成登录认证，可自动处理多页登录流程、CAPTCHA 和 2FA。
+
+<CodeGroup>
+```python Python
+await page.agent.login(
+    credential_type="skyvern",
+    credential_id="cred_123"
+)
+```
+
+```typescript TypeScript
+await page.agent.login("skyvern", {
+    credentialId: "cred_123"
+})
+```
+</CodeGroup>
+
+| 参数 | 类型 | 必填 | 说明 |
+|-----------|------|----------|-------------|
+| `credential_type` | `CredentialType` | 否 | `skyvern`（默认）、`bitwarden`、`1password` 或 `azure_vault`。TypeScript 中为必填 |
+| `credential_id` | `str` | 否 | 凭据 ID（`skyvern` 类型时必填） |
+| `bitwarden_collection_id`、`bitwarden_item_id` | `str` | 否 | 要使用的 Bitwarden 条目（`bitwarden` 类型） |
+| `onepassword_vault_id`、`onepassword_item_id` | `str` | 否 | 要使用的 1Password 条目（`1password` 类型） |
+| `azure_vault_name`、`azure_vault_username_key`、`azure_vault_password_key`、`azure_vault_totp_secret_key` | `str` | 否 | 要使用的 Azure Key Vault 机密（`azure_vault` 类型） |
+| `url` | `str` | 否 | 登录页面 URL，默认使用当前页面 URL |
+| `prompt` | `str` | 否 | 补充登录指令 |
+| `webhook_url` | `str` | 否 | 接收运行结果的回调 URL，参见 [Webhook](/zh/developers/production#webhooks)。 |
+| `totp_identifier` | `str` | 否 | 推送式 TOTP 的标识符，参见[双因素认证](/zh/credentials#two-factor-authentication)。 |
+| `totp_url` | `str` | 否 | Skyvern 拉取 TOTP 验证码时调用的端点 |
+| `extra_http_headers` | `dict[str, str]` | 否 | 请求中附加的额外 HTTP 请求头 |
+| `timeout` | `float` | 否 | 最大等待时间（秒），默认 1800 |
+
+**返回值：** [`WorkflowRunResponse`](/zh/sdk-reference/agents#run_workflow)
+
+**SDK 参考：** [agent.login](/zh/sdk-reference/browser-automation/agent#page-agent-login)
+
+---
+
+### agent.run_task
+
+在当前页面运行多步骤 AI 任务。
+
+<CodeGroup>
+```python Python
+result = await page.agent.run_task(
+    "Go to the billing page and download the latest invoice",
+    data_extraction_schema={
+        "type": "object",
+        "properties": {
+            "invoice_number": {"type": "string"},
+            "amount": {"type": "string"},
+        },
+    },
+)
+print(result.output)
+```
+
+```typescript TypeScript
+const result = await page.agent.runTask(
+    "Go to the billing page and download the latest invoice",
+    {
+        dataExtractionSchema: {
+            type: "object",
+            properties: {
+                invoice_number: { type: "string" },
+                amount: { type: "string" },
+            },
+        },
+    },
+)
+console.log(result.output)
+```
+</CodeGroup>
+
+| 参数 | 类型 | 必填 | 说明 |
+|-----------|------|----------|-------------|
+| `prompt` | `str` | 是 | 多步骤目标描述 |
+| `data_extraction_schema` | `dict \| str` | 否 | 用于结构化输出的 JSON Schema，参见[提取结构化数据](/zh/developers/browser-automation#extract-structured-data)。 |
+| `max_steps` | `int` | 否 | 限制 AI 步数上限。触及上限时运行以 `failed` 结束（“Reached the maximum steps”）。用于控制成本，每一步对应一次 AI 决策加操作循环。 |
+| `engine` | `RunEngine` | 否 | AI 引擎。默认为 `skyvern-1.0`（SDK 始终会发送该默认值）。其他选项：`skyvern-2.0`、`skyvern-3.0`、`openai-cua`、`anthropic-cua`、`ui-tars`。参见[引擎](/zh/concepts#engines)。 |
+| `model` | `dict` / `Record<string, unknown>` | 否 | 覆盖 LLM 模型配置 |
+| `url` | `str` / `string` | 否 | 要导航至的 URL（默认使用当前页面 URL） |
+| `webhook_url` | `str` / `string` | 否 | 回调 URL。运行完成或失败时，Skyvern 会向该地址 POST 完整运行结果，参见 [Webhook](/zh/developers/production#webhooks)。 |
+| `totp_identifier` | `str` / `string` | 否 | 推送式 TOTP 的标识符，参见[双因素认证](/zh/credentials#two-factor-authentication)。 |
+| `totp_url` | `str` / `string` | 否 | Skyvern 拉取 TOTP 验证码时调用的端点，参见[双因素认证](/zh/credentials#two-factor-authentication)。 |
+| `title` | `str` / `string` | 否 | 本次运行的显示名称 |
+| `error_code_mapping` | `dict` / `Record<string, string>` | 否 | 将自定义错误码映射到触发条件。键为你的错误码，值描述触发条件。匹配时，运行的 `errors` 列表会包含一条带有对应 `error_code` 的记录。 |
+| `user_agent` | `str` / `string` | 否 | 浏览器的自定义 User-Agent 请求头。仅限 Python |
+| `timeout` | `float` | 否 | 最大等待时间（秒），默认 1800 |
+
+**返回值：** [`TaskRunResponse`](/zh/sdk-reference/runs#run_task)
+
+**SDK 参考：** [agent.run_task](/zh/sdk-reference/browser-automation/agent#page-agent-run_task)
+
+---
+
+### agent.download_files
+
+从当前页面导航并下载文件。
+
+<CodeGroup>
+```python Python
+result = await page.agent.download_files(
+    "Download the latest invoice PDF",
+    download_suffix="invoice",
+    download_timeout=30,
+)
+```
+
+```typescript TypeScript
+const result = await page.agent.downloadFiles(
+    "Download the latest invoice PDF",
+    {
+        downloadSuffix: "invoice",
+        downloadTimeout: 30,
+    },
+)
+```
+</CodeGroup>
+
+| 参数 | 类型 | 必填 | 说明 |
+|-----------|------|----------|-------------|
+| `prompt` | `str` | 是 | 要下载的内容描述 |
+| `url` | `str` | 否 | 起始页面 URL，默认使用当前页面 URL |
+| `download_suffix` | `str` | 否 | 保存的文件名。不带扩展名（如 `"invoice"`）会自动沿用下载文件的扩展名（`invoice.pdf`）；完整文件名（如 `"invoice.pdf"`）按原样使用。切勿只传扩展名（如 `".pdf"`），否则 Skyvern 会将其当作文件名并保存为 `pdf.pdf`。使用 `{{ original_filename }}` 可插入网站原始文件名（`"archive_{{ original_filename }}"` → `archive_Q4 Report.pdf`）。 |
+| `download_timeout` | `float` | 否 | 等待下载的软性提示时长（秒）。真正导致运行超时失败的是整体 `timeout`。 |
+| `max_steps_per_run` | `int` | 否 | 限制 AI 步数上限 |
+| `webhook_url` | `str` | 否 | 接收运行结果的回调 URL，参见 [Webhook](/zh/developers/production#webhooks)。 |
+| `totp_identifier` | `str` | 否 | 推送式 TOTP 的标识符，参见[双因素认证](/zh/credentials#two-factor-authentication)。 |
+| `totp_url` | `str` | 否 | Skyvern 拉取 TOTP 验证码时调用的端点 |
+| `extra_http_headers` | `dict[str, str]` | 否 | 请求中附加的额外 HTTP 请求头 |
+| `timeout` | `float` | 否 | 最大等待时间（秒），默认 1800 |
+
+**返回值：** [`WorkflowRunResponse`](/zh/sdk-reference/agents#run_workflow)
+
+**SDK 参考：** [agent.download_files](/zh/sdk-reference/browser-automation/agent#page-agent-download_files)
+
+---
+
+### agent.run_workflow
+
+在当前页面运行 Cloud UI 工作流。
+
+<CodeGroup>
+```python Python
+result = await page.agent.run_workflow(
+    "wpid_monthly_report",
+    parameters={"month": "2025-03"}
+)
+```
+
+```typescript TypeScript
+const result = await page.agent.runWorkflow(
+    "wpid_monthly_report",
+    { parameters: { month: "2025-03" } }
+)
+```
+</CodeGroup>
+
+| 参数 | 类型 | 必填 | 说明 |
+|-----------|------|----------|-------------|
+| `workflow_id` | `str` | 是 | 工作流永久 ID |
+| `parameters` | `dict` | 否 | 工作流输入参数 |
+| `template` | `bool` | 否 | 是否运行模板工作流 |
+| `title` | `str` / `string` | 否 | 本次运行的显示名称 |
+| `webhook_url` | `str` / `string` | 否 | 运行完成回调 URL，参见 [Webhook](/zh/developers/production#webhooks)。 |
+| `totp_url` | `str` / `string` | 否 | 拉取 TOTP 验证码的端点 |
+| `totp_identifier` | `str` / `string` | 否 | 推送式 TOTP 的标识符 |
+| `max_elapsed_time_minutes` | `int` | 否 | 工作流运行的超时分钟数。仅限 Python |
+| `run_metadata` | `dict[str, str]` | 否 | 附加到本次运行的字符串键值元数据。仅限 Python |
+| `timeout` | `float` | 否 | 最大等待时间（秒），默认 1800 |
+
+**返回值：** [`WorkflowRunResponse`](/zh/sdk-reference/agents#run_workflow)
+
+**SDK 参考：** [agent.run_workflow](/zh/sdk-reference/browser-automation/agent#page-agent-run_workflow)
+
+---
+
+## 表单自动化（仅限 Python） {#form-automation-python-only-1}
+
+### fill_form
+
+使用 AI 填写单页表单。传入描述待填数据的 `data` 字典。
+
+```python
+# Simple form fill
+await page.fill_form(
+    data={"name": "John Doe", "email": "john@example.com", "role": "Engineer"},
+)
+
+# With a custom prompt to guide the AI
+await page.fill_form(
+    data={"name": "John Doe", "email": "john@example.com"},
+    prompt="Fill out the registration form with the provided user details",
+)
+```
+
+| 参数 | 类型 | 必填 | 说明 |
+|-----------|------|----------|-------------|
+| `data` | `dict[str, Any]` | 是 | 要填写的表单键值对数据 |
+| `prompt` | `str` | 否 | 给 AI 的指令，默认为 `"Fill out the form"` |
+
+**返回值：** `None`
+
+**SDK 参考：** [fill_form](/zh/sdk-reference/browser-automation/forms#page-fill_form)
+
+---
+
+### fill_multipage_form
+
+填写跨越多页的表单，自动处理页面跳转。
+
+```python
+pages_filled = await page.fill_multipage_form(
+    data={"name": "John Doe", "email": "john@example.com", "address": "123 Main St"},
+    max_pages=5,
+)
+print(f"Filled {pages_filled} pages")
+```
+
+| 参数 | 类型 | 必填 | 说明 |
+|-----------|------|----------|-------------|
+| `data` | `dict[str, Any]` | 是 | 要在所有页面填写的表单键值对数据 |
+| `prompt` | `str` | 否 | 给 AI 的指令，默认为 `"Fill out the form"` |
+| `next_button` | `str` | 否 | 翻到下一页的按钮 CSS 选择器。若匹配失败，AI 会自动寻找保存并继续按钮。默认为 `button:has-text("Save and Continue"), button:has-text("Next"), button:has-text("Continue")` |
+| `max_pages` | `int` | 否 | 最大填写页数，默认 `10` |
+| `timeout_seconds` | `float` | 否 | 整个操作的超时秒数，默认 `300` |
+
+**返回值：** `int`（实际填写的页数）
+
+**SDK 参考：** [fill_multipage_form](/zh/sdk-reference/browser-automation/forms#page-fill_multipage_form)
+
+---
+
+### fill_from_mapping
+
+使用由 `extract_form_fields` 生成的显式索引映射填写表单字段。适合需要精准控制每个字段填入值的场景。
+
+```python
+fields = await page.extract_form_fields()
+await page.fill_from_mapping(
+    form_fields=fields,
+    mapping={0: "John", 1: "Doe", 2: "john@example.com"},  # keys are field indices
+    data={"name": "John Doe"},  # optional context
+)
+```
+
+| 参数 | 类型 | 必填 | 说明 |
+|-----------|------|----------|-------------|
+| `form_fields` | `list[dict[str, Any]]` | 是 | `extract_form_fields` 返回的字段元数据列表 |
+| `mapping` | `dict[int, str \| list \| bool \| None]` | 是 | 字段索引到待填值的映射 |
+| `data` | `dict[str, Any] \| None` | 否 | 可选的源数据上下文，默认 `None` |
+
+**返回值：** `None`
+
+**SDK 参考：** [fill_from_mapping](/zh/sdk-reference/browser-automation/forms#page-fill_from_mapping)
+
+---
+
+### extract_form_fields
+
+提取当前页面上所有表单字段及其元数据。其输出可用于驱动 `fill_from_mapping` 或 `validate_mapping`。
+
+```python
+fields = await page.extract_form_fields()
+# Returns one dict per field. A mapping refers to a field by its position in this list:
+# [{"label": "First Name", "selector": "...", "tag": "input", "type": "text", "name": "first_name", "required": True, ...}, ...]
+```
+
+**返回值：** `list[dict[str, Any]]`。每个字典包含 `label`、`selector`、`tag`、`type`、`name`（HTML 的 `name` 属性）、`required` 和 `placeholder`。另外两个键取决于字段类型：
+
+- `formatHint` 为字符串，无提示时为 `None`；在开关控件（`type` 为 `toggle`）、单选/复选框组以及 ARIA 复选框上不存在该键。
+- `options` 为列表，仅存在于下拉框（`type` 为 `select`）以及单选/复选框组（`type` 为 `radio_group` 或 `checkbox_group`）上。
+
+建议均使用 `field.get(...)` 读取。
+
+**SDK 参考：** [extract_form_fields](/zh/sdk-reference/browser-automation/forms#page-extract_form_fields)
+
+---
+
+### validate_mapping
+
+对照你的指令校验字段映射，例如设定“当必填答案缺失时停止”的规则。
+
+```python
+fields = await page.extract_form_fields()
+is_valid = await page.validate_mapping(
+    form_fields=fields,
+    mapping={0: "John", 1: "Doe"},
+    prompt="Fill in the applicant's name. Stop if the last name is missing.",
+)
+```
+
+| 参数 | 类型 | 必填 | 说明 |
+|-----------|------|----------|-------------|
+| `form_fields` | `list[dict[str, Any]]` | 是 | `extract_form_fields` 返回的字段元数据列表 |
+| `mapping` | `dict[int, str \| list \| bool \| None]` | 是 | 待校验的字段索引到值的映射 |
+| `prompt` | `str` | 是 | 该自动化流程的指令 |
+
+**返回值：** `bool`（`True` 表示运行可继续完成，`False` 表示应终止）
+
+**SDK 参考：** [validate_mapping](/zh/sdk-reference/browser-automation/forms#page-validate_mapping)
+
+---
+
+### fill_autocomplete
+
+填写带有自动补全/输入联想功能的输入框。先输入文本，等待候选列表出现，再点击匹配的选项。
+
+```python
+# Direct selector
+await page.fill_autocomplete(
+    selector="#city",
+    value="San Francisco",
+    option_selector=".autocomplete-option",
+    wait_seconds=1.5,
+)
+
+# AI-powered
+await page.fill_autocomplete(prompt="Fill 'San Francisco' in the city autocomplete")
+```
+
+| 参数 | 类型 | 必填 | 说明 |
+|-----------|------|----------|-------------|
+| `selector` | `str` | 否 | 输入框的 CSS 选择器 |
+| `value` | `str` | 否 | 要键入的文本值 |
+| `prompt` | `str` | 否 | 输入框及待填值的自然语言描述 |
+| `ai` | `str` | 否 | AI 模式：`"fallback"`（默认）先尝试选择器再回退到 AI；`"proactive"` 优先使用 AI；`None` 仅使用选择器 |
+| `option_selector` | `str` | 否 | 自动补全下拉选项的 CSS 选择器 |
+| `wait_seconds` | `float` | 否 | 等待下拉列表出现的秒数，默认 `1.5` |
+| `**kwargs` |  | 否 | 标准 Playwright fill 选项（例如 `timeout`、`force`） |
+
+**返回值：** `str`（选中的选项，若未弹出下拉框则返回键入的值）
+
+**SDK 参考：** [fill_autocomplete](/zh/sdk-reference/browser-automation/forms#page-fill_autocomplete)
+
+---
+
+## iframe 管理（仅限 Python） {#iframe-management-python-only-1}
+
+### frame_switch
+
+将当前工作上下文切换至指定 iframe。必须且只能提供 `selector`、`name` 或 `index` 中的一个。
+
+```python
+# By CSS selector
+await page.frame_switch(selector="#payment-iframe")
+
+# By frame name
+await page.frame_switch(name="checkout")
+
+# By index into page.frames (0 is the main frame, so the first iframe is usually 1)
+await page.frame_switch(index=1)
+```
+
+| 参数 | 类型 | 必填 | 说明 |
+|-----------|------|----------|-------------|
+| `selector` | `str` | 否 | iframe 元素的 CSS 选择器 |
+| `name` | `str` | 否 | iframe 的 `name` 属性 |
+| `index` | `int` | 否 | `page.frames` 中的索引。`0` 为主 frame。 |
+
+<Note>
+必须且只能提供 `selector`、`name` 或 `index` 中的一个。
+</Note>
+
+**返回值：** `dict[str, Any]`（切换后目标 iframe 的元数据）
+
+**SDK 参考：** [frame_switch](/zh/sdk-reference/browser-automation/frames#page-frame_switch)
+
+---
+
+### frame_main
+
+在 iframe 中完成操作后，切换回主页面 frame。
+
+```python
+page.frame_main()
+```
+
+**返回值：** `dict[str, str]`
+
+**SDK 参考：** [frame_main](/zh/sdk-reference/browser-automation/frames#page-frame_main)
+
+---
+
+### frame_list
+
+列出当前页面上的所有 frame 及其元数据。
+
+```python
+frames = await page.frame_list()
+# [{"index": 0, "name": "", "url": "...", "is_main": True}, {"index": 1, "name": "checkout", "url": "...", "is_main": False}, ...]
+```
+
+**返回值：** `list[dict[str, Any]]`（页面上每个 frame 的元数据）
+
+**SDK 参考：** [frame_list](/zh/sdk-reference/browser-automation/frames#page-frame_list)

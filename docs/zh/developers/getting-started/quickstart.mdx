@@ -1,0 +1,413 @@
+---
+title: 快速开始
+subtitle: 通过代码运行你的第一个浏览器自动化任务
+description: 获取 Skyvern API 密钥，安装 Python 或 TypeScript SDK，通过代码或 cURL 运行浏览器任务，并在 Skyvern 应用中查看运行过程。
+slug: zh/developers/getting-started/quickstart
+keywords:
+  - quickstart
+  - API key
+  - pip install skyvern
+  - npm install @skyvern/client
+  - run_task
+  - launch_cloud_browser
+  - page.extract
+  - cURL
+  - coding agent
+---
+
+import { ApiKeyPrompt } from "/snippets/api-key-prompt.jsx";
+
+本页将带你从零开始，在 Skyvern Cloud 中跑通一次完整运行。只需向 Skyvern 发送一条提示词和一个 URL，Skyvern 就会启动云端浏览器并返回结构化输出结果。
+
+更喜欢零代码构建？请先查看[应用快速开始](/zh/cloud/quickstart)。正在使用 Claude Code、Cursor 或其他编程 Agent？直接跳至[交给你的编程 Agent](#hand-it-to-your-coding-agent)。
+
+## 获取 API 密钥 {#get-your-api-key}
+
+登录 [app.skyvern.com](https://app.skyvern.com)，打开 [**Settings → API keys**](https://app.skyvern.com/settings/api-keys) 并复制密钥。
+
+如果应用打开的是 **Start your 14-day trial** 页面，说明你的组织尚未添加银行卡。在该页面绑卡开启试用后，Skyvern 就会自动生成密钥。详见 [API 密钥](/zh/cloud/account#api-keys)。
+
+<Frame>
+  <img src="/images/get-api-key.png" alt="Settings 中的 API keys 页面：展示掩码隐藏的密钥、显示与复制按钮以及 Rotate API Key 按钮" />
+</Frame>
+
+在终端中设置环境变量：
+
+```bash
+export SKYVERN_API_KEY="your-api-key"
+```
+
+## 安装 SDK {#install-the-sdk}
+
+<CodeGroup>
+```bash Python
+pip install skyvern
+```
+
+```bash TypeScript
+npm install @skyvern/client
+```
+</CodeGroup>
+
+Python SDK 支持 Python 3.11、3.12、3.13 和 3.14。基础的 `skyvern` 包覆盖全部 REST API 能力：运行任务与 Agent、读取运行结果和管理凭据。如需在自己的代码中直接驱动浏览器页面，还需安装 `local` 扩展依赖；详见[通过代码驱动浏览器](#drive-the-browser-from-code)。
+
+## 运行你的第一个任务 {#run-your-first-task}
+
+任务（task）由一条提示词和一个起始 URL 组成。Skyvern 会打开云端浏览器、围绕目标执行操作并返回结果。SDK 示例会自动等待运行结束，而 REST API 会立即返回，需要你轮询状态。
+
+<CodeGroup>
+```python Python
+import asyncio
+import os
+
+from skyvern import Skyvern
+
+
+async def main():
+    skyvern = Skyvern(api_key=os.environ["SKYVERN_API_KEY"])
+
+    result = await skyvern.run_task(
+        prompt="Get the title and points of the #1 post",
+        url="https://news.ycombinator.com",
+        data_extraction_schema={
+            "type": "object",
+            "properties": {
+                "title": {"type": "string", "description": "Title of the top post"},
+                "points": {"type": "integer", "description": "Points of the top post"},
+            },
+        },
+        wait_for_completion=True,
+    )
+
+    print(f"Status: {result.status}")
+    print(f"Output: {result.output}")
+    print(f"View run: {result.app_url}")
+
+
+asyncio.run(main())
+```
+
+```typescript TypeScript
+import { Skyvern } from "@skyvern/client";
+
+async function main() {
+  const skyvern = new Skyvern({ apiKey: process.env.SKYVERN_API_KEY! });
+
+  const result = await skyvern.runTask({
+    prompt: "Get the title and points of the #1 post",
+    url: "https://news.ycombinator.com",
+    data_extraction_schema: {
+      type: "object",
+      properties: {
+        title: { type: "string", description: "Title of the top post" },
+        points: { type: "integer", description: "Points of the top post" },
+      },
+    },
+    waitForCompletion: true,
+  });
+
+  console.log(`Status: ${result.status}`);
+  console.log("Output:", result.output);
+  console.log(`View run: ${result.app_url}`);
+}
+
+main();
+```
+
+```bash cURL
+# Start the run. The response includes a run_id.
+curl -X POST "https://api.skyvern.com/v1/run/tasks" \
+  -H "x-api-key: $SKYVERN_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "prompt": "Get the title and points of the #1 post",
+    "url": "https://news.ycombinator.com",
+    "data_extraction_schema": {
+      "type": "object",
+      "properties": {
+        "title": {"type": "string", "description": "Title of the top post"},
+        "points": {"type": "integer", "description": "Points of the top post"}
+      }
+    }
+  }'
+
+# Poll until the status is final, then read "output".
+RUN_ID="tsk_..."  # from the response above
+while true; do
+  RESPONSE=$(curl -s "https://api.skyvern.com/v1/runs/$RUN_ID" -H "x-api-key: $SKYVERN_API_KEY")
+  STATUS=$(echo "$RESPONSE" | jq -r '.status')
+  echo "Status: $STATUS"
+  case "$STATUS" in
+    completed|failed|terminated|timed_out|canceled) echo "$RESPONSE" | jq '.output'; break ;;
+  esac
+  sleep 5
+done
+```
+</CodeGroup>
+
+运行结束后，你会看到类似如下的输出：
+
+```text
+Status: completed
+Output: {'title': 'Show HN: ...', 'points': 312}
+View run: https://app.skyvern.com/runs/tsk_...
+```
+
+**运行状态：**
+- `created`、`queued`：正在等待分配浏览器。
+- `running`：Agent 正在执行中。
+- `paused`：等待人工介入（包含人工交互步骤的 Agent 运行）。
+- `completed`：成功完成。
+- `failed`、`terminated`、`timed_out`、`canceled`：未成功完成，可查看运行结果中的 `failure_reason`。
+
+`wait_for_completion`（Python）和 `waitForCompletion`（TypeScript）默认最长轮询 30 分钟，可通过传入以秒为单位的 `timeout` 参数进行调整。
+
+## 在应用中查看运行结果 {#see-the-run-in-the-app}
+
+打开输出中的 `app_url`，或在应用中前往 **Agents → Runs**。每次运行都会展示浏览器录屏、Agent 执行的每一步截图与推理过程，以及提取出的输出数据。
+
+<img src="/images/cloud/cloud-first-run-outputs.png" alt="已完成的运行视图：Run 面板位于 Outputs，展示提取出的数据" />
+
+当运行行为不符合预期时，这是最先排查的地方。各面板的详细说明见[运行与定时任务](/zh/cloud/runs)。
+
+## 通过代码驱动浏览器 {#drive-the-browser-from-code}
+
+`run_task` 会将整个目标交给 Skyvern 自主完成。如果你想自行控制每一步操作，可以启动一个云端浏览器并直接操作其页面对象——它是一个增强了 AI 方法（`act`、`extract`、`validate` 和 `prompt`）的 Playwright 页面。
+
+在 Python 中，这些浏览器方法需要安装包含 Playwright 的 `local` 扩展依赖；即便浏览器运行在 Skyvern Cloud 上也必须安装。TypeScript 包已内置 Playwright。
+
+```bash
+pip install "skyvern[local]"
+```
+
+<CodeGroup>
+```python Python
+import asyncio
+import os
+
+from skyvern import Skyvern
+
+
+async def main():
+    skyvern = Skyvern(api_key=os.environ["SKYVERN_API_KEY"])
+
+    browser = await skyvern.launch_cloud_browser()
+    try:
+        page = await browser.get_working_page()
+        await page.goto("https://news.ycombinator.com")
+
+        title = await page.extract("Get the title of the #1 post")
+        print(f"Extracted: {title}")
+    finally:
+        # Close the browser to end the cloud session.
+        await browser.close()
+
+
+asyncio.run(main())
+```
+
+```typescript TypeScript
+import { Skyvern } from "@skyvern/client";
+
+async function main() {
+  const skyvern = new Skyvern({ apiKey: process.env.SKYVERN_API_KEY! });
+
+  const browser = await skyvern.launchCloudBrowser();
+  try {
+    const page = await browser.getWorkingPage();
+    await page.goto("https://news.ycombinator.com");
+
+    const title = await page.extract({ prompt: "Get the title of the #1 post" });
+    console.log("Extracted:", title);
+  } finally {
+    // Close the browser to end the cloud session.
+    await browser.close();
+  }
+}
+
+main();
+```
+</CodeGroup>
+
+浏览器启动时，SDK 会打印一条 `Launched new cloud browser session` 日志并附带 `https://app.skyvern.com/browser-session/pbs_...` 链接。打开该链接即可在脚本运行期间实时观看浏览器画面。
+
+[浏览器自动化](/zh/developers/browser-automation)详细介绍了完整的页面模型：带 AI 回退的选择器、Schema、登录、文件下载和多标签页管理。
+
+## 交给你的编程 Agent {#hand-it-to-your-coding-agent}
+
+将你的 API 密钥粘贴到下方输入框，再将生成的提示词复制到 Claude Code、Cursor、Codex 或其他编程 Agent 中。编程 Agent 会自动安装 SDK、询问你想自动化的任务、编写脚本并运行。
+
+如果想直接为 Agent 提供浏览器工具而非编写 SDK 代码，请连接 [MCP 服务器](/zh/developers/getting-started/mcp)。
+
+<Tabs>
+<Tab title="Python">
+
+<ApiKeyPrompt>{`Set up Skyvern for browser automation:
+
+1. Install the Skyvern Python SDK with the local extra (requires Python 3.11-3.14).
+   The browser methods below need it, even with a cloud browser:
+   pip install "skyvern[local]"
+   If that fails because your default Python is older than 3.11, create a virtual environment
+   with any Python 3.11-3.14 and run the install inside it, for example:
+   python3.12 -m venv .venv && source .venv/bin/activate && pip install "skyvern[local]"
+
+2. Install the Skyvern skills into this project:
+   skyvern skill copy --output .claude/skills/
+
+3. Set my API key:
+   export SKYVERN_API_KEY="PASTE_YOUR_API_KEY_HERE"
+
+Now ask me what I want to automate in the browser. Suggest this as a default:
+"Go to Hacker News and get the top comment of the #1 post"
+
+After I respond, create a skyvern-tasks/ folder and save a Python file there
+using this template. Replace <URL>, <TASK> and the schema fields with what I
+asked for.
+
+    import asyncio
+    import os
+
+    from skyvern import Skyvern
+
+    async def main():
+        skyvern = Skyvern(api_key=os.environ["SKYVERN_API_KEY"])
+        browser = await skyvern.launch_cloud_browser()
+        try:
+            page = await browser.get_working_page()
+            await page.goto("<URL>")
+
+            # Multi-step goal: let the agent navigate and extract
+            result = await page.agent.run_task(
+                "<TASK>",
+                data_extraction_schema={
+                    "type": "object",
+                    "properties": {"answer": {"type": "string"}},
+                },
+            )
+
+            print(f"Status: {result.status}")
+            print(f"View run: {result.app_url}")
+            if result.output is not None:
+                print(f"Output: {result.output}")
+            elif result.failure_reason:
+                print(f"Failed: {result.failure_reason}")
+        finally:
+            await browser.close()
+
+    asyncio.run(main())
+
+Run the file and show me the output.
+
+Notes:
+- For a one-shot read of the current page, use page.extract() instead of page.agent.run_task().
+- For sites that need a login, store a credential in Skyvern and call page.agent.login() first.
+- Always close the browser in a finally block.
+
+Reference docs you can fetch as needed:
+- https://www.skyvern.com/docs/llms.txt (page index for LLMs)
+- https://www.skyvern.com/docs/api-reference/openapi.json (OpenAPI spec for the REST API)`}</ApiKeyPrompt>
+
+</Tab>
+<Tab title="TypeScript">
+
+<ApiKeyPrompt>{`Set up Skyvern for browser automation:
+
+1. Initialize a Node.js project if needed (Node 18 or later) and install the Skyvern SDK:
+   npm init -y
+   npm install @skyvern/client
+
+2. Set my API key:
+   export SKYVERN_API_KEY="PASTE_YOUR_API_KEY_HERE"
+
+Now ask me what I want to automate in the browser. Suggest this as a default:
+"Go to Hacker News and get the top comment of the #1 post"
+
+After I respond, create a skyvern-tasks/ folder and save a TypeScript file there
+using this template. Replace <URL>, <TASK> and the schema fields with what I
+asked for.
+
+    import { Skyvern } from "@skyvern/client";
+
+    async function main() {
+      const skyvern = new Skyvern({ apiKey: process.env.SKYVERN_API_KEY! });
+      const browser = await skyvern.launchCloudBrowser();
+      try {
+        const page = await browser.getWorkingPage();
+        await page.goto("<URL>");
+
+        // Multi-step goal: let the agent navigate and extract
+        const result = await page.agent.runTask("<TASK>", {
+          dataExtractionSchema: {
+            type: "object",
+            properties: { answer: { type: "string" } },
+          },
+        });
+
+        console.log(\`Status: \${result.status}\`);
+        console.log(\`View run: \${result.app_url}\`);
+        if (result.output != null) {
+          console.log("Output:", result.output);
+        } else if (result.failure_reason) {
+          console.log(\`Failed: \${result.failure_reason}\`);
+        }
+      } finally {
+        await browser.close();
+      }
+    }
+
+    main();
+
+Run the file with npx tsx and show me the output.
+
+Notes:
+- For a one-shot read of the current page, use page.extract({ prompt }) instead of page.agent.runTask().
+- For sites that need a login, store a credential in Skyvern and call page.agent.login() first.
+- Response fields are snake_case: result.app_url, result.failure_reason, result.downloaded_files.
+- Always close the browser in a finally block.
+
+Reference docs you can fetch as needed:
+- https://www.skyvern.com/docs/llms.txt (page index for LLMs)
+- https://www.skyvern.com/docs/api-reference/openapi.json (OpenAPI spec for the REST API)`}</ApiKeyPrompt>
+
+</Tab>
+</Tabs>
+
+## 故障排查 {#troubleshooting}
+
+<AccordionGroup>
+<Accordion title="Error: ... requires local embedded/browser support">
+你在仅安装基础包的情况下调用了浏览器方法（`launch_cloud_browser`、`get_working_page`、`page.extract`）。请安装 `local` 扩展依赖：
+
+```bash
+pip install "skyvern[local]"
+```
+</Accordion>
+
+<Accordion title="Python 版本报错">
+SDK 需要 Python 3.11 至 3.14。请运行 `python3 --version` 检查版本。为保持环境隔离，请使用受支持的 Python 版本创建虚拟环境并在其中安装（例如 `python3.12 -m venv .venv`，3.11–3.14 均可），不要使用 pipx：pipx 仅暴露 `skyvern` 命令行工具，会导致脚本中的 `from skyvern import Skyvern` 导入失败。
+</Accordion>
+
+<Accordion title="401 或 API 密钥无效">
+请从 [**Settings → API keys**](https://app.skyvern.com/settings/api-keys) 重新复制密钥，并检查是否包含多余空格或换行符。如果有人点击过 **Rotate API Key**，旧密钥将立即失效。
+</Accordion>
+
+<Accordion title="我想在自己的机器上运行 Skyvern">
+连接自有 Skyvern 服务器与本地浏览器的配置方式详见[自托管](/zh/developers/self-hosted/overview)。SDK 代码保持不变，只需将其指向你的服务器地址即可。
+</Accordion>
+</AccordionGroup>
+
+更多排查方案见[故障排查](/zh/developers/troubleshooting)。
+
+## 下一步 {#next}
+
+<CardGroup cols={3}>
+  <Card title="浏览器自动化" icon="browser" href="/zh/developers/browser-automation">
+    带 AI 回退的选择器、Schema、登录、下载与标签页管理。
+  </Card>
+  <Card title="MCP 与编程 Agent" icon="robot" href="/zh/developers/getting-started/mcp">
+    为 Claude Code、Cursor 等 Agent 提供 Skyvern 浏览器工具。
+  </Card>
+  <Card title="生产环境指南" icon="rocket" href="/zh/developers/production">
+    Webhook、重试机制、代理与成本控制。
+  </Card>
+</CardGroup>

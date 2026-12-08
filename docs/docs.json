@@ -42,105 +42,231 @@
     "prompt": "Search Skyvern docs..."
   },
   "navigation": {
-    "tabs": [
+    "languages": [
       {
-        "tab": "Guides",
-        "groups": [
+        "language": "en",
+        "default": true,
+        "tabs": [
           {
-            "group": "Start",
-            "pages": [
-              "index",
-              "concepts"
+            "tab": "Guides",
+            "groups": [
+              {
+                "group": "Start",
+                "pages": [
+                  "index",
+                  "concepts"
+                ]
+              },
+              {
+                "group": "Use the app",
+                "pages": [
+                  "cloud/quickstart",
+                  "cloud/studio",
+                  "cloud/runs",
+                  "cloud/integrations",
+                  "cloud/account"
+                ]
+              },
+              {
+                "group": "Build with code",
+                "pages": [
+                  "developers/getting-started/quickstart",
+                  "developers/getting-started/mcp",
+                  "developers/browser-automation",
+                  "developers/production",
+                  "developers/event-triggers",
+                  "developers/troubleshooting",
+                  "developers/self-hosted/overview"
+                ]
+              },
+              {
+                "group": "Credentials & browsers",
+                "pages": [
+                  "credentials",
+                  "browsers"
+                ]
+              },
+              {
+                "group": "Reference",
+                "pages": [
+                  "reference/blocks",
+                  "reference/actions",
+                  "reference/cli",
+                  "reference/configuration"
+                ]
+              }
             ]
           },
           {
-            "group": "Use the app",
-            "pages": [
-              "cloud/quickstart",
-              "cloud/studio",
-              "cloud/runs",
-              "cloud/integrations",
-              "cloud/account"
+            "tab": "API Reference",
+            "openapi": "api-reference/openapi.json"
+          },
+          {
+            "tab": "SDK Reference",
+            "groups": [
+              {
+                "group": "SDK",
+                "pages": [
+                  "sdk-reference/overview",
+                  "sdk-reference/error-handling",
+                  "sdk-reference/complete-reference"
+                ]
+              },
+              {
+                "group": "Browser automation",
+                "pages": [
+                  "sdk-reference/browser-automation/browsers",
+                  "sdk-reference/browser-automation/page",
+                  "sdk-reference/browser-automation/forms",
+                  "sdk-reference/browser-automation/frames",
+                  "sdk-reference/browser-automation/agent",
+                  "sdk-reference/browser-automation/complete-example"
+                ]
+              },
+              {
+                "group": "API client",
+                "pages": [
+                  "sdk-reference/runs",
+                  "sdk-reference/agents",
+                  "sdk-reference/schedules",
+                  "sdk-reference/folders",
+                  "sdk-reference/browser-sessions",
+                  "sdk-reference/browser-profiles",
+                  "sdk-reference/credentials",
+                  "sdk-reference/files",
+                  "sdk-reference/artifacts",
+                  "sdk-reference/helpers"
+                ]
+              }
             ]
           },
           {
-            "group": "Build with code",
+            "tab": "Changelog",
             "pages": [
-              "developers/getting-started/quickstart",
-              "developers/getting-started/mcp",
-              "developers/browser-automation",
-              "developers/production",
-              "developers/event-triggers",
-              "developers/troubleshooting",
-              "developers/self-hosted/overview"
-            ]
-          },
-          {
-            "group": "Credentials & browsers",
-            "pages": [
-              "credentials",
-              "browsers"
-            ]
-          },
-          {
-            "group": "Reference",
-            "pages": [
-              "reference/blocks",
-              "reference/actions",
-              "reference/cli",
-              "reference/configuration"
+              "changelog"
             ]
           }
         ]
       },
       {
-        "tab": "API Reference",
-        "openapi": "api-reference/openapi.json"
-      },
-      {
-        "tab": "SDK Reference",
-        "groups": [
+        "language": "zh",
+        "tabs": [
           {
-            "group": "SDK",
-            "pages": [
-              "sdk-reference/overview",
-              "sdk-reference/error-handling",
-              "sdk-reference/complete-reference"
+            "tab": "使用指南",
+            "groups": [
+              {
+                "group": "开始使用",
+                "pages": [
+                  "zh/index",
+                  "zh/concepts"
+                ]
+              },
+              {
+                "group": "使用应用",
+                "pages": [
+                  "zh/cloud/quickstart",
+                  "zh/cloud/studio",
+                  "zh/cloud/runs",
+                  "zh/cloud/integrations",
+                  "zh/cloud/account"
+                ]
+              },
+              {
+                "group": "代码开发",
+                "pages": [
+                  "zh/developers/getting-started/quickstart",
+                  "zh/developers/getting-started/mcp",
+                  "zh/developers/browser-automation",
+                  "zh/developers/production",
+                  "zh/developers/event-triggers",
+                  "zh/developers/troubleshooting",
+                  "zh/developers/self-hosted/overview"
+                ]
+              },
+              {
+                "group": "凭据与浏览器",
+                "pages": [
+                  "zh/credentials",
+                  "zh/browsers"
+                ]
+              },
+              {
+                "group": "参考文档",
+                "pages": [
+                  "zh/reference/blocks",
+                  "zh/reference/actions",
+                  "zh/reference/cli",
+                  "zh/reference/configuration"
+                ]
+              }
             ]
           },
           {
-            "group": "Browser automation",
-            "pages": [
-              "sdk-reference/browser-automation/browsers",
-              "sdk-reference/browser-automation/page",
-              "sdk-reference/browser-automation/forms",
-              "sdk-reference/browser-automation/frames",
-              "sdk-reference/browser-automation/agent",
-              "sdk-reference/browser-automation/complete-example"
+            "tab": "API 参考",
+            "openapi": {
+              "source": "zh/api-reference/openapi.json",
+              "directory": "zh/api-reference"
+            }
+          },
+          {
+            "tab": "SDK 参考",
+            "groups": [
+              {
+                "group": "SDK",
+                "pages": [
+                  "zh/sdk-reference/overview",
+                  "zh/sdk-reference/error-handling",
+                  "zh/sdk-reference/complete-reference"
+                ]
+              },
+              {
+                "group": "浏览器自动化",
+                "pages": [
+                  "zh/sdk-reference/browser-automation/browsers",
+                  "zh/sdk-reference/browser-automation/page",
+                  "zh/sdk-reference/browser-automation/forms",
+                  "zh/sdk-reference/browser-automation/frames",
+                  "zh/sdk-reference/browser-automation/agent",
+                  "zh/sdk-reference/browser-automation/complete-example"
+                ]
+              },
+              {
+                "group": "API 客户端",
+                "pages": [
+                  "zh/sdk-reference/runs",
+                  "zh/sdk-reference/agents",
+                  "zh/sdk-reference/schedules",
+                  "zh/sdk-reference/folders",
+                  "zh/sdk-reference/browser-sessions",
+                  "zh/sdk-reference/browser-profiles",
+                  "zh/sdk-reference/credentials",
+                  "zh/sdk-reference/files",
+                  "zh/sdk-reference/artifacts",
+                  "zh/sdk-reference/helpers"
+                ]
+              }
             ]
           },
           {
-            "group": "API client",
+            "tab": "更新日志",
             "pages": [
-              "sdk-reference/runs",
-              "sdk-reference/agents",
-              "sdk-reference/schedules",
-              "sdk-reference/folders",
-              "sdk-reference/browser-sessions",
-              "sdk-reference/browser-profiles",
-              "sdk-reference/credentials",
-              "sdk-reference/files",
-              "sdk-reference/artifacts",
-              "sdk-reference/helpers"
+              "zh/changelog"
             ]
           }
-        ]
-      },
-      {
-        "tab": "Changelog",
-        "pages": [
-          "changelog"
-        ]
+        ],
+        "navbar": {
+          "links": [
+            {
+              "label": "联系我们",
+              "href": "https://www.skyvern.com/contact"
+            }
+          ],
+          "primary": {
+            "type": "button",
+            "label": "立即开始",
+            "href": "https://app.skyvern.com/"
+          }
+        }
       }
     ]
   },

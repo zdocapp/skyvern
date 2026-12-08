@@ -1,0 +1,1546 @@
+---
+title: "更新日志"
+description: "Skyvern 的新增功能、优化改进与问题修复"
+mode: custom
+keywords:
+  - changelog
+  - release notes
+  - new features
+  - improvements
+  - bug fixes
+---
+
+<div className="cl-page">
+  <div className="cl-sidebar">
+    <p className="cl-sidebar-title">时间线</p>
+    <a href="#week-nov-30-2026" className="cl-sidebar-link">2026年11月30日起</a>
+    <a href="#week-oct-26-2026" className="cl-sidebar-link">2026年10月26日起</a>
+    <a href="#week-oct-19-2026" className="cl-sidebar-link">2026年10月19日起</a>
+    <a href="#week-oct-12-2026" className="cl-sidebar-link">2026年10月12日起</a>
+    <a href="#week-oct-5-2026" className="cl-sidebar-link">2026年10月5日起</a>
+    <a href="#week-sep-28-2026" className="cl-sidebar-link">2026年9月28日起</a>
+    <a href="#week-sep-21-2026" className="cl-sidebar-link">2026年9月21日起</a>
+    <a href="#week-sep-14-2026" className="cl-sidebar-link">2026年9月14日起</a>
+    <a href="#week-sep-7-2026" className="cl-sidebar-link">2026年9月7日起</a>
+    <a href="#week-aug-31-2026" className="cl-sidebar-link">2026年8月31日起</a>
+    <a href="#week-aug-24-2026" className="cl-sidebar-link">2026年8月24日起</a>
+    <a href="#week-aug-17-2026" className="cl-sidebar-link">2026年8月17日起</a>
+    <a href="#week-aug-10-2026" className="cl-sidebar-link">2026年8月10日起</a>
+    <a href="#week-aug-3-2026" className="cl-sidebar-link">2026年8月3日起</a>
+    <a href="#week-jul-27-2026" className="cl-sidebar-link">2026年7月27日起</a>
+    <a href="#week-jul-20-2026" className="cl-sidebar-link">2026年7月20日起</a>
+    <a href="#week-jul-13-2026" className="cl-sidebar-link">2026年7月13日起</a>
+    <a href="#week-jul-6-2026" className="cl-sidebar-link">2026年7月6日起</a>
+    <a href="#week-jun-30-2026" className="cl-sidebar-link">2026年6月30日起</a>
+    <a href="#week-jun-22-2026" className="cl-sidebar-link">2026年6月22日起</a>
+    <a href="#week-jun-15-2026" className="cl-sidebar-link">2026年6月15日起</a>
+    <a href="#week-jun-8-2026" className="cl-sidebar-link">2026年6月8日起</a>
+    <a href="#week-jun-1-2026" className="cl-sidebar-link">2026年6月1日起</a>
+    <a href="#week-may-25-2026" className="cl-sidebar-link">2026年5月25日起</a>
+    <a href="#week-may-18-2026" className="cl-sidebar-link">2026年5月18日起</a>
+    <a href="#week-may-11-2026" className="cl-sidebar-link">2026年5月11日起</a>
+    <a href="#week-may-4-2026" className="cl-sidebar-link">2026年5月4日起</a>
+    <a href="#week-apr-27-2026" className="cl-sidebar-link">2026年4月27日起</a>
+    <a href="#week-apr-20-2026" className="cl-sidebar-link">2026年4月20日起</a>
+    <a href="#week-apr-13-2026" className="cl-sidebar-link">2026年4月13日起</a>
+    <a href="#week-feb-23-2026" className="cl-sidebar-link">2026年2月23日起</a>
+    <a href="#week-feb-16-2026" className="cl-sidebar-link">2026年2月16日起</a>
+    <a href="#week-feb-9-2026" className="cl-sidebar-link">2026年2月9日起</a>
+    <a href="#week-feb-2-2026" className="cl-sidebar-link">2026年2月2日起</a>
+    <a href="#week-jan-26-2026" className="cl-sidebar-link">2026年1月26日起</a>
+    <a href="#week-jan-19-2026" className="cl-sidebar-link">2026年1月19日起</a>
+    <a href="#week-jan-5-2026" className="cl-sidebar-link">2026年1月5日起</a>
+  </div>
+
+  <div className="cl-content">
+    <h1 className="cl-title">更新日志</h1>
+    <p className="cl-subtitle">Skyvern 的新增功能、优化改进与问题修复</p>
+
+<a id="week-nov-30-2026"></a>
+<Update label="2026年11月30日起" description="Copilot 现已更名为 Ember">
+
+## 优化改进 {#improvements}
+
+- **Copilot 现已更名为 Ember** — Studio 中用于构建和修复 Agent 的对话助手已启用新名称，使用方式保持不变；**Fix with Copilot** 现已更名为 **Fix with Ember**。旧文档链接仍可正常访问。详见 [Ember](/zh/concepts#ember)。
+- 运行活动 CSV 导出中的 `created_by` 字段现已显示 `Ember`，而 JSON 导出中仍返回 `copilot`。
+
+</Update>
+
+<a id="week-oct-26-2026"></a>
+<Update label="2026年10月26日起" description="设置审计日志、一致的 Copilot 集成列表以及运行与下载可靠性修复">
+
+## 新增功能 {#new-features}
+
+- **设置审计日志** — 组织管理员现可在 **Settings** 中查看审计日志，包含独立的 **Changes** 和 **Runs** 标签页，支持 90 天筛选、CSV 导出以及基于游标的分页，方便在一处集中审查配置变更与运行活动。（[#9138](https://github.com/Skyvern-AI/skyvern/pull/9138)）
+
+## 优化改进 {#improvements-1}
+
+- **Copilot 掌握全部可用集成** — Copilot 与 **Integrations** 页面现已共享同一份可用集成列表；向 Copilot 询问可用集成时，返回结果与 **Integrations** 页面展示的账户（包括密钥库、MCP 和 SMS）保持一致。
+- **具体的反爬虫错误码** — 被机器人防护拦截的运行现会在运行的错误列表中自动上报具体的错误码（reCAPTCHA、hCaptcha、Cloudflare Turnstile 或通用反爬虫错误），无需自定义错误码映射。
+
+## 问题修复 {#bug-fixes}
+
+- 修复了当其他浏览器扩展（如密码管理器）向 Agent 所在标签页注入 frame 时，Skyvern 可能在任务中途丢失该标签页而非自动恢复的问题。
+- 修复了一项导致部分页面点击操作失败的回归问题。（[#9113](https://github.com/Skyvern-AI/skyvern/pull/9113)）
+- 修复了一项竞态条件问题，该问题可能导致已经失败或取消的运行在运行列表中仍显示为运行中。（[#9122](https://github.com/Skyvern-AI/skyvern/pull/9122)）
+- 修复了当响应内容为错误页面而非目标文件时，文件下载仍被标记为成功的问题。（[#9114](https://github.com/Skyvern-AI/skyvern/pull/9114)）
+- 修复了当批量请求的多个文件中有一个下载或保存失败时，下载块仍报告成功的问题。（[#9110](https://github.com/Skyvern-AI/skyvern/pull/9110)）
+- 修复了当服务器返回服务端错误时，文件下载块需要等待长达 45 分钟才失败的问题；现在会快速失败。
+- 修复了使用 Copilot 构建的自动化流程有时会在标签页及类似元素上卡住的问题。
+
+</Update>
+
+<a id="week-oct-19-2026"></a>
+<Update label="2026年10月19日起" description="拖拽操作、Copilot 中的 Bitwarden 登录、运行列表日期筛选与可靠性修复">
+
+## 新增功能 {#new-features-1}
+
+- **工作流拖拽操作** — Copilot 现已支持构建可在浏览器元素之间执行拖拽操作的工作流。
+- **MCP 反馈工具** — 新增反馈工具，使用 Skyvern MCP 的 Agent 可直接向 Skyvern 团队报告缺失的能力或不清晰的指引。
+- **Copilot 访问已保存的 Bitwarden 登录凭据** — Copilot 现可直接查找并使用已连接 Bitwarden 密钥库中保存的登录信息，无需你重新输入已存储的凭据。（[#9031](https://github.com/Skyvern-AI/skyvern/pull/9031)）
+
+## 优化改进 {#improvements-2}
+
+- **更清晰的 1Password 导入类别** — 1Password 导入对话框现仅显示实际支持导入为凭据的条目类别，避免用户选择必然导入失败的条目。
+- **在对话中直接连接 Google 账户** — Copilot 现支持直接在对话中连接 Gmail（只读）和 Google Sheets 账户，无需离开当前页面前往 **Integrations**。
+- **运行列表日期筛选** — 运行列表 API 现支持按创建日期范围筛选，并将自由文本搜索默认限定在最近 30 天内，以避免大型组织查询超时。
+- **更可靠的辅助 AI 任务** — 通过升级底层辅助 AI 模型，提升了 OTP 解析、图像转形状和自动标题生成等任务的成功率并降低了成本。
+- **更整洁的 My Agents 列表** — 求职申请运行不再以重复的自动生成工作流条目占满 **My Agents** 列表。
+- **Copilot 错误上下文** — Copilot 现可读取已完成块捕获到的页面调用错误记录，从而更准确地诊断和修复工作流。（[#8970](https://github.com/Skyvern-AI/skyvern/pull/8970)）
+- **更可靠的模型回退机制** — 当模型提供商拦截或拒绝响应时，系统会自动切换其他模型重试，而非直接让运行失败，显著提升任务可靠性。（[#8971](https://github.com/Skyvern-AI/skyvern/pull/8971)）
+- **更快的下拉框选择** — 在长下拉菜单中选择选项的速度大幅提升。
+- **更清晰的新会话 Cloudflare 处理** — 调整了新建浏览器会话中 Cloudflare 验证自动求解器的行为，避免与 Skyvern 自身的 Cloudflare 处理逻辑产生冲突。
+- **更明确的代理失败指引** — 通过住宅代理下载文件中断时，失败提示现会建议改用 ISP 代理。
+- **更快的已终止任务收尾** — 后台检查不再阻塞结果返回，以终止状态结束的任务完成速度明显加快。
+
+## 问题修复 {#bug-fixes-1}
+
+- 修复了在编排或 Copilot 操作仍在进行时点击工作流编辑器的 **Save** 按钮会报错的问题；该按钮现会在安全保存前保持禁用状态。（[#8961](https://github.com/Skyvern-AI/skyvern/pull/8961)）
+- 修复了凭据列表对从 1Password 导入的只读凭据错误显示不可用 **Edit** 选项的问题。
+- 修复了在某些基于 Flutter 构建的 Web 应用中自动登录可能提交空密码字段的问题。
+- 修复了批量导入多个 1Password 条目时，如果同批次后续条目被拒绝，可能导致部分条目仅完成半导入状态的问题。
+- 修复了当某个密钥库不可访问时，1Password 凭据刷新整体失败、未能继续更新其他可访问密钥库中凭据的问题。
+- 修复了自动表单填写中的可靠性问题：在部分页面上，已成功提交的值此前可能被误报为失败。
+- 修复了刷新或重新导入 1Password 凭据时可能覆盖其先前已验证网站 URL 的问题。
+- 修复了 AI 驱动任务中的下载步骤，使其根据实际下载的文件正确完成，不再出现拒绝结束或误关联其他文件的情况。
+- 修复了 Copilot 为位于 iframe 内的文件生成无效下载步骤，从而导致下载超时的问题。
+- 修复了超大或格式异常的 PDF 可能导致工作流运行崩溃的问题；此类文件现会快速失败并返回清晰错误。
+- 修复了高负载下定时工作流运行从 Bitwarden 获取凭据时启动失败的问题。
+- 修复了 Copilot 无法读取通过 **Upload SOP** 按钮上传或在对话中附加的 SOP 文档内容的问题。
+- 修复了验证码求解因误将小图标当作实际验证码图片而失败的问题。
+- 修复了在加载缓慢的页面上 Skyvern 可能重复提交同一表单的问题。
+- 修复了在同一会话中用户已完成过一次登录后，Copilot 可能卡住并拒绝弹出新登录提示的问题。
+- 修复了导航块可能保存空白模型覆盖项，导致工作流编辑器中显示误导性模型指示器及版本对比不准确的问题。（[#8979](https://github.com/Skyvern-AI/skyvern/pull/8979)）
+- 修复了部分网站的反爬虫防护可能拦截自动化浏览器工作流的问题。
+- 修复了自托管运行在另一台服务器接管其租约后仍可能错误启动或保存部分结果，从而导致运行处于不一致状态的问题。（[#8982](https://github.com/Skyvern-AI/skyvern/pull/8982)）
+- 修复了点击表单中的选项卡片可能被误报失败或被再次取消选中的问题。（[#8983](https://github.com/Skyvern-AI/skyvern/pull/8983)）
+- 修复了当输入框以特殊空格格式显示数字时，有效电话号码在确认输入值时被误判为无效的问题。
+- 修复了某些嵌入式组件（如下载菜单）中的按钮未被 Agent 检测到，导致任务未完成预期操作即结束的问题。
+- 修复了填写自动补全字段可能耗时数分钟，且在实际未选中任何值时仍报告成功的问题。
+- 修复了无响应页面可能导致单个操作挂起数分钟而非按时超时的问题。（[#8990](https://github.com/Skyvern-AI/skyvern/pull/8990)）
+- 修复了任务在遇到验证码步骤时可能被强制判定为失败，即使该步骤并非任务实际目标的问题。
+- 修复了处理特定 PDF 文件可能导致工作进程崩溃并影响其他正在运行任务的问题。
+- 修复了 Skyvern 可能误点纯图标小按钮旁边的其他元素，而非点击按钮本身的问题。
+- 修复了当运行的浏览器停止响应时，浏览器失败提示未能准确说明重试可以解决和无法解决哪些问题的情况。
+- 修复了工作流块配置的下载超时被忽略，导致大文件下载过早取消的问题。
+- 修复了 Skyvern 可能在 Arkose/FunCaptcha 验证实际通过前就将其视为已解决，导致登录流程停滞的问题。
+- 修复了获取 Bitwarden API 密钥凭据耗时超出预期时工作流运行失败的问题，现已为解锁步骤提供更充裕的等待时间。
+- 修复了因将正常的「暂无验证码」响应误判为错误，导致 Skyvern 过早放弃等待验证码的问题。（[#8997](https://github.com/Skyvern-AI/skyvern/pull/8997)）
+- 修复了当运行正在复用现有浏览器会话或连接你自己的浏览器时，「Browser error」提示仍声称重试会启动全新浏览器的问题。
+- 修复了由外部事件触发的工作流运行在遭遇临时提交失败后被永久拒绝，而非自动重试的问题。（[#8999](https://github.com/Skyvern-AI/skyvern/pull/8999)）
+- 修复了运行的操作历史可能将实际失败的下载显示为已完成的问题。
+- 修复了 Skyvern 在网站即将返回受理响应前过早放弃，导致求职申请工作流误报失败的问题。
+- 修复了已成功保存文件的运行仍可能显示无关下载错误的问题。
+- 修复了页面上某个未解决的 CAPTCHA 验证可能阻塞 Skyvern 处理同一页面上其他类型 CAPTCHA 的问题。
+- 修复了求职申请工作流在提交被网站拒绝后未使用其允许的一次重试，从而导致误报失败的问题。（[#9003](https://github.com/Skyvern-AI/skyvern/pull/9003)）
+- 修复了在通行密钥（passkey）设置完成前取消操作可能遗留无法删除的凭据的问题。
+- 修复了变更保存失败后 Copilot 可能卡在「checking for saved changes」并锁定对话的问题。（[#9006](https://github.com/Skyvern-AI/skyvern/pull/9006)）
+- 修复了自动化任务中中断的文件下载可能被保存并视为已完成文件，而非被丢弃的问题。（[#9009](https://github.com/Skyvern-AI/skyvern/pull/9009)）
+- 修复了一项可能导致已完成的数据提取任务无法正常加载或无法发送完成 Webhook 的错误。（[#9016](https://github.com/Skyvern-AI/skyvern/pull/9016)）
+- 修复了求解部分验证码可能导致任务运行挂起数小时而非正常超时的问题。
+- 修复了当 AI 模型将全部响应预算用于内部推理时，导致部分自动化任务步骤失败的问题。
+- 修复了持久化浏览器会话中页面导航失败时仅显示通用的「browser unavailable」错误，而非真实底层错误的问题。（[#9020](https://github.com/Skyvern-AI/skyvern/pull/9020)）
+- 修复了浏览器意外断开后工作流运行仍继续执行、可能产生未经验证的成功结果，而非立即失败的问题。（[#9022](https://github.com/Skyvern-AI/skyvern/pull/9022)）
+- 修复了在包含大量 frame 的页面上，内部 frame 标识符重复可能导致自动化与错误元素交互的问题。
+- 修复了在外部提供的一次性验证码被网站拒绝后，Skyvern 仍反复输入同一个验证码而非等待新验证码的问题。（[#9026](https://github.com/Skyvern-AI/skyvern/pull/9026)）
+- 修复了任务运行期间合法下载的 CSV 文件可能被误判为错误页面而被拒绝的问题。（[#9029](https://github.com/Skyvern-AI/skyvern/pull/9029)）
+- 修复了部分任务工作流运行在运行详情中缺失最终截图的问题。（[#9030](https://github.com/Skyvern-AI/skyvern/pull/9030)）
+- 修复了反爬虫验证处理中的一处竞态条件，该问题可能导致浏览器自动化任务挂起而非正常超时。
+- 修复了超时值超出允许范围的 MCP 工具调用会被静默拒绝或误读，而非返回清晰错误信息的问题。
+- 修复了分析仪表盘可能将实际有已完成运行的日期错误显示为零活动的问题。
+- 修复了导致包括 Claude 在内的较新 MCP 客户端在完成初始连接握手后，所有工具调用均失败的问题。
+- 修复了当失败被误标为反爬虫检测时，任务过早放弃而未按配置重试的问题。
+- 修复了浏览器已失效时任务运行仍反复向失效浏览器重试，而非立即停止并报告失败的问题。
+- 修复了申请表单中的「是/否」类问题按钮可能将答案记录到错误问题上的问题。（[#9037](https://github.com/Skyvern-AI/skyvern/pull/9037)）
+
+</Update>
+
+<a id="week-oct-12-2026"></a>
+<Update label="2026年10月12日起" description="1Password 凭据导入、事件触发器、余额耗尽保护与可靠性修复">
+
+## 新增功能 {#new-features-2}
+
+- **邮件附件下载** — 工作流现可选择下载由邮件收件箱块找到的邮件附件，以便后续步骤直接使用这些文件。
+- **按块拆分的分析统计** — Agent 分析页面现可按工作流块拆分展示 Agent 的操作与失败来源，更便于定位导致 Agent 变慢或不稳定的具体环节。（[#8902](https://github.com/Skyvern-AI/skyvern/pull/8902)）
+- **Studio 中的事件触发器** — 在 Studio 中新增 **Triggers** 面板，用于创建、管理、轮换和监控带签名的事件触发器集成，包含投递历史与重放功能。（[#8933](https://github.com/Skyvern-AI/skyvern/pull/8933)）
+- **1Password 密钥库导入** — 新增将组织 1Password 密钥库中所选条目导入为 Skyvern 凭据的能力，提供专用导入界面并支持持续刷新同步。（[#8952](https://github.com/Skyvern-AI/skyvern/pull/8952)、[#8953](https://github.com/Skyvern-AI/skyvern/pull/8953)）
+
+## 优化改进 {#improvements-3}
+
+- **AWS WAF 验证码求解** — Skyvern 现不仅支持 Cloudflare，还可自动求解 AWS WAF 的「确认你是人类」验证码挑战。
+- **纯图标按钮识别** — Skyvern 现可识别并点击没有可见文本标签的纯图标按钮，例如编辑或删除图标。
+- **Iframe 验证码处理** — 改进了在 iframe 中嵌入验证组件的隐私请求表单的验证码处理，避免合法提交被误判为机器人流量。
+- **自托管内网访问** — 当网络策略需要访问内部或内网目标时，自托管部署现支持禁用 URL 校验。（[#8881](https://github.com/Skyvern-AI/skyvern/pull/8881)）
+- **Copilot 网络失败检测** — Copilot 现可检测并报告页面自身发起的网络请求失败，而不再表现为无限期等待。
+- **更准确的是/否问题检测** — 提升了求职申请表单中「是/否」问题的检测准确率，降低对工作许可或签证担保等问题提交错误答案的概率。
+- **更可靠的求职申请登录** — 求职申请 Recipe 现能更可靠地处理登录与邮件验证码，提升自动投递的整体成功率。（[#8897](https://github.com/Skyvern-AI/skyvern/pull/8897)）
+- **更清晰的 Copilot 截图** — Copilot 每次随消息发送的截图分辨率更高，提升了其识别页面小字号文本与细节的能力。（[#8905](https://github.com/Skyvern-AI/skyvern/pull/8905)）
+- **更明确的 Copilot 登录选项标注** — Copilot 的凭据卡片现将「Sign in myself」明确标注为仅适用于当前测试的一次性选项，避免误导用户以为会为后续运行保存登录状态。
+- **基于游标的任务列表分页** — 为任务列表 API 新增可选的基于游标的分页方式，翻阅海量任务历史更快、更可靠。
+- **Copilot 页面状态刷新** — Copilot 现会在每个浏览器自动化步骤后刷新对页面的视图，确保基于最新页面状态而非过时截图来构建与修复工作流。
+- **直观展示运行错误码** — 运行 **Overview** 页面现直接展示失败运行的错误码，无需再切换到 **Outputs** 标签页。
+- **旧工作流升级至最新模型** — 2026 年之前创建的工作流现与新工作流一样运行在最新 AI 模型上，不再停留在旧版模型。
+- **更早的代码块导入校验** — 工作流代码块现会在保存时立即拦截不允许的导入并支持常见内置模块，避免运行到一半才失败。
+- **结构化的会话过期错误** — 已过期浏览器会话的响应现包含结构化错误码，运行摘要也会给出更清晰的新建会话指引。
+- **更快的永久性投递失败上报** — 因缺少配置等永久性原因导致失败的事件触发器投递现会立即上报，不再反复重试后才失败。
+- **更快的任务与运行列表查询** — 通过 API 获取任务和运行列表的响应速度明显提升。
+- **并发 Webhook 投递** — Webhook 与事件触发器投递现改为并发派发，减少流量高峰期间的投递延迟。
+- **更清晰的 1Password 空密钥库提示** — 当已连接的 1Password 账户中没有可列出的登录条目时，**Passwords** 标签页现会提供更清晰的应用内引导。
+- **可重试的浏览器会话上限响应** — 当组织同时启动过多浏览器会话时，会话创建接口现会快速返回明确可重试的响应，而非直接超时。
+- **更长的 Copilot 对话记忆** — Copilot 在裁剪上下文前可保留更多对话历史，减少长对话中遗忘近期操作的情况。（[#8958](https://github.com/Skyvern-AI/skyvern/pull/8958)）
+
+## 问题修复 {#bug-fixes-2}
+
+- 修复了如果页面在滚动截图尾声向上回滚，整张滚动截图可能被完全丢弃的问题。
+- 修复了部分求职申请工作流运行在实际上并不需要已保存凭据时仍无法完成的问题。
+- 修复了单次冲突编辑后 Copilot 拒绝执行会话中后续所有操作、未能自动恢复的问题。
+- 修复了 Copilot 的定时任务与账户工具可能被用户已不可见的待处理工作流草稿阻塞的问题。
+- 修复了取消运行后，正在进行的下拉框选择仍可能继续完成并修改页面的问题。
+- 修复了当提取调用停滞时，文件解析（PDF 与图像提取）无限期挂起而非返回清晰错误的问题。
+- 通过延长允许的处理时间，修复了大型文档文本提取过早失败的问题。（[#8888](https://github.com/Skyvern-AI/skyvern/pull/8888)）
+- 修复了 Copilot 达到时间上限时有时完全不返回任何响应就结束轮次的问题。
+- 修复了求职申请运行有时被标记为普通失败，而未正确识别职位已下架或关闭的问题。
+- 修复了账户余额已耗尽时，定时运行、代码块、缓存步骤和 SDK 操作仍会先执行后计费、未按预期拦截的问题。（[#8894](https://github.com/Skyvern-AI/skyvern/pull/8894)）
+- 修复了轮次达到时间上限时 Copilot 将测试运行标记为已停止，而未在对话中清晰说明它们仍在后台运行的问题。
+- 修复了电话号码输入框将国内号码误读为国际号码，导致 Skyvern 反复重新输入而非一次性清晰询问国家区号的问题。（[#8896](https://github.com/Skyvern-AI/skyvern/pull/8896)）
+- 修复了登录流程偶尔丢失已获取的邮件或短信验证码并卡住、未能可靠使用该验证码的问题。（[#8898](https://github.com/Skyvern-AI/skyvern/pull/8898)）
+- 修复了当 PDF 文本包含乱码字符时文档提取返回错误或不一致结果的问题；现会自动回退为基于图像的识别。
+- 修复了求职申请表单将工作许可等问题的正确单选框和复选框答案误判为需要修改的问题。（[#8899](https://github.com/Skyvern-AI/skyvern/pull/8899)）
+- 修复了在历史记录仍在加载时启动新 Copilot 对话的竞态条件；**New chat** 按钮现会在加载完成前保持禁用。（[#8900](https://github.com/Skyvern-AI/skyvern/pull/8900)）
+- 修复了等待人工交互步骤的工作流运行在浏览器会话关闭后仍耗尽全部超时或被错误标记为成功的问题；现会立即以正确状态结束。
+- 修复了需要多步操作的日期选择器可能卡住 20-30 分钟的问题；Skyvern 现会在固定时间预算内完成处理。
+- 修复了搜索工作流运行历史偶尔超时并返回通用服务端错误、未能快速返回清晰错误的问题。
+- 修复了 Copilot 可能无法确认你所接受的变更确实已保存的问题。（[#8906](https://github.com/Skyvern-AI/skyvern/pull/8906)）
+- 修复了按工作流标签或元数据拆分的分析统计在数据完全落库前对当日运行次数统计偏低的问题。
+- 修复了同一工作进程同时执行多个运行时可能导致运行使用错误 AI 模型的缺陷。（[#8908](https://github.com/Skyvern-AI/skyvern/pull/8908)）
+- 修复了在部分受反爬虫保护的浏览器会话中运行时，文件下载工作流块无法获取文件的问题。
+- 通过流式传输文件内容而非一次性全部载入内存，修复了大型产物下载失败或超时的问题。
+- 修复了工作流在 TrustArc 同意表单上卡住的问题：在遭遇机器人检测拒绝后现会自动重试提交。
+- 修复了 Copilot 在构建工作流时有时读取隐藏重复值而非可见值的问题。
+- 修复了新的 Google Cloud Marketplace 购买订单无法获批的问题。
+- 修复了页面视觉样式变更导致 Copilot 构建的工作流失效的问题：Copilot 现依据内容而非样式识别重复标签。
+- 修复了 Copilot 在生成回复超时时偶尔提出未经测试的工作流变更的问题。
+- 修复了当自动恢复同样失败时，失败的工作流运行仅显示通用恢复错误而非真实底层错误的问题。
+- 修复了多视口截图后频繁停顿导致浏览器自动化性能变慢的问题。
+- 修复了 Copilot 生成的代码在页面导航后立即读取值时因执行上下文错误而失败的问题。
+- 修复了代码块自动回退失败时，运行中的敏感值可能出现在自愈恢复详情中的问题。
+- 修复了当目标城市没有可用代理时任务直接失败、未能回退至同一国家其他代理的问题。
+- 修复了底层模型连接停滞时 Copilot 对话可能无限期挂起且永不完成的问题。
+- 修复了被用户手动停止的 Copilot 任务错误提示「已超时」，而非显示按用户请求停止的问题。
+- 修复了搜索组织运行记录长时间挂起后才失败、未能快速返回清晰错误的问题。
+- 修复了自托管部署在服务器崩溃或重启后运行永久停留在运行中、未能标记失败并通知调用方的问题。（[#8925](https://github.com/Skyvern-AI/skyvern/pull/8925)）
+- 修复了 Copilot 对话消息偶尔在对话历史中乱序显示的问题。
+- 修复了 Flutter Web 应用显示空白或报误导性页面加载错误的问题；Skyvern 现可正常查看并与之交互。（[#8928](https://github.com/Skyvern-AI/skyvern/pull/8928)）
+- 修复了使用共享浏览器会话提交工作流时，若提交耗时偏长可能导致意外失败的错误。
+- 修复了已明确禁用 AI 回退的工作流在代码块失败时仍触发 AI 恢复尝试的问题。
+- 修复了非管理员组织成员在 **Analytics** 中无法加载套餐档位和额度数据的问题。
+- 修复了从 Web 应用发起的运行偶尔被路由到更慢、低优先级模型档位而导致明显延迟的问题。
+- 修复了工作流构建器中打开再关闭循环块或条件块编辑面板会误触「Unsaved Changes」提示的缺陷。（[#8934](https://github.com/Skyvern-AI/skyvern/pull/8934)）
+- 修复了若表单字段在自动化交互期间短暂变为只读状态可能导致填写超时的问题。
+- 修复了搜索工作流块请求超时后立即导致整个运行失败、未能自动重试的问题。
+- 修复了查看超大型工作流运行时可能返回空信息（包括丢失已生成文件下载链接）的问题。
+- 修复了求职申请运行将被网站反爬虫防护拦截误标为真实登录失败（以及反向误标）的问题。（[#8946](https://github.com/Skyvern-AI/skyvern/pull/8946)）
+- 修复了单个异常浏览器连接引发反复失败的问题；当连接连续加载页面失败后，Skyvern 现会自动将其移出轮换池。
+- 修复了 Studio **Triggers** 面板显示错误的本地投递时间，以及刷新时偶尔丢失未保存触发器映射编辑的问题。
+- 修复了保存无效的 1Password 令牌可能静默破坏现有正常 1Password 连接的问题。
+- 修复了包含循环 iframe 的页面可能导致浏览器自动化运行挂起的缺陷；受影响运行现会干净地失败，不再无限期停滞。
+- 修复了当登录页面将一次性验证码拆分到多个输入框时验证码提交失败的问题。
+- 修复了下拉类表单字段在初始无可用选项时自动补全停滞或提交不完整值的问题。
+- 修复了已取消的工作流运行可能发送两次最终 Webhook 通知的问题。
+- 修复了删除工作流或文件夹后其定时运行仍保持活跃并持续失败的问题。
+- 修复了导入的 1Password 凭据在生成一次性验证码失败时错误提示不够清晰具体的问题。（[#8951](https://github.com/Skyvern-AI/skyvern/pull/8951)）
+- 修复了断连、页面刷新或重复消息后 Copilot 可能在同一对话中同时运行两个冲突操作的问题。（[#8955](https://github.com/Skyvern-AI/skyvern/pull/8955)）
+- 修复了在长对话中 Copilot 可能反复请求新截图却始终未能真正收到截图的问题。（[#8956](https://github.com/Skyvern-AI/skyvern/pull/8956)）
+
+</Update>
+
+<a id="week-oct-5-2026"></a>
+<Update label="2026年10月5日起" description="求职申请修复、Copilot 与计费可靠性优化">
+
+## 优化改进 {#improvements-4}
+
+- **更快的大输出运行页面** — 输出值非常庞大的运行详情页与时间线页面现加载更快。
+- **订阅取消确认邮件** — 客户取消订阅后现会收到确认邮件，其中包含访问权限到期日期。
+- **Copilot 选择器匹配可见性** — Copilot 现会展示选择器匹配到的元素数量，以及点击操作是否确实能触达表单控件，帮助构建更可靠的自动化流程。
+
+## 问题修复 {#bug-fixes-3}
+
+- 修复了校验工作流步骤重新加载或跳离当前所在页面，从而在会话票据页面上造成误报失败的问题。
+- 修复了通过输入并按回车键确认的法律与合规类答案在检查是否受支持之前就被提交，可能导致不受支持的答案通过的问题。
+- 修复了工作许可等法律问题的单选框与复选框答案不像文本输入答案那样在提交前检查是否受支持的问题。
+- 修复了已成功改变页面状态（如开关或筛选器）的工作流步骤仍被误标为失败的问题。
+- 修复了合同计费组织在取消订阅后卡住并失去 **Manage Subscription** 选项访问权限的问题；计费状态现会自动修复。
+- 修复了历史运行数量庞大的组织在工作流列表加载可靠性徽章时超时的问题。
+- 修复了近期测试失败的 Copilot 工作流构建在后续审查轮次中仍显示为 **Tested** 的问题。
+- 修复了经过 Copilot 审查的工作流块上 **Tested** 指示器显示过时测试结果而非最新结果的问题。
+- 修复了按错误码筛选运行列表时超时的问题。
+- 修复了求职申请会话列表显示「Submitted this session」（暗示申请已被接收，即使实际失败或刚启动）的问题；现已改为「Started this session」。
+- 修复了运行列表的自由文本搜索超时而非快速返回清晰错误的问题。
+- 修复了当找不到你指定的已保存登录信息时 Copilot 静默改用其他已保存登录信息的问题；现会先询问你的指引。
+- 修复了运行有时将有效凭据误标为被拒绝的问题；凭据无效结果现会在上报前经过二次验证。
+- 修复了任务 Agent 在页面内容尚未渲染完成时就判定任务完成，导致异步渲染页面过早结束的问题。
+- 修复了运行期间输入的一次性登录验证码在操作历史和运行详情中可见的问题。
+- 修复了当通过 SDK 触发的浏览器操作耗时较长时，可能在中途丢失会话的问题。
+
+</Update>
+
+<a id="week-sep-28-2026"></a>
+<Update label="2026年9月28日起" description="Copilot 文件下载、实时浏览器剪贴板粘贴、Discover 改版与可靠性修复">
+
+## 新增功能 {#new-features-3}
+
+- **Copilot 生成文件可下载** — 安全代码块与 Copilot 现可将生成的 XLSX、PDF、CSV 和 ZIP 文件发布为运行下载项及对话中的下载按钮。（[#8693](https://github.com/Skyvern-AI/skyvern/pull/8693)）
+- **实时浏览器控制支持剪贴板粘贴** — 在接管实时浏览器时，现可通过 CDP 与 VNC 会话共用的统一控制栏直接粘贴剪贴板内容。（[#8699](https://github.com/Skyvern-AI/skyvern/pull/8699)）
+- **全新改版的 Discover 首页** — 重新设计了 **Discover** 页面的提示词输入框、示例和模板。
+- **新注册用户的全页引导欢迎流程** — 新账户现会进入覆盖使用目标、预期用量和角色的全页引导流程，替代原有的设置弹窗。
+- **引导式模板上手流程** — 使用首页模板时，系统现会自动复制该模板、打开 Copilot 并给出分步骤的功能摘要，同时展示所需凭据和输入值的卡片。（[#8730](https://github.com/Skyvern-AI/skyvern/pull/8730)）
+- **由 Copilot 延长浏览器会话** — 现可直接让 Copilot 延长其自身已登录的浏览器会话（最高仍为 6 小时上限），不再只能通过 API 操作。
+- **Terminate 块支持自定义错误码** — Terminate 块现可携带自定义错误码，方便重试规则和 Webhook 消费方直接按错误码匹配，无需再解析自由文本原因。
+- **Google Cloud Marketplace 采购支持** — 通过 Google Cloud Marketplace 购买的订单现已支持自动开通、套餐变更、暂停、重新激活与取消。
+- **首次运行产品导览** — 新用户在首次运行时现会获得 Copilot 与浏览器面板的引导式导览，且随时可在 **Settings** 中重播。
+- **由 Copilot 保存浏览器配置档案** — 现可直接让 Copilot 将已关闭的已登录浏览器会话或某次运行保存为可复用的命名浏览器配置档案。
+- **激活额度奖励** — 新用户完成上手步骤可获得激活额度，并在欢迎页和首页清单的额度进度条中展示。
+
+## 优化改进 {#improvements-5}
+
+- **Google Sheets Range 支持** — Copilot 现会在保存时根据 URL 中的 `gid` 解析对应 Sheets 工作表，并在追加模式下显示 Range。（[#8696](https://github.com/Skyvern-AI/skyvern/pull/8696)）
+- **更清晰的个人账户命名** — 在组织菜单和设置侧边栏中，个人账户现以对应的 Skyvern 组织名称命名。
+- **录制控制条优化** — Copilot 录制悬浮控制条现增加了清晰标签和停止控制按钮。
+- **重新设计的提示词框设置** — 提示词框的高级设置现收纳至齿轮图标弹出层中。
+- **更清晰的凭据刷新说明** — 已保存登录信息的刷新链接现会明确说明其作用。
+- **更清晰的 Copilot 变更审查** — Copilot 现会在同一张带标注的画布上展示拟议变更，并在对话轮次中的对应位置呈现计划与凭据回执。
+- **Copilot 支持文件输入 URL** — Copilot 现已了解文件输入不仅支持本地上传，还可接受用户提供的 URL。
+- **固定显示的 Copilot 提问** — 待回答的 Copilot 问题现会固定停靠在输入框上方，不再随滚动移出视野。
+- **更灵活的 Copilot 回答方式** — 回复 Copilot 提问时，现支持用自己的语言自由作答，不再局限于预设选项。（[#8713](https://github.com/Skyvern-AI/skyvern/pull/8713)）
+- **按时间顺序展示 Copilot 活动日志** — Copilot 活动日志现按事件实际发生顺序排列，并重新设计了已回答问题卡片。（[#8718](https://github.com/Skyvern-AI/skyvern/pull/8718)）
+- **更稳健的 Workflow Studio** — Workflow Studio 现已隔离单个面板崩溃，不会再导致整个编辑器宕机。
+- **Skyvern 3.0 升级为推荐引擎** — Skyvern 3.0 引擎徽章现已从「Beta」更新为「Recommended」。
+- **代码块 Goal 编辑体验优化** — 编辑代码块的 **Goal** 时现会保留你输入的文本，并提示是否同步更新代码块以匹配新目标。（[#8711](https://github.com/Skyvern-AI/skyvern/pull/8711)）
+- **更快的网页搜索** — Copilot 与代码块现通过专用搜索 API 而非浏览器标签页执行网页搜索。（[#8708](https://github.com/Skyvern-AI/skyvern/pull/8708)）
+- **更明确的计费错误提示** — 当计费套餐变更失败时，Skyvern 现会明确展示失败原因。
+- **更快的凭据配置失败反馈** — 当登录块未绑定工作流的任何凭据时，现会直接快速失败并给出清晰原因，不再先启动浏览器。
+- **卡片化展示 Copilot 测试结果** — Copilot 测试的每个块现以单张卡片呈现，包含状态、代码变更与失败行号。
+- **Copilot 按状态查询运行历史** — Copilot 现可按状态（如失败或已终止）筛选列出工作流的近期运行，不再仅能查看最近一次运行。
+- **长表单任务获得更充裕运行时间** — 对于仍在持续取得可见进展的长表单任务运行，系统现会给予更多时间完成，不再在 Token 预算耗尽后立即中止。
+- **一键退订 Skyvern 邮件** — 现可通过一键链接按类别退订 Skyvern 发送的邮件（如分析摘要邮件）。
+- **工作流编辑器新增默认引擎选项** — 块引擎选择器现提供独立的「Default」选项，与已标记为 Legacy 的 Skyvern 1.0 和 2.0 区分开来。（[#8735](https://github.com/Skyvern-AI/skyvern/pull/8735)）
+- **停靠展示 Copilot 登录请求** — Copilot 的登录请求与 Google 账户连接请求现固定停靠在对话输入框上方，不再随记录滚动移出视野。
+- **Copilot 对 SSL 错误的自动修复更可靠** — 自动修复期间遇到不明确的 SSL 连接错误时，Copilot 不再过早放弃，而是会尝试修复。（[#8731](https://github.com/Skyvern-AI/skyvern/pull/8731)）
+- **Copilot 修复测试复用上游输出** — 测试依赖上游块输出的已修复块时，不再因模板错误而失败；测试会自动复用该上游输出。（[#8737](https://github.com/Skyvern-AI/skyvern/pull/8737)）
+- **更快的 Copilot 修复测试** — Copilot 测试修复方案时会直接复用已完成步骤的输出，无需重新执行这些步骤。
+- **Settings 页眉对齐优化** — **Settings** 页面页眉现与导航栏齐平，不再单独占据上方一行。
+- **更清晰的运行开始时间标注** — **Timeline** 现将运行的开始时间标注为「Created」，避免被误解为运行完成时间。
+- **更可靠的日期字段填写** — 任务运行在回读某些难点击的日期字段值之前会先按 Tab 移出焦点，修复已填字段被误报为空的情况。
+- **首页引导式凭据示例** — 首页的「Log into an HR portal」示例现会逐步引导新用户连接并使用演示登录凭据。
+- **由 Copilot 为首页提示词创建的 Agent 命名** — 从首页提示词框创建的 Agent 现会由 Copilot 自动生成简短名称，不再将整段提示词作为标题。
+- **更智能的部分出生日期处理** — 当任务仅提供出生年份时，Skyvern 现会自动填入 `01/01/<year>` 而非终止运行，同时绝不编造地址或电话号码。（[#8747](https://github.com/Skyvern-AI/skyvern/pull/8747)）
+- **更可靠的下拉框与组合框选择** — 改进了 Skyvern 验证下拉列表是否完整读取以及所选项是否真正提交的机制，减少误报「not found」和「didn't select」错误。
+- **基于用户行为的上手引导邮件** — 上手引导邮件现会根据新用户的实际操作动态调整，免费账户在额度耗尽时也会收到通知。
+- **条件块错误可见** — 当条件块的条件无法求值时，运行视图现会明确提示并展示实际进入的分支，不再留空。
+- **首页提示词框支持回车发送** — 按 Enter 发送提示词、按 Shift+Enter 换行，与 Workflow Copilot 对话输入框保持一致。（[#8741](https://github.com/Skyvern-AI/skyvern/pull/8741)）
+- **经典首页提示词框支持文件上传** — 为经典版首页提示词布局添加了「+」上传菜单，支持直接附加文件。
+- **更精准的代码块 AI 回退** — 代码块的 AI 回退机制现可获取失败代码实际正在输入的精确值，不再仅凭占位符文本猜测。
+- **手动编辑代码时的 Goal 更新提示** — 手动修改代码块代码后，系统会提示是否同步更新其 **Goal** 描述，或保留你原有的表述。
+- **Skyvern 3.0 置顶显示** — 块引擎下拉菜单现将 Skyvern 3.0（Recommended）排在旧版 1.0 引擎之前。
+- **低额度预警邮件** — 免费账户在免费额度偏低时现会收到一次性预警邮件，无需等到额度耗尽才得知。
+- **精简上手引导邮件** — 新增介绍 Copilot 的第 1 天邮件、将欢迎邮件精简为两步，并停止向团队账户发送「尚无成功运行」的提醒邮件。
+- **新注册用户直达欢迎问卷** — 新注册用户现会直接进入欢迎问卷，不再短暂闪现首页。
+- **更清晰的保险报价示例** — 首页的保险报价示例现以纯文本而非 JSON 块呈现。
+- **更清晰的提取结果** — Skyvern 3.0 仅提取类块现始终如实报告页面上的内容，并将缺失字段标记为 null。（[#8771](https://github.com/Skyvern-AI/skyvern/pull/8771)）
+- **即时发送欢迎邮件** — 新注册用户在首次加载应用后即可立即收到欢迎邮件，不再需要等待长达一小时。
+- **更清晰的 Copilot 循环调试信息** — Workflow Copilot 现会展示 `for_loop` 块实际使用的输入及记录的行数，便于排查失败循环。
+- **更易读的 Copilot 浏览器代码步骤** — Copilot 的浏览器代码工具调用现会列出代码执行的具体步骤（如「Opened a page → clicked next → read ×10」），而不再仅显示「Ran browser code」。
+- **更清晰的阻塞代码块错误提示** — Copilot 现会说明是哪个值导致代码块受阻以及上游输出如何传入代码，而不再仅给出通用错误。
+- **代码块中可见的页面加载失败原因** — 代码块等待超时错误现会展示导致超时的页面加载失败原因，而不再仅报告超时。
+- **更完整的 Copilot 自动修复** — 即使展开按钮或箭头等纯图标控件的选择器在页面上不唯一，Copilot 的自动修复现也能识别它们。
+- **入门提示词引导邮件** — 新注册用户现会收到一封包含三个入门提示词（采集网站数据、下载发票、填写表单）的邮件，帮助快速上手。
+- **更易读的 Copilot 表格与排版** — Copilot 回复现能正确渲染 Markdown 表格、标题、引用和分隔线，不再以无样式纯文本显示。
+- **支持通过更多标识符搜索运行** — 运行历史与运行搜索现支持按浏览器配置档案 ID、浏览器会话 ID、凭据 ID 或 Webhook 回调 URL 查找运行，不再局限于运行 ID 或输入参数。
+
+## 问题修复 {#bug-fixes-4}
+
+- 修复了扩展桥接层相对于先前响应乱序处理页面事件的问题。（[#8694](https://github.com/Skyvern-AI/skyvern/pull/8694)）
+- 修复了反爬虫验证页面被误报为「no challenge」而非正确检测的问题。（[#8695](https://github.com/Skyvern-AI/skyvern/pull/8695)）
+- 修复了超出录制证据大小上限后使用的凭据丢失凭据审批记录的问题。
+- 修复了当任务同时发生 OTP 超时时，运行错误丢失其映射错误码的问题。
+- 修复了页面刷新后 Copilot 遗忘已接受状态的问题。
+- 修复了已关闭的 Workflow Studio 面板重新打开时出现在错误侧边而非原位置的问题。
+- 修复了 Copilot 将提案与过时的暂存草稿对比，而非与当前画布对比的问题。
+- 修复了拒绝仅重命名工作流或尚未进入画布的 Copilot 提案时丢失已有编辑的问题。
+- 修复了因输出参数缺少 Schema 导致 Gemini 拒绝 MCP 工具列表的问题。
+- 修复了当事件回调抛出错误时扩展中继停止运行的问题。
+- 修复了运行失败信息优先显示外层错误而非真实根因的问题。
+- 修复了展开对话步骤或切换编辑器视图时误弹「Copilot is locked」提示的问题。
+- 修复了达到最大重试次数时运行直接失败，而非携带正确映射错误码终止的问题。
+- 修复了正在进行的 ACH 付款失败时套餐升级未能正确回滚的问题。
+- 修复了自托管版 **Discover** 页面在登录钩子上崩溃的问题。
+- 修复了解析 Excel 文件时字面文本「N/A」和「NULL」被丢弃的问题。
+- 修复了页面渲染器崩溃后 PDF 生成永久失败的问题；现会在新标签页中自动重试。
+- 修复了点击原生禁用控件需等待长达 15 秒才失败的问题；现会在 2 秒内快速失败。
+- 修复了代码块 AI 回退在遇到换行或缩进的 `goto` 语句时于错误地址恢复的问题。
+- 修复了并发执行的 Copilot 测试运行相互覆盖工作流版本的问题。
+- 修复了只读和禁用字段报告填写或清空成功，而非按预期拒绝的问题。
+- 修复了不含任何块的 Agent 仍可被运行的问题。
+- 修复了既无录制也无截图的已完成运行仍显示 **Recording** 和 **Screenshots** 标签的问题。
+- 修复了页面刷新后上手引导问卷不再重新显示的问题。（[#8706](https://github.com/Skyvern-AI/skyvern/pull/8706)）
+- 修复了录制优化草稿在尚未通过校验前就被当作已校验工作流呈现的问题。（[#8712](https://github.com/Skyvern-AI/skyvern/pull/8712)）
+- 修复了只要稳定页面出现任何布局变动（而非仅在底层文档实际变更时），Skyvern 3.0 就拒绝重问转换的问题。
+- 修复了 Copilot 的 **Review** 视图停留在无任何可用操作的待审提案卡片上的问题。（[#8714](https://github.com/Skyvern-AI/skyvern/pull/8714)）
+- 修复了窄面板中 Copilot 审查门控按钮换行，以及 **Test end-to-end** 操作未像 **Reject** 一样被锁定的问题。（[#8715](https://github.com/Skyvern-AI/skyvern/pull/8715)）
+- 修复了 Skyvern 3.0 误处理目标字段上方遮挡层，以及对单次操作已成功但后续步骤因步数上限被拒的操作块误判评分的问题。（[#8722](https://github.com/Skyvern-AI/skyvern/pull/8722)）
+- 修复了单次下载在遭遇服务端错误后未能正确恢复的问题。
+- 修复了组织列表页面加载失败时显示空白页而非整页重试选项的问题。
+- 修复了 Workflow Studio 在尚无可回放内容前就显示回放标签的问题。
+- 修复了 Cloudflare Turnstile 复选框在静默重置后仍被报告为已解决、未重新点击的问题。
+- 修复了共享浏览器会话中某位用户在交互中途断开连接后，其他用户的浏览器页面随之挂起的问题。（[#8736](https://github.com/Skyvern-AI/skyvern/pull/8736)）
+- 修复了使用部分 GPT-6 模型时 Copilot 在发送请求前就失败的问题。
+- 修复了任务运行拒绝点击位于自身样式替代元素之上的复选框并误报其未渲染的问题。（[#8734](https://github.com/Skyvern-AI/skyvern/pull/8734)）
+- 修复了点击打开新标签页后任务运行丢失页面跟踪并导致停滞的问题。（[#8733](https://github.com/Skyvern-AI/skyvern/pull/8733)）
+- 修复了深色模式下登录、刷新及其他整页加载时出现白屏闪烁的问题。
+- 修复了共享浏览器会话中某个客户端连接关闭时未能干净分离，导致其他用户会话挂起的问题。
+- 修复了 **Settings** 组织资料面板内容下方出现过多空白区域的问题。
+- 修复了 Copilot 的操作说明有时显示在错误操作旁边的问题。
+- 修复了由于重复的终止错误记录导致运行错误详情有时显示两次的问题。
+- 修复了首页提示词框首次加载时工具栏闪烁的问题。
+- 修复了使用已保存登录信息登录后 Copilot 无法读取大型页面的问题；当页面过大无法展示时，现会明确提示你。（[#8742](https://github.com/Skyvern-AI/skyvern/pull/8742)）
+- 修复了在包含大量数据行的页面上因触发浏览器句柄上限导致数据提取中途失败的问题。
+- 修复了缓存工作流运行在循环内执行条件块的全部而非仅正确分支的问题。
+- 修复了 Anthropic Bedrock 请求被拒绝后 Copilot 报通用连接错误而未正确回退的问题。
+- 修复了自动错误恢复有时遵循过时的步骤指令而非块的实际目标，从而可能提交错误信息的问题。
+- 修复了测试运行准备失败时 Copilot 显示误导性「worker unavailable」提示的问题。
+- 修复了代码块 AI 回退在 Copilot 构建测试和编辑器单块运行期间也会触发、掩盖真实代码回归的问题；运行详情现会展示其挽救了哪个块以及代码失败原因。
+- 修复了 Terminate 块的自定义错误码或原因可能泄露所引用机密值的问题。
+- 修复了任务运行在成功提交表单后偶尔被标记为失败或已终止的问题。
+- 修复了页面包含实时倒计时、时钟或轮播标题时 Skyvern 3.0 拒绝结束任务的问题。
+- 修复了在自定义了 `toJSON` 的网站上 Skyvern 3.0 完全丢失页面视图而无法正确读取页面的问题。（[#8770](https://github.com/Skyvern-AI/skyvern/pull/8770)）
+- 修复了由于行号偏移或猜测，Skyvern 3.0 在长下拉列表或菜单中偶尔选错行的问题。（[#8767](https://github.com/Skyvern-AI/skyvern/pull/8767)）
+- 修复了单步操作有时在操作尚未真正生效前就被标记为完成，从而导致运行进入错误下一页的问题。
+- 修复了 Skyvern 3.0 遗漏弹窗上的纯图标关闭按钮并误报未找到控件的问题。（[#8766](https://github.com/Skyvern-AI/skyvern/pull/8766)）
+- 修复了 Copilot 自动修复丢弃「全屏遮罩（如 Cookie 同意横幅）正在阻挡页面」提示的问题。
+- 修复了在加载缓慢的页面上 Skyvern 3.0 误判页面是否已加载完成的问题。
+- 修复了当唯一结果自动提交时 Skyvern 3.0 将搜索选择字段误报为空的问题。
+- 修复了当控件的屏幕阅读器标签与可见文本不一致时 Skyvern 3.0 点击错误控件的问题。
+- 修复了在部分 Anthropic 和 Bedrock 模型上 Copilot 在发送任何请求前即失败的问题。
+
+</Update>
+
+<a id="week-sep-21-2026"></a>
+<Update label="2026年9月21日起" description="Terminate 块、短信双因素认证、新型定时任务、Copilot 验证码支持与可靠性修复">
+
+## 新增功能 {#new-features-4}
+
+- **Terminate 块** — 新增工作流块，允许运行携带自定义原因提前结束，无需继续执行后续块。
+- **Copilot 管理定时任务** — Copilot 现可直接从对话中为当前打开的工作流创建和管理周期性定时任务。
+- **短信双因素认证** — 凭据现支持基于短信的双因素认证，并提供托管电话号码。
+- **固定间隔定时任务** — 工作流定时任务现支持从锚点时间起按固定时间间隔运行，不再局限于固定日历时间。（[#8660](https://github.com/Skyvern-AI/skyvern/pull/8660)）
+- **单次定时运行** — 工作流定时任务现可设置为在指定日期和时间运行一次。（[#8680](https://github.com/Skyvern-AI/skyvern/pull/8680)）
+- **Copilot 向页面上传文件** — Copilot 现可将你在对话中附加的文件直接上传到页面的文件选择器中。（[#8691](https://github.com/Skyvern-AI/skyvern/pull/8691)）
+
+## 优化改进 {#improvements-6}
+
+- **完整的 YAML 工作流编辑** — 工作流编辑器的 YAML 视图现已暴露并接受所有工作流设置。
+- **声明代码块返回 Schema** — 代码块现可为 Copilot 声明返回 Schema，且 AI 回退输出会记录为该块的输出。
+- **可选的扩展 User Scripts 权限** — 浏览器控制不再要求启用 User Scripts 权限。
+- **提升 Copilot 修复测试准确度** — Copilot 修复测试运行现会复用原始失败运行的输入参数。
+- **更清晰的计费导航** — 侧边栏中的「Add credits」按钮现已更名为「Upgrade plan」/「Plan & usage」。
+- **统一「Organization」术语** — **Settings**、组织菜单及分析横幅现统一使用「Organization」替代「Workspace」。（[#8697](https://github.com/Skyvern-AI/skyvern/pull/8697)）
+- **显示 Agent 创建者** — Agent 列表现会展示每个 Agent 的原始创建者。
+- **显示 Agent 创建日期** — Agent 列表现会展示每个 Agent 首个版本的创建日期。
+- **块支持读取本地文件** — 工作流块现可读取通过 `file://` URI 引用的本地存储上传文件。
+- **Copilot 页面验证恢复** — Copilot 在探测页面时现可自动求解页面验证或启动全新浏览器。
+- **更清晰的 Copilot 运行结果说明** — Copilot 现会说明其如何选择用于展示结果的运行，并列出更新的已完成运行。
+- **浏览器配置档案预览** — 工作流编辑器现会以只读形式预览运行将要加载的浏览器配置档案。
+- **代码块与 Copilot 支持验证码求解** — 代码块与 Copilot 浏览器代码单元现可直接求解图文验证码。
+- **更稳健的浏览器录制** — **Record Browser** 不再直接拒绝整段录制，而是会为无法直接回放的操作生成修复步骤。
+- **Copilot 对话中展示录制过程** — 浏览器录制现会作为实时章节显示在 Copilot 对话中。
+- **按回车保存凭据** — 在密码字段中按下 Enter 键现可直接保存凭据。
+- **录制期间保持对话** — 现可在浏览器录制捕获操作的同时与 Copilot 对话。
+- **显示凭据与会话归属** — 凭据与浏览器会话现会展示创建者信息。（[#8654](https://github.com/Skyvern-AI/skyvern/pull/8654)）
+- **保留缓存脚本** — 数据保留期清理不再删除缓存脚本，确保持续享受优化后的运行速度。
+- **客户指令优先** — 在新增的运行设置下，Skyvern 3.0 现允许你的工作流指令覆盖其通用行为规则，且不再允许页面内容覆盖客户提供的输入值。
+- **抗布局变更的缓存代码** — 已保存的代码块现可使用基于标签锚定的选择器定位指标卡片，在页面布局变更后依然有效。
+- **更整洁的运行时间线** — 运行时间线现仅在确实记录到操作结果时才展示结果项。
+- **通俗易懂的失败标签** — 运行失败现展示自然语言标签，而非原始内部类别名称。
+- **更可靠的验证码求解** — Skyvern 现会记住特定网站拒绝哪种验证码类型，从而提升受保护页面上的求解可靠性。（[#8657](https://github.com/Skyvern-AI/skyvern/pull/8657)）
+- **更明确的浏览器块校验** — 首个浏览器块的 URL 现为必填项，并在块执行前进行校验。
+- **排队消息指示条** — 处于排队状态的 Copilot 消息现会在消息框上方以提示条形式展示。（[#8659](https://github.com/Skyvern-AI/skyvern/pull/8659)）
+- **更清爽的浏览器面板** — 精简了浏览器面板页眉布局，新增溢出菜单、仅在运行视图显示的回放标签页以及更清晰的浏览器状态。（[#8668](https://github.com/Skyvern-AI/skyvern/pull/8668)）
+- **精简扩展权限** — Skyvern Agent 浏览器扩展不再申请 User Scripts 或未使用的主机权限。
+- **Search 块改进** — Search 块现使用标准错误消息，且支持在无 Prompt 的情况下单独使用数据 Schema。（[#8679](https://github.com/Skyvern-AI/skyvern/pull/8679)）
+- **提升 Copilot 测试准确度** — Copilot 构建测试现会从已保存的浏览器配置档案启动。
+- **Copilot 验证码识别** — Copilot 在探测页面时以及已保存的代码块中现均可识别图文验证码。（[#8683](https://github.com/Skyvern-AI/skyvern/pull/8683)）
+- **运行发起人归属** — **Runs** 页面现会展示每次工作流运行的发起人。（[#8677](https://github.com/Skyvern-AI/skyvern/pull/8677)）
+- **更清晰的 Copilot 状态指示** — Copilot 现会在消息框上方提示当前正在处理还是在等待你的回复，且 **Stop** 按钮样式与 **Send** 保持一致。
+
+## 问题修复 {#bug-fixes-5}
+
+- 修复了拒绝 Copilot 提案后工作流编辑器丢失你精确编辑状态的问题；保存操作现已实现事务化。
+- 修复了一次性验证码输入问题：当网站拒绝多格验证码时 Skyvern 现会使用新验证码重试一次，并能可靠地将完整验证码填入单字符输入框。（[#8717](https://github.com/Skyvern-AI/skyvern/pull/8717)）
+- 修复了在新对话中选择已保存登录信息后 Copilot 凭据卡片保持打开未关闭的问题。
+- 修复了实时浏览器控制偶发断开的问题：现会在 VNC 重连时重新发送接管指令，并仅在 VNC 连接建立后才打开实时视图 Socket。
+- 修复了已发送的 Copilot 提示词偶尔滞留在队列中的问题。
+- 修复了多项 Skyvern 3.0 输入问题：追加文本现能正确上报和定位，且当无完全匹配项时会自动提交候选的自动补全行。
+- 修复了嵌入式 frame 尚未完成渲染时对其执行点击失败的问题。
+- 修复了紧接着开始新任务时 Copilot 活动日志丢失已完成步骤标题的问题。
+- 修复了 Skyvern 3.0 将读取不同浏览器标签页误判为重复读取而隐藏的问题。
+- 修复了 Skyvern 3.0 在空白页上或未对照既定目标校验结果就判定任务完成的问题。
+- 修复了工具调用产生空模型响应时 Copilot 发送固定模板消息而非真实回复的问题。
+- 修复了浏览器录制期间选择的凭据未能传递到后续优化轮次的问题。
+- 修复了 Skyvern 3.0 在页面观察期间隐藏或误标可点击行、菜单选项以及与可点击容器组合的按钮的问题。（[#8716](https://github.com/Skyvern-AI/skyvern/pull/8716)）
+- 修复了 Skyvern 3.0 未像旧版引擎那样为凭据的 TOTP 占位符生成真实验证码的问题。
+- 修复了仅在按下 Enter 键时才过滤的下拉搜索框问题，Skyvern 3.0 现可正确搜索并筛选窗口化下拉列表。
+- 修复了代理隧道和 SOCKS 失败被误标为导航失败的问题。
+- 修复了出站请求所用 TLS 证书主机名校验中的一处安全漏洞。
+- 修复了页面 URL 变更时扩展桥接标签页与页面读取中断的问题。
+- 修复了高负载下代码块直接报忙失败而非等待空闲执行槽位的问题。
+- 修复了再经历几次工具调用后 Copilot 遗忘自身提问答案的问题。
+- 修复了 Skyvern 3.0 将日期写入分段日期字段错误分段的问题。
+- 修复了发生流丢失但轮次正常结束时 Copilot 轮次未能正确完成恢复的问题。
+- 修复了 Search 块返回超出请求站点筛选范围的结果，或遗漏无缓存内容结果的问题。
+- 修复了重试时 Copilot 误弹「unsaved changes」警告的问题。
+- 修复了 Copilot 对话中的拒绝重试泄漏到其他对话、未限定在原对话范围内的问题。
+- 修复了浏览器扩展在弹窗中将标签页分组到一起的问题。
+- 修复了数据提取将目标要求生成的字段置为 null、而非仅将页面上不存在的字段置为 null 的问题。
+- 修复了批量切换点击中前一个失败后 Skyvern 3.0 跳过后续切换点击的问题。
+- 修复了代码块发起的页面请求绕过运行所配置浏览器代理的问题。
+- 修复了当页面覆写已输入的登录用户名时 Skyvern 3.0 拒绝重新输入的问题（同时保留密码重试次数上限）。
+- 修复了 Skyvern 3.0 在作用于页面前已拒绝的调用仍被计入操作步数计费的问题。（[#8688](https://github.com/Skyvern-AI/skyvern/pull/8688)）
+- 修复了 Copilot 首次工作流提交因语法格式错误而失败的问题；现改为从结构化对象构建。
+- 修复了当网站跳过判定条件预期的页面时，已终止的 Skyvern 3.0 块未获得重试机会的问题。（[#8687](https://github.com/Skyvern-AI/skyvern/pull/8687)）
+- 修复了 Copilot 分页读取长运行结果时丢失第 50,000 行之后数据的问题。（[#8684](https://github.com/Skyvern-AI/skyvern/pull/8684)）
+
+</Update>
+
+<a id="week-sep-14-2026"></a>
+<Update label="2026年9月14日起" description="工作流 API 更新保留省略的设置">
+
+## 优化改进 {#improvements-7}
+
+- **工作流 API 设置** — 使用 PUT 更新工作流时，若省略 `extra_http_headers`、`cdp_connect_headers`、`totp_identifier`、`totp_verification_url`、`webhook_callback_url` 或 `proxy_location`，系统会保留已存储的值；显式传入 `null` 会清空对应设置；传入具体值则会替换已存储的值。
+- **请求头更新** — 传入空映射（`{}`）会清空请求头。`cdp_connect_headers` 中的 `***` 条目会保留该键已存储的值。公开 `extra_http_headers` 更新中的值（包括 `***`）均按字面值处理。**兼容性变更：** `cdp_connect_headers: null` 现会清空请求头；如需保留，请省略该字段。
+- **Copilot 设置** — Copilot 会继承被省略的工作流设置，并在接受变更时解析已存储的值。面向模型的工作流文档保留根级 `extra_http_headers` 和 `cdp_connect_headers` 的键名，并将所有值替换为 `***`；同时会完全省略空请求头映射、TOTP 标识符、TOTP 验证 URL、Webhook URL 以及非地理代理映射。有效的地理目标（包括城市、行政区和 `isISP`）仍保持可见。块级设置沿用现有文档行为。
+- **URL 诊断信息** — URL 校验错误会指明字段名和失败类别，但不会返回具体 URL 或主机名。运行请求回调错误会指明对应的回调字段。Copilot 会从发送给模型的运行时诊断信息中移除 TOTP 值；客户可见的运行时诊断信息仍正常提供。
+
+</Update>
+
+<a id="week-sep-7-2026"></a>
+<Update label="2026年9月7日起" description="Copilot 上下文、工作流导航、凭据状态、可靠的表单自动化与运行可见性">
+
+## 优化改进 {#improvements-8}
+
+- **凭据来源状态** — 凭据设置现会展示凭据来源，并确保服务账户令牌不会暴露在界面中。
+- **Copilot 运行上下文** — Copilot 现可获取验证详情、恢复选项、全部结果行以及更清晰的浏览器错误上下文，从而更高效地修复工作流。
+- **受保护表单提交** — 受支持的求职申请表单现会等待验证完成后再继续提交，减少重复提交。
+- **更清晰的运行时间线状态** — 运行时间线现将已验证的点击显示为已完成，并为每个状态图标提供文字标签。
+- **更宽的过往运行时间范围** — Agent 页面现默认展示最近 365 天的记录，无需额外修改筛选条件即可查看更早的运行。
+- **保留 Agent 列表搜索条件** — Agent 列表搜索条件现会在返回导航、页面刷新和分享链接后保持不变。
+- **侧边栏链接常驻可见** — 资源链接现会显示在每个带侧边栏的页面上，无需离开当前页面即可获取帮助。
+
+## 问题修复 {#bug-fixes-6}
+
+- 修复了所选标签与选项文本不一致时下拉选择失败的问题。
+
+</Update>
+
+<a id="week-aug-31-2026"></a>
+<Update label="2026年8月31日起" description="Copilot 提问、网页搜索、工作流导出、浏览器录制、集成与可靠性">
+
+## 新增功能 {#new-features-5}
+
+- **Copilot 交互式提问** — Copilot 现可向你提出带选项或文本输入框的问题，并在你回答后自动继续执行。（[#8447](https://github.com/Skyvern-AI/skyvern/pull/8447)）
+- **Copilot 与代码块支持网页搜索** — Copilot 与代码块现可直接搜索网页，工作流无需抓取搜索页面即可收集结果。（[#8464](https://github.com/Skyvern-AI/skyvern/pull/8464)）
+- **基于 Schema 的 Parquet 导出** — 工作流现支持从独立块或提取块将提取的数据导出为带类型的 Parquet 文件。（[#8368](https://github.com/Skyvern-AI/skyvern/pull/8368)、[#8397](https://github.com/Skyvern-AI/skyvern/pull/8397)）
+- **从浏览器录制生成登录块** — 浏览器录制现可根据已保存凭据自动创建登录块，并保留原生下拉框选项。
+- **对话内凭据请求** — Copilot 现可在对话中向你请求缺失的凭据，并在你提供或跳过后继续执行。（[#8420](https://github.com/Skyvern-AI/skyvern/pull/8420)）
+- **对话内连接 Google Sheets** — Copilot 现可在对话中直接连接 Google Sheets 账户，并解析无歧义的已保存连接名称。（[#8412](https://github.com/Skyvern-AI/skyvern/pull/8412)）
+
+## 优化改进 {#improvements-9}
+
+- **嵌入式页面支持** — Copilot 与安全代码块现会在页面导航、弹窗和分离 frame 过程中保持所选 frame 数据为最新状态。（[#8341](https://github.com/Skyvern-AI/skyvern/pull/8341)、[#8361](https://github.com/Skyvern-AI/skyvern/pull/8361)）
+- **更清晰的 Copilot 失败诊断** — **Fix with Copilot** 现会直接传入运行详情；修复过程会保留草稿、输出、页面值、选择器和安全详情。（[#8343](https://github.com/Skyvern-AI/skyvern/pull/8343)、[#8350](https://github.com/Skyvern-AI/skyvern/pull/8350)、[#8413](https://github.com/Skyvern-AI/skyvern/pull/8413)）
+- **更可靠的浏览器恢复** — 浏览器会话现能从缓慢的存活检查、崩溃标签页和停滞的截图中自动恢复。（[#8401](https://github.com/Skyvern-AI/skyvern/pull/8401)、[#8463](https://github.com/Skyvern-AI/skyvern/pull/8463)）
+
+## 问题修复 {#bug-fixes-7}
+
+- 修复了重试、套餐变更及企业账户的结账处理问题。
+- 修复了重复下载、下载产物丢失以及滞留下载弹窗的问题。（[#8344](https://github.com/Skyvern-AI/skyvern/pull/8344)、[#8358](https://github.com/Skyvern-AI/skyvern/pull/8358)）
+- 修复了向 Google Sheets 追加数据时将相邻值错位到另一行的问题。
+
+</Update>
+
+<a id="week-aug-24-2026"></a>
+<Update label="2026年8月24日起" description="引导式上手流程、凭据支持、分析统计、实时会话、Copilot 与 API 可靠性">
+
+## 新增功能 {#new-features-6}
+
+- **新用户引导式上手流程** — 在已启用的组织中，符合条件的新用户可获得包含可运行示例、进度展示和个性化下一步建议的引导式上手流程。
+- **灵活的凭据配置** — 凭据工作流现支持无密码条目、1Password 登录项、自定义一次性验证码字段、已保存 OTP 绑定以及独立轮换的浏览器状态。（[#8317](https://github.com/Skyvern-AI/skyvern/pull/8317)）
+- **从 Record Browser 保存凭据** — **Record Browser** 草稿现会对机密信息脱敏，并允许用户直接保存对应类型的凭据。（[#8307](https://github.com/Skyvern-AI/skyvern/pull/8307)、[#8323](https://github.com/Skyvern-AI/skyvern/pull/8323)）
+- **聚焦失败的分析统计** — 对于已启用分析功能的组织，分析报表现会展示失败记录、所选状态、操作总数及相关额度指标。（[#8304](https://github.com/Skyvern-AI/skyvern/pull/8304)）
+
+## 优化改进 {#improvements-10}
+
+- **公开 API 与 MCP 可靠性** — API 与 MCP 客户端现可获取可发现的元数据、速率限制指引、重试响应以及更清晰的校验错误。（[#8283](https://github.com/Skyvern-AI/skyvern/pull/8283)）
+- **更快的实时浏览器会话** — 实时浏览器会话现会播报加载状态、检测失效连接并从临时停滞中恢复；第三方 CDP 实时视图以原生频率发送鼠标移动事件。
+- **Copilot 修复证据留存** — Copilot 现会保留浏览器证据、记录代码失败信息，并在报告修复结果前等待正在推进的运行完成。（[#8325](https://github.com/Skyvern-AI/skyvern/pull/8325)）
+- **Copilot 活动与回复一体化视图** — Copilot 现会在同一易读视图中集中展示活动记录、格式化回复与最终结果。
+- **Google 已连接账户识别** — Google 工作流块与 Copilot 现支持按已连接账户的名称或邮箱指定账户。
+- **在起始处展示工作流输入参数** — 工作流编辑器现会在起始块旁直接显示已声明的输入参数。
+
+## 问题修复 {#bug-fixes-8}
+
+- 修复了工作流运行无法提交下载、自定义下拉选择、日期和自动补全输入值的问题。（[#8328](https://github.com/Skyvern-AI/skyvern/pull/8328)）
+- 修复了运行视图与工作流编辑器出现空白页、错误实时状态、输出被隐藏、误报未保存变更警告或运行不可用的问题。
+
+</Update>
+
+<a id="week-aug-17-2026"></a>
+<Update label="2026年8月17日起" description="MCP 访问、Copilot 编排、身份认证、文件处理与浏览器可靠性">
+
+## 新增功能 {#new-features-7}
+
+- **MCP 访问与运行历史** — 托管 MCP 客户端现支持续期访问、完成 OAuth 回调，并在工作流历史中包含子运行记录。
+- **Copilot 中的人工审批步骤** — Copilot 现可添加人工交互步骤，并将暂停的运行准确上报为暂停状态。
+
+## 优化改进 {#improvements-11}
+
+- **更快的 Copilot 单块测试** — Copilot 现可编辑单个块，并直接从生成录制页面的浏览器状态重新运行该块。
+- **基于页面实证的 Copilot 修复** — Copilot 现会利用运行浏览器的页面证据（包括截图、链接、遮罩层和隐藏的身份认证选项）来指导修复。（[#8239](https://github.com/Skyvern-AI/skyvern/pull/8239)）
+- **更清晰的 Copilot 审查与失败信息** — Copilot 现会展示准确的审查状态并保留有价值的失败详情，加快修复速度。
+- **更可靠的登录与 OTP 处理** — 登录流程现会等待表单就绪、校验字段、提交最新验证码、恢复已连接账户，并清晰报告投递问题。
+- **可靠的工作流文件处理** — 工作流文件现会持续关联到所属运行、处理下载过渡页，并清晰报告中断的传输或不支持的格式。
+- **更准确的表单交互** — 表单交互现会校验实时控件、清空重试字段、精确匹配值、防止误报提交成功，并避免使用错误选择器。
+- **保留 Past Runs 筛选条件** — **Past Runs** 搜索与状态筛选条件现会保留在 URL 中，返回导航或刷新页面时可恢复同一列表。
+
+## 问题修复 {#bug-fixes-9}
+
+- 修复了浏览器或 MCP 连接关闭后丢失浏览器录制、实时视图黑屏以及返回原始错误的问题。
+- 修复了无效浏览器会话与工作流输入返回误导性响应或导致运行停留在非终态的问题。
+- 修复了计费流程可能触发重复结账或将额度耗尽用户引导至不可用恢复选项的问题。
+
+</Update>
+
+<a id="week-aug-10-2026"></a>
+<Update label="2026年8月10日起" description="精简 MCP 工具集、Copilot 工作流、浏览器可靠性与灵活集成">
+
+## 新增功能 {#new-features-8}
+
+- **精简版 MCP 连接** — MCP 现为本地和托管连接提供精简工具集，并给出清晰的会话过期指引。
+- **结构化 MCP 输出与页面读取** — `lean` 和 `all` MCP 工具集新增可选的最终输出校验工具；同时提供可选的读取工具，支持按限定分块读取大型页面。
+- **自定义 SMTP 投递** — 发送邮件块现支持通过客户自己的 SMTP 服务器发送邮件。
+- **全页实时接管控制** — 持久化实时浏览器会话在人工接管期间现可访问整个页面。
+
+## 优化改进 {#improvements-12}
+
+- **Copilot 邮件验证** — Copilot 现可使用已保存凭据或已连接收件箱完成邮件验证。（[#8200](https://github.com/Skyvern-AI/skyvern/pull/8200)）
+- **可靠的下载工作流** — 下载流程现支持定位器、恢复文件、提前暴露辅助工具并确认已注册文件。
+- **Copilot 工作流编辑** — Copilot 现会保留浏览器上下文、增量添加块、保留现有编辑，并推荐基于文本的选择器。（[#8205](https://github.com/Skyvern-AI/skyvern/pull/8205)、[#8206](https://github.com/Skyvern-AI/skyvern/pull/8206)）
+- **Copilot 测试运行引导** — Copilot 现会限制凭据审批范围，并结合页面与验证证据跟踪测试运行。（[#8210](https://github.com/Skyvern-AI/skyvern/pull/8210)、[#8204](https://github.com/Skyvern-AI/skyvern/pull/8204)、[#8214](https://github.com/Skyvern-AI/skyvern/pull/8214)）
+- **Workflow Studio 预览：更清晰的活动视图** — 可选启用的 Studio 预览现会记住面板选择、显示浏览器终态，并让 Copilot 进度更易于跟踪。
+- **更简洁的工作流集成** — Google 集成所需权限更少并改用原生块；工作流配置支持可选凭据、解析器选择和 Google Drive 根目录文件。（[#8202](https://github.com/Skyvern-AI/skyvern/pull/8202)）
+
+## 问题修复 {#bug-fixes-10}
+
+- 修复了开关误操作、输出丢失、运行错误不清晰、浏览器操作过时、凭据或下拉框失败以及 Copilot 重复请求等问题。
+
+</Update>
+
+<a id="week-aug-3-2026"></a>
+<Update label="2026年8月3日起" description="凭据控制、MCP 浏览器访问、代码块、下载与 Copilot 可靠性">
+
+## 新增功能 {#new-features-9}
+
+- **凭据运行并发控制** — 现可对共享同一凭据的运行进行串行排队；同时新建配置档案会忽略旧登录文件，而已保存的配置档案会保留近期登录状态。（[#7995](https://github.com/Skyvern-AI/skyvern/pull/7995)、[#8001](https://github.com/Skyvern-AI/skyvern/pull/8001)、[#8097](https://github.com/Skyvern-AI/skyvern/pull/8097)）
+- **MCP 本地浏览器访问** — MCP 现可控制现有的本地浏览器，且其桥接服务能够立即响应请求。（[#8070](https://github.com/Skyvern-AI/skyvern/pull/8070)、[#8175](https://github.com/Skyvern-AI/skyvern/pull/8175)）
+- **外部浏览器实时视图** — 现可查看并导航外部托管的浏览器会话，并在实时视图中使用键盘编辑。（[#8101](https://github.com/Skyvern-AI/skyvern/pull/8101)、[#8114](https://github.com/Skyvern-AI/skyvern/pull/8114)、[#8143](https://github.com/Skyvern-AI/skyvern/pull/8143)）
+- **现代化代码块** — 代码块采用编辑器统一形态、支持打开共享会话标签页、自动恢复瞬时启动超时，并输出带类型的错误以便下游路由。（[#8006](https://github.com/Skyvern-AI/skyvern/pull/8006)、[#8022](https://github.com/Skyvern-AI/skyvern/pull/8022)、[#8033](https://github.com/Skyvern-AI/skyvern/pull/8033)、[#8034](https://github.com/Skyvern-AI/skyvern/pull/8034)、[#8055](https://github.com/Skyvern-AI/skyvern/pull/8055)、[#8163](https://github.com/Skyvern-AI/skyvern/pull/8163)）
+- **批量导出 Agent** — 批量导出现打包为单个 ZIP 文件，其中每个 Agent 对应独立文件。（[#8105](https://github.com/Skyvern-AI/skyvern/pull/8105)）
+
+## 优化改进 {#improvements-13}
+
+- **确定性自定义下拉选择** — 键入的选项值会优先执行精确匹配，减少模型回退与误报成功。（[#7996](https://github.com/Skyvern-AI/skyvern/pull/7996)）
+- **Copilot 凭据辅助** — Copilot 现可查找凭据 ID、供你选择凭据、展示自动选择结果，并从凭据已保存的登录页启动。（[#8026](https://github.com/Skyvern-AI/skyvern/pull/8026)、[#8013](https://github.com/Skyvern-AI/skyvern/pull/8013)、[#8065](https://github.com/Skyvern-AI/skyvern/pull/8065)、[#8064](https://github.com/Skyvern-AI/skyvern/pull/8064)、[#8061](https://github.com/Skyvern-AI/skyvern/pull/8061)、[#8094](https://github.com/Skyvern-AI/skyvern/pull/8094)、[#8099](https://github.com/Skyvern-AI/skyvern/pull/8099)）
+- **可靠的邮件验证获取** — 邮件 OTP 与登录链接查询现会保留原始精确值、读取外部化邮件片段，并遵循预期的验证码类型。（[#8028](https://github.com/Skyvern-AI/skyvern/pull/8028)、[#8062](https://github.com/Skyvern-AI/skyvern/pull/8062)、[#8091](https://github.com/Skyvern-AI/skyvern/pull/8091)）
+- **可靠的浏览器会话产物** — 文件下载完成更可靠，且浏览器会话销毁后录制视频依然可访问。（[#8007](https://github.com/Skyvern-AI/skyvern/pull/8007)、[#8021](https://github.com/Skyvern-AI/skyvern/pull/8021)、[#8019](https://github.com/Skyvern-AI/skyvern/pull/8019)、[#8115](https://github.com/Skyvern-AI/skyvern/pull/8115)、[#8125](https://github.com/Skyvern-AI/skyvern/pull/8125)、[#8167](https://github.com/Skyvern-AI/skyvern/pull/8167)）
+- **Copilot 工作流编辑** — Copilot 现会保留工作流代码与数据、以通俗语言展示运行步骤、支持更长的修复流程并返回成功结果。（[#8058](https://github.com/Skyvern-AI/skyvern/pull/8058)、[#8104](https://github.com/Skyvern-AI/skyvern/pull/8104)、[#8106](https://github.com/Skyvern-AI/skyvern/pull/8106)、[#8142](https://github.com/Skyvern-AI/skyvern/pull/8142)、[#8122](https://github.com/Skyvern-AI/skyvern/pull/8122)、[#8166](https://github.com/Skyvern-AI/skyvern/pull/8166)）
+
+## 问题修复 {#bug-fixes-11}
+
+- 修复了 Copilot 轮次中止有效操作、重发排队提示词或显示空白展开控件的问题。（[#8025](https://github.com/Skyvern-AI/skyvern/pull/8025)、[#8060](https://github.com/Skyvern-AI/skyvern/pull/8060)、[#8089](https://github.com/Skyvern-AI/skyvern/pull/8089)、[#8137](https://github.com/Skyvern-AI/skyvern/pull/8137)）
+- 修复了浏览器会话在连接陈旧后失败、释放后遗留占用状态，或误报导航、关闭、过期及终态错误的问题。（[#7997](https://github.com/Skyvern-AI/skyvern/pull/7997)、[#8043](https://github.com/Skyvern-AI/skyvern/pull/8043)、[#8164](https://github.com/Skyvern-AI/skyvern/pull/8164)）
+
+</Update>
+
+<a id="week-jul-27-2026"></a>
+<Update label="2026年7月27日起" description="OTP 恢复、浏览器会话、Copilot、计费与工作流可靠性">
+
+## 新增功能 {#new-features-10}
+
+- **扩展 OTP 恢复能力** — OTP 处理现会保留原始内容、检测验证码类型、读取已连接邮箱账户，并在凭据视图中支持魔法链接。（[#7849](https://github.com/Skyvern-AI/skyvern/pull/7849)、[#7859](https://github.com/Skyvern-AI/skyvern/pull/7859)、[#7866](https://github.com/Skyvern-AI/skyvern/pull/7866)、[#7886](https://github.com/Skyvern-AI/skyvern/pull/7886)、[#7901](https://github.com/Skyvern-AI/skyvern/pull/7901)、[#7908](https://github.com/Skyvern-AI/skyvern/pull/7908)）
+- **每周分析摘要邮件** — 符合条件且已启用摘要的组织每周会收到一封邮件汇总，包含近期活动、额度消耗以及成功率最低的工作流。
+- **限定范围的浏览器会话访问** — 浏览器会话可从指定 URL 启动；在受支持地区，已启用的第一方会话使用限定范围的路由地址进行实时浏览器查看。（[#7915](https://github.com/Skyvern-AI/skyvern/pull/7915)）
+
+## 优化改进 {#improvements-14}
+
+- **求职申请表单处理** — 受支持的求职申请表单现可处理复杂控件字段、被拒值与实时凭据页面，并支持可选的视觉机密脱敏。（[#7771](https://github.com/Skyvern-AI/skyvern/pull/7771)、[#7773](https://github.com/Skyvern-AI/skyvern/pull/7773)、[#7777](https://github.com/Skyvern-AI/skyvern/pull/7777)、[#7955](https://github.com/Skyvern-AI/skyvern/pull/7955)、[#7966](https://github.com/Skyvern-AI/skyvern/pull/7966)、[#7967](https://github.com/Skyvern-AI/skyvern/pull/7967)）
+- **缩短浏览器会话最长存活时间** — 浏览器会话最长存活时间由 24 小时调整为 4 小时；更长的超时会被自动截断，Enterprise 账户可申请更长会话。录制、下载与实时流粘贴均更加可靠。（[#7772](https://github.com/Skyvern-AI/skyvern/pull/7772)、[#7774](https://github.com/Skyvern-AI/skyvern/pull/7774)、[#7804](https://github.com/Skyvern-AI/skyvern/pull/7804)、[#7838](https://github.com/Skyvern-AI/skyvern/pull/7838)、[#7883](https://github.com/Skyvern-AI/skyvern/pull/7883)、[#7902](https://github.com/Skyvern-AI/skyvern/pull/7902)、[#7916](https://github.com/Skyvern-AI/skyvern/pull/7916)、[#7929](https://github.com/Skyvern-AI/skyvern/pull/7929)、[#7930](https://github.com/Skyvern-AI/skyvern/pull/7930)、[#7944](https://github.com/Skyvern-AI/skyvern/pull/7944)、[#7979](https://github.com/Skyvern-AI/skyvern/pull/7979)）
+- **Copilot 编排可靠性** — Copilot 现会校验输出、保留草稿、使用已连接账户、在页面上执行操作、上报活动与失败，并在停滞时持续修复。（[#7779](https://github.com/Skyvern-AI/skyvern/pull/7779)、[#7791](https://github.com/Skyvern-AI/skyvern/pull/7791)、[#7792](https://github.com/Skyvern-AI/skyvern/pull/7792)、[#7794](https://github.com/Skyvern-AI/skyvern/pull/7794)、[#7796](https://github.com/Skyvern-AI/skyvern/pull/7796)、[#7802](https://github.com/Skyvern-AI/skyvern/pull/7802)、[#7806](https://github.com/Skyvern-AI/skyvern/pull/7806)、[#7845](https://github.com/Skyvern-AI/skyvern/pull/7845)、[#7869](https://github.com/Skyvern-AI/skyvern/pull/7869)、[#7871](https://github.com/Skyvern-AI/skyvern/pull/7871)、[#7873](https://github.com/Skyvern-AI/skyvern/pull/7873)、[#7878](https://github.com/Skyvern-AI/skyvern/pull/7878)、[#7885](https://github.com/Skyvern-AI/skyvern/pull/7885)、[#7911](https://github.com/Skyvern-AI/skyvern/pull/7911)、[#7913](https://github.com/Skyvern-AI/skyvern/pull/7913)、[#7914](https://github.com/Skyvern-AI/skyvern/pull/7914)、[#7934](https://github.com/Skyvern-AI/skyvern/pull/7934)、[#7972](https://github.com/Skyvern-AI/skyvern/pull/7972)）
+- **更安全的 MCP 与浏览器请求** — MCP 工具现能更可靠地处理参数与页面等待，同时浏览器与 Webhook 请求会校验目标地址与请求头。（[#7765](https://github.com/Skyvern-AI/skyvern/pull/7765)、[#7782](https://github.com/Skyvern-AI/skyvern/pull/7782)、[#7932](https://github.com/Skyvern-AI/skyvern/pull/7932)、[#7941](https://github.com/Skyvern-AI/skyvern/pull/7941)、[#7962](https://github.com/Skyvern-AI/skyvern/pull/7962)、[#7976](https://github.com/Skyvern-AI/skyvern/pull/7976)、[#7982](https://github.com/Skyvern-AI/skyvern/pull/7982)）
+- **更清晰的计费用量展示** — 计费页面现会展示 OTP 用量。
+- **Google Sheets 工作流字段** — 电子表格和工作表选择器现以紧凑形式展示目标，并支持使用模板表达式指定动态目标。（[#7840](https://github.com/Skyvern-AI/skyvern/pull/7840)、[#7875](https://github.com/Skyvern-AI/skyvern/pull/7875)）
+- **更大规模的文件工作流** — 文件工作流支持更大的存储上传、返回 ZIP 文件列表，并最多处理 1,000 次循环迭代。（[#7793](https://github.com/Skyvern-AI/skyvern/pull/7793)、[#7899](https://github.com/Skyvern-AI/skyvern/pull/7899)、[#7907](https://github.com/Skyvern-AI/skyvern/pull/7907)）
+
+## 问题修复 {#bug-fixes-12}
+
+- 修复了 CAPTCHA 操作误报完成、丢失复选框 frame 或在缓存回放期间丢失设置的问题。（[#7787](https://github.com/Skyvern-AI/skyvern/pull/7787)）
+- 修复了工作流运行复用过时输出，或丢失状态、Webhook 投递、浏览器页面、时间线数据、代码块执行或运行面板访问权限的问题。（[#7775](https://github.com/Skyvern-AI/skyvern/pull/7775)、[#7809](https://github.com/Skyvern-AI/skyvern/pull/7809)、[#7827](https://github.com/Skyvern-AI/skyvern/pull/7827)、[#7841](https://github.com/Skyvern-AI/skyvern/pull/7841)、[#7842](https://github.com/Skyvern-AI/skyvern/pull/7842)、[#7864](https://github.com/Skyvern-AI/skyvern/pull/7864)、[#7890](https://github.com/Skyvern-AI/skyvern/pull/7890)、[#7903](https://github.com/Skyvern-AI/skyvern/pull/7903)、[#7953](https://github.com/Skyvern-AI/skyvern/pull/7953)、[#7960](https://github.com/Skyvern-AI/skyvern/pull/7960)、[#7978](https://github.com/Skyvern-AI/skyvern/pull/7978)）
+
+</Update>
+
+<a id="week-jul-20-2026"></a>
+<Update label="2026年7月20日起" description="Copilot 工作流、MCP 可见性、Studio 导航、浏览器可靠性与工作流修复">
+
+## 新增功能 {#new-features-11}
+
+- **无密码登录与 CAPTCHA 处理** — Copilot 现可在登录探索期间使用邮件登录验证码或链接，并自动求解 CAPTCHA 验证。（[#7727](https://github.com/Skyvern-AI/skyvern/pull/7727)、[#7755](https://github.com/Skyvern-AI/skyvern/pull/7755)、[#7756](https://github.com/Skyvern-AI/skyvern/pull/7756)、[#7761](https://github.com/Skyvern-AI/skyvern/pull/7761)）
+- **测试运行期间实时操作进度** — 代码块测试运行在执行时会流式输出已记录的浏览器操作；在已启用的组织中，Copilot 预览可实时展示这些操作。（[#7608](https://github.com/Skyvern-AI/skyvern/pull/7608)、[#7609](https://github.com/Skyvern-AI/skyvern/pull/7609)、[#7610](https://github.com/Skyvern-AI/skyvern/pull/7610)）
+- **MCP 配置与会话可见性** — MCP 现提供应用内配置、实时时间线、清晰的参数错误、纯代码指引以及配置档案清理功能。（[#7587](https://github.com/Skyvern-AI/skyvern/pull/7587)、[#7574](https://github.com/Skyvern-AI/skyvern/pull/7574)、[#7619](https://github.com/Skyvern-AI/skyvern/pull/7619)、[#7693](https://github.com/Skyvern-AI/skyvern/pull/7693)、[#7577](https://github.com/Skyvern-AI/skyvern/pull/7577)、[#7580](https://github.com/Skyvern-AI/skyvern/pull/7580)）
+- **Workflow Studio 预览：运行导航** — 可选启用的 Studio 预览通过可点击标题、更短的 URL、清晰的详情和分支导航，让过往运行更易于查找。（[#7602](https://github.com/Skyvern-AI/skyvern/pull/7602)、[#7604](https://github.com/Skyvern-AI/skyvern/pull/7604)、[#7607](https://github.com/Skyvern-AI/skyvern/pull/7607)、[#7642](https://github.com/Skyvern-AI/skyvern/pull/7642)、[#7643](https://github.com/Skyvern-AI/skyvern/pull/7643)、[#7644](https://github.com/Skyvern-AI/skyvern/pull/7644)、[#7646](https://github.com/Skyvern-AI/skyvern/pull/7646)、[#7667](https://github.com/Skyvern-AI/skyvern/pull/7667)、[#7758](https://github.com/Skyvern-AI/skyvern/pull/7758)）
+- **运行历史支持按 Agent 筛选** — 运行历史现支持按 Agent 筛选运行记录，同时保留服务端搜索与分页能力。（[#7618](https://github.com/Skyvern-AI/skyvern/pull/7618)）
+- **Claude Opus 5 模型** — Skyvern Cloud 上的 Enterprise 账户现可在 Agent 运行中选择 Claude Opus 5 模型。（[#7741](https://github.com/Skyvern-AI/skyvern/pull/7741)）
+- **公开 API 新增暂停状态** — 公开运行状态现包含暂停状态（paused），便于在等待验证期间正常读取状态与接收 Webhook。（[#7576](https://github.com/Skyvern-AI/skyvern/pull/7576)）
+
+## 优化改进 {#improvements-15}
+
+- **更可靠的 Copilot 工作流编排** — Copilot 现可完成更多请求、修复缺失的工作流步骤、安全处理凭据并如实上报结果。（[#7563](https://github.com/Skyvern-AI/skyvern/pull/7563)、[#7565](https://github.com/Skyvern-AI/skyvern/pull/7565)、[#7567](https://github.com/Skyvern-AI/skyvern/pull/7567)、[#7613](https://github.com/Skyvern-AI/skyvern/pull/7613)、[#7628](https://github.com/Skyvern-AI/skyvern/pull/7628)、[#7629](https://github.com/Skyvern-AI/skyvern/pull/7629)、[#7630](https://github.com/Skyvern-AI/skyvern/pull/7630)、[#7632](https://github.com/Skyvern-AI/skyvern/pull/7632)、[#7648](https://github.com/Skyvern-AI/skyvern/pull/7648)、[#7649](https://github.com/Skyvern-AI/skyvern/pull/7649)、[#7656](https://github.com/Skyvern-AI/skyvern/pull/7656)、[#7658](https://github.com/Skyvern-AI/skyvern/pull/7658)、[#7673](https://github.com/Skyvern-AI/skyvern/pull/7673)、[#7686](https://github.com/Skyvern-AI/skyvern/pull/7686)、[#7688](https://github.com/Skyvern-AI/skyvern/pull/7688)、[#7689](https://github.com/Skyvern-AI/skyvern/pull/7689)、[#7695](https://github.com/Skyvern-AI/skyvern/pull/7695)、[#7699](https://github.com/Skyvern-AI/skyvern/pull/7699)、[#7701](https://github.com/Skyvern-AI/skyvern/pull/7701)、[#7703](https://github.com/Skyvern-AI/skyvern/pull/7703)、[#7711](https://github.com/Skyvern-AI/skyvern/pull/7711)、[#7713](https://github.com/Skyvern-AI/skyvern/pull/7713)、[#7714](https://github.com/Skyvern-AI/skyvern/pull/7714)、[#7715](https://github.com/Skyvern-AI/skyvern/pull/7715)、[#7716](https://github.com/Skyvern-AI/skyvern/pull/7716)、[#7719](https://github.com/Skyvern-AI/skyvern/pull/7719)、[#7734](https://github.com/Skyvern-AI/skyvern/pull/7734)）
+- **求职申请表单可靠性** — 受支持的求职申请表单现支持更多控件类型、自动恢复被改写的输入并确认成功提交。（[#7570](https://github.com/Skyvern-AI/skyvern/pull/7570)、[#7585](https://github.com/Skyvern-AI/skyvern/pull/7585)）
+- **更可靠的远程浏览器启动** — 远程浏览器启动现会自动重试瞬时连接失败、清晰报告速率限制、使用回退浏览器并支持自定义代理。
+- **代码块编排与输出改进** — 代码块工作流现展示输出与安全错误、支持页面求值、自动连接输入、携带 MCP 元数据并使 JSON 可搜索。（[#7578](https://github.com/Skyvern-AI/skyvern/pull/7578)、[#7586](https://github.com/Skyvern-AI/skyvern/pull/7586)、[#7670](https://github.com/Skyvern-AI/skyvern/pull/7670)、[#7697](https://github.com/Skyvern-AI/skyvern/pull/7697)、[#7730](https://github.com/Skyvern-AI/skyvern/pull/7730)、[#7733](https://github.com/Skyvern-AI/skyvern/pull/7733)、[#7754](https://github.com/Skyvern-AI/skyvern/pull/7754)）
+
+## 问题修复 {#bug-fixes-13}
+
+- 修复了模板 URL、下拉选择失败、下载缺失、无效限额、缺少发票反馈、已启用组织的分析图表以及 Studio 预览中的交互问题。（[#7569](https://github.com/Skyvern-AI/skyvern/pull/7569)、[#7575](https://github.com/Skyvern-AI/skyvern/pull/7575)、[#7598](https://github.com/Skyvern-AI/skyvern/pull/7598)、[#7599](https://github.com/Skyvern-AI/skyvern/pull/7599)、[#7601](https://github.com/Skyvern-AI/skyvern/pull/7601)、[#7638](https://github.com/Skyvern-AI/skyvern/pull/7638)、[#7650](https://github.com/Skyvern-AI/skyvern/pull/7650)、[#7651](https://github.com/Skyvern-AI/skyvern/pull/7651)、[#7690](https://github.com/Skyvern-AI/skyvern/pull/7690)、[#7696](https://github.com/Skyvern-AI/skyvern/pull/7696)）
+
+</Update>
+
+<a id="week-jul-13-2026"></a>
+<Update label="2026年7月13日起" description="文件交付、Copilot 编排、MCP 会话、Studio 易用性、分析统计与可靠性">
+
+## 新增功能 {#new-features-12}
+
+- **外部文件存储目标** — 下载块现可将文件发送至外部存储，且大型 Google Drive 上传支持断点续传。（[#7444](https://github.com/Skyvern-AI/skyvern/pull/7444)、[#7373](https://github.com/Skyvern-AI/skyvern/pull/7373)、[#7391](https://github.com/Skyvern-AI/skyvern/pull/7391)）
+- **录制并合成浏览器会话** — MCP 会话现可录制安全的浏览器操作，并将其直接转化为可回放的代码块。（[#7498](https://github.com/Skyvern-AI/skyvern/pull/7498)、[#7522](https://github.com/Skyvern-AI/skyvern/pull/7522)）
+- **Copilot 中的凭据协助** — 在已启用的组织中，当构建过程需要访问权限时，Copilot 预览会展示带有 **Connect** 和 **Skip** 操作的凭据卡片。（[#7418](https://github.com/Skyvern-AI/skyvern/pull/7418)）
+- **浏览器配置档案刷新与使用检查** — 浏览器配置档案现可查看依赖关系、支持刷新，并在删除正在使用的配置档案前给出警告。（[#7548](https://github.com/Skyvern-AI/skyvern/pull/7548)、[#7550](https://github.com/Skyvern-AI/skyvern/pull/7550)）
+
+## 优化改进 {#improvements-16}
+
+- **基于实证的 Copilot 工作流** — Copilot 现会保留捕获的步骤与完成检查、按格式识别值、复用输入并上报经过验证的下载。（[#7374](https://github.com/Skyvern-AI/skyvern/pull/7374)、[#7349](https://github.com/Skyvern-AI/skyvern/pull/7349)、[#7381](https://github.com/Skyvern-AI/skyvern/pull/7381)、[#7375](https://github.com/Skyvern-AI/skyvern/pull/7375)、[#7397](https://github.com/Skyvern-AI/skyvern/pull/7397)、[#7439](https://github.com/Skyvern-AI/skyvern/pull/7439)、[#7438](https://github.com/Skyvern-AI/skyvern/pull/7438)、[#7441](https://github.com/Skyvern-AI/skyvern/pull/7441)、[#7455](https://github.com/Skyvern-AI/skyvern/pull/7455)）
+- **更安全的 Copilot 编排** — Copilot 现会在保存前检查目标可达性、代码有效性与完成条件，并给出清晰的重试指引。（[#7419](https://github.com/Skyvern-AI/skyvern/pull/7419)、[#7429](https://github.com/Skyvern-AI/skyvern/pull/7429)、[#7466](https://github.com/Skyvern-AI/skyvern/pull/7466)、[#7507](https://github.com/Skyvern-AI/skyvern/pull/7507)、[#7556](https://github.com/Skyvern-AI/skyvern/pull/7556)、[#7442](https://github.com/Skyvern-AI/skyvern/pull/7442)、[#7512](https://github.com/Skyvern-AI/skyvern/pull/7512)、[#7336](https://github.com/Skyvern-AI/skyvern/pull/7336)、[#7527](https://github.com/Skyvern-AI/skyvern/pull/7527)、[#7549](https://github.com/Skyvern-AI/skyvern/pull/7549)、[#7557](https://github.com/Skyvern-AI/skyvern/pull/7557)）
+- **更可靠的浏览器操作** — 浏览器运行现会校验表单控件并等待受保护页面就绪。（[#7334](https://github.com/Skyvern-AI/skyvern/pull/7334)、[#7406](https://github.com/Skyvern-AI/skyvern/pull/7406)、[#7454](https://github.com/Skyvern-AI/skyvern/pull/7454)、[#7480](https://github.com/Skyvern-AI/skyvern/pull/7480)、[#7483](https://github.com/Skyvern-AI/skyvern/pull/7483)、[#7474](https://github.com/Skyvern-AI/skyvern/pull/7474)）
+- **可靠的产物与下载** — 产物视图会自动刷新过期链接，下载会拒绝登录页响应，且缺失配置档案时启动更快。（[#7459](https://github.com/Skyvern-AI/skyvern/pull/7459)、[#7484](https://github.com/Skyvern-AI/skyvern/pull/7484)、[#7411](https://github.com/Skyvern-AI/skyvern/pull/7411)、[#7350](https://github.com/Skyvern-AI/skyvern/pull/7350)）
+- **MCP 工作流与浏览器工具** — MCP 现提供更清晰的指引、有效代码片段、适用于大型工作流的基于文件编辑以及指定 iframe 内容读取。（[#7333](https://github.com/Skyvern-AI/skyvern/pull/7333)、[#7460](https://github.com/Skyvern-AI/skyvern/pull/7460)、[#7422](https://github.com/Skyvern-AI/skyvern/pull/7422)、[#7433](https://github.com/Skyvern-AI/skyvern/pull/7433)）
+- **分析统计与运行健康度** — 对于已启用分析功能的组织，分析页现可准确显示额度用量与运行结果；运行会自动重试瞬时失败，且运行列表会提示自愈风险。（[#7493](https://github.com/Skyvern-AI/skyvern/pull/7493)、[#7494](https://github.com/Skyvern-AI/skyvern/pull/7494)、[#7523](https://github.com/Skyvern-AI/skyvern/pull/7523)、[#7526](https://github.com/Skyvern-AI/skyvern/pull/7526)、[#7541](https://github.com/Skyvern-AI/skyvern/pull/7541)）
+- **Workflow Studio 预览：易用性提升** — 可选启用的 Studio 预览现会跟随主题、展示变更内容、将运行审查关联到具体块，并恢复运行输入与输出。（[#7408](https://github.com/Skyvern-AI/skyvern/pull/7408)、[#7417](https://github.com/Skyvern-AI/skyvern/pull/7417)、[#7513](https://github.com/Skyvern-AI/skyvern/pull/7513)、[#7409](https://github.com/Skyvern-AI/skyvern/pull/7409)、[#7495](https://github.com/Skyvern-AI/skyvern/pull/7495)、[#7388](https://github.com/Skyvern-AI/skyvern/pull/7388)、[#7423](https://github.com/Skyvern-AI/skyvern/pull/7423)、[#7426](https://github.com/Skyvern-AI/skyvern/pull/7426)、[#7543](https://github.com/Skyvern-AI/skyvern/pull/7543)）
+
+## 问题修复 {#bug-fixes-14}
+
+- 修复了 TOTP 签发方错误与可重试的 OTP 失败；套餐档位升级现会开启全新的计费周期。（[#7365](https://github.com/Skyvern-AI/skyvern/pull/7365)、[#7509](https://github.com/Skyvern-AI/skyvern/pull/7509)）
+
+</Update>
+
+<a id="week-jul-6-2026"></a>
+<Update label="2026年7月6日起" description="Workflow Studio 导航、文件自动化、集成、Copilot 进度、MCP 与分析统计">
+
+## 新增功能 {#new-features-13}
+
+- **Workflow Studio 预览：导航与布局** — 可选启用的 Studio 预览现支持搜索块、展开隐藏容器、快速跳转长工作流并记住面板布局。（[#7103](https://github.com/Skyvern-AI/skyvern/pull/7103)、[#7104](https://github.com/Skyvern-AI/skyvern/pull/7104)、[#7107](https://github.com/Skyvern-AI/skyvern/pull/7107)、[#7112](https://github.com/Skyvern-AI/skyvern/pull/7112)、[#7118](https://github.com/Skyvern-AI/skyvern/pull/7118)、[#7201](https://github.com/Skyvern-AI/skyvern/pull/7201)、[#7270](https://github.com/Skyvern-AI/skyvern/pull/7270)）
+- **工作流文件工具** — 工作流文件工具现支持拆分 PDF、选择上传文件、通过 SFTP 交付文件以及使用沙箱临时文件。（[#7258](https://github.com/Skyvern-AI/skyvern/pull/7258)、[#7268](https://github.com/Skyvern-AI/skyvern/pull/7268)、[#7301](https://github.com/Skyvern-AI/skyvern/pull/7301)）
+- **组织级 OAuth 配置** — 已启用的组织现可使用组织级 OAuth 配置，且在设置变更后会明确标记需要重新连接的集成。（[#7283](https://github.com/Skyvern-AI/skyvern/pull/7283)、[#7288](https://github.com/Skyvern-AI/skyvern/pull/7288)）
+- **邮件收件箱工作流** — 邮件收件箱工作流现可读取匹配的 Gmail 或 Outlook 邮件以供下游步骤处理。（[#7303](https://github.com/Skyvern-AI/skyvern/pull/7303)、[#7309](https://github.com/Skyvern-AI/skyvern/pull/7309)）
+- **运行历史与结果链接** — 运行历史现支持按运行类型筛选，同时 Studio 预览与 MCP 会暴露可用的输出与录制链接。（[#7251](https://github.com/Skyvern-AI/skyvern/pull/7251)、[#7269](https://github.com/Skyvern-AI/skyvern/pull/7269)、[#7307](https://github.com/Skyvern-AI/skyvern/pull/7307)）
+
+## 优化改进 {#improvements-17}
+
+- **Copilot 构建进度与恢复** — Copilot 与 Agent 运行现可展示实时进度，并能从构建、登录和模型响应失败中自动恢复。（[#7097](https://github.com/Skyvern-AI/skyvern/pull/7097)、[#7098](https://github.com/Skyvern-AI/skyvern/pull/7098)、[#7099](https://github.com/Skyvern-AI/skyvern/pull/7099)、[#7100](https://github.com/Skyvern-AI/skyvern/pull/7100)、[#7120](https://github.com/Skyvern-AI/skyvern/pull/7120)、[#7149](https://github.com/Skyvern-AI/skyvern/pull/7149)、[#7155](https://github.com/Skyvern-AI/skyvern/pull/7155)、[#7162](https://github.com/Skyvern-AI/skyvern/pull/7162)、[#7216](https://github.com/Skyvern-AI/skyvern/pull/7216)、[#7246](https://github.com/Skyvern-AI/skyvern/pull/7246)、[#7275](https://github.com/Skyvern-AI/skyvern/pull/7275)、[#7277](https://github.com/Skyvern-AI/skyvern/pull/7277)、[#7308](https://github.com/Skyvern-AI/skyvern/pull/7308)、[#7313](https://github.com/Skyvern-AI/skyvern/pull/7313)、[#7314](https://github.com/Skyvern-AI/skyvern/pull/7314)、[#7315](https://github.com/Skyvern-AI/skyvern/pull/7315)、[#7327](https://github.com/Skyvern-AI/skyvern/pull/7327)）
+- **分析控制台清晰度提升** — 对于已启用分析功能的组织，**Analytics** 现采用统一共享筛选器、更清晰的图表、准确的工作流细分以及稳定的自定义日期范围。（[#7136](https://github.com/Skyvern-AI/skyvern/pull/7136)、[#7209](https://github.com/Skyvern-AI/skyvern/pull/7209)）
+- **MCP 浏览器可靠性** — MCP 现能更稳定地建立连接、引导密钥配置、接受查询别名、保护输入、保留引用并支持直接操作下拉框。（[#7165](https://github.com/Skyvern-AI/skyvern/pull/7165)、[#7166](https://github.com/Skyvern-AI/skyvern/pull/7166)、[#7203](https://github.com/Skyvern-AI/skyvern/pull/7203)、[#7206](https://github.com/Skyvern-AI/skyvern/pull/7206)、[#7220](https://github.com/Skyvern-AI/skyvern/pull/7220)、[#7250](https://github.com/Skyvern-AI/skyvern/pull/7250)、[#7285](https://github.com/Skyvern-AI/skyvern/pull/7285)）
+- **浏览器自动化可靠性** — 浏览器自动化现能更好处理验证码、捕获客户端生成的文件、保留下载文件名并避免产生多余录制。（[#7102](https://github.com/Skyvern-AI/skyvern/pull/7102)、[#7111](https://github.com/Skyvern-AI/skyvern/pull/7111)、[#7123](https://github.com/Skyvern-AI/skyvern/pull/7123)、[#7153](https://github.com/Skyvern-AI/skyvern/pull/7153)、[#7156](https://github.com/Skyvern-AI/skyvern/pull/7156)、[#7172](https://github.com/Skyvern-AI/skyvern/pull/7172)、[#7192](https://github.com/Skyvern-AI/skyvern/pull/7192)）
+
+## 问题修复 {#bug-fixes-15}
+
+- 修复了凭据配置问题，确保可编辑账户、已保存指令、复用配置档案名称、测试清理与令牌错误处理均可正常工作。（[#7122](https://github.com/Skyvern-AI/skyvern/pull/7122)、[#7157](https://github.com/Skyvern-AI/skyvern/pull/7157)、[#7160](https://github.com/Skyvern-AI/skyvern/pull/7160)、[#7184](https://github.com/Skyvern-AI/skyvern/pull/7184)、[#7219](https://github.com/Skyvern-AI/skyvern/pull/7219)）
+- 修复了模板运行详情加载失败、加载缓慢或在 Studio 预览中缺失 **Stop** 控件的问题。（[#7105](https://github.com/Skyvern-AI/skyvern/pull/7105)、[#7265](https://github.com/Skyvern-AI/skyvern/pull/7265)、[#7330](https://github.com/Skyvern-AI/skyvern/pull/7330)）
+- 修复了运行输入隐藏下载说明、破坏格式化卡号以及错误处理工作流文件或格式异常定义的问题。（[#7202](https://github.com/Skyvern-AI/skyvern/pull/7202)、[#7260](https://github.com/Skyvern-AI/skyvern/pull/7260)、[#7264](https://github.com/Skyvern-AI/skyvern/pull/7264)、[#7305](https://github.com/Skyvern-AI/skyvern/pull/7305)、[#7306](https://github.com/Skyvern-AI/skyvern/pull/7306)）
+
+</Update>
+
+<a id="week-jun-30-2026"></a>
+<Update label="2026年6月30日起" description="Workflow Studio 预览分栏、更快的实时草稿丰富与录制、代码优先编排、文件解析、凭据与机密处理、代码块自愈、提取准确度与问题修复">
+
+## 新增功能 {#new-features-14}
+
+- **Workflow Studio 预览：并排分栏** — 可选启用的 Workflow Studio 预览现提供并排分栏、响应式布局与更清晰的运行视图。（[#7007](https://github.com/Skyvern-AI/skyvern/pull/7007)、[#7008](https://github.com/Skyvern-AI/skyvern/pull/7008)、[#7009](https://github.com/Skyvern-AI/skyvern/pull/7009)、[#7010](https://github.com/Skyvern-AI/skyvern/pull/7010)、[#7013](https://github.com/Skyvern-AI/skyvern/pull/7013)、[#7021](https://github.com/Skyvern-AI/skyvern/pull/7021)、[#7022](https://github.com/Skyvern-AI/skyvern/pull/7022)、[#7024](https://github.com/Skyvern-AI/skyvern/pull/7024)、[#7025](https://github.com/Skyvern-AI/skyvern/pull/7025)、[#7043](https://github.com/Skyvern-AI/skyvern/pull/7043)、[#7044](https://github.com/Skyvern-AI/skyvern/pull/7044)、[#7045](https://github.com/Skyvern-AI/skyvern/pull/7045)、[#7046](https://github.com/Skyvern-AI/skyvern/pull/7046)、[#7047](https://github.com/Skyvern-AI/skyvern/pull/7047)、[#7056](https://github.com/Skyvern-AI/skyvern/pull/7056)）
+- **代码优先工作流编排** — 团队现可直接以 YAML 编辑工作流，或使用 MCP 工具对纯代码工作流执行静态检查、合成、校验与保存。（[#6997](https://github.com/Skyvern-AI/skyvern/pull/6997)、[#6998](https://github.com/Skyvern-AI/skyvern/pull/6998)、[#7017](https://github.com/Skyvern-AI/skyvern/pull/7017)、[#7030](https://github.com/Skyvern-AI/skyvern/pull/7030)、[#7065](https://github.com/Skyvern-AI/skyvern/pull/7065)）
+- **文件解析支持 ZIP 压缩包** — 文件解析块现支持处理 ZIP 压缩包，工作流可直接从打包文档中提取数据。（[#7049](https://github.com/Skyvern-AI/skyvern/pull/7049)）
+- **凭据与会话复用** — 工作流可在多次运行间轮换登录凭据，并将浏览器状态保存至托管配置档案。（[#7032](https://github.com/Skyvern-AI/skyvern/pull/7032)、[#7053](https://github.com/Skyvern-AI/skyvern/pull/7053)）
+- **跨块传递机密值** — 工作流可将选定的 HTTP 响应值作为机密在下游块之间安全传递；已启用的自托管部署支持在本地存储凭据。（[#7054](https://github.com/Skyvern-AI/skyvern/pull/7054)）
+
+## 优化改进 {#improvements-18}
+
+- **Workflow Studio 页眉展示块类型** — Workflow Studio 的块详情面板现会在页眉显示块类型，一眼即可识别正在编辑的块种类。（[#6956](https://github.com/Skyvern-AI/skyvern/pull/6956)）
+- **提升缺失数据时的提取准确度** — 当请求的输出在页面上确实不存在时，Agent 现能更妥善地处理，减少提取结果中的误报。（[#6957](https://github.com/Skyvern-AI/skyvern/pull/6957)）
+- **纯数据校验跳过页面截图** — 仅校验已提取数据的校验步骤不再拍摄多余的页面截图，减少运行期间的不必要开销。（[#6960](https://github.com/Skyvern-AI/skyvern/pull/6960)）
+- **Copilot 单块运行路由至专用 UI 工作进程** — Copilot 单块运行现会派发到专用 UI 工作进程，确保实时自动化期间编辑器保持流畅响应。（[#6962](https://github.com/Skyvern-AI/skyvern/pull/6962)）
+- **工作流编辑器更清晰的无效 JSON 报错** — 当参数包含无效 JSON 时，工作流编辑器现会给出清晰描述性错误，便于快速定位和修复配置失误。（[#6963](https://github.com/Skyvern-AI/skyvern/pull/6963)）
+- **「Ignore system prompt」移至高级设置** — 「Ignore system prompt」选项已移至高级设置面板，让默认块配置视图更加简洁。（[#6964](https://github.com/Skyvern-AI/skyvern/pull/6964)）
+- **隐藏空白的额外 HTTP 请求头** — 为空的额外 HTTP 请求头字段不再显示在块配置中，减少工作流编辑器的视觉干扰。（[#6966](https://github.com/Skyvern-AI/skyvern/pull/6966)）
+- **URL 持久化选中的块** — Workflow Studio 中当前选中的块现会编码至 URL，刷新页面后可保留选中状态并支持通过链接分享。（[#6969](https://github.com/Skyvern-AI/skyvern/pull/6969)）
+- **代码块自愈最小重试下限** — 代码块自愈循环现强制保证最少修复尝试次数，避免在可恢复错误上过早放弃。（[#6971](https://github.com/Skyvern-AI/skyvern/pull/6971)）
+- **更快的实时草稿丰富** — 工作流录制的实时草稿丰富功能改用更快的模型与更短的防抖间隔，录制期间草稿建议出现明显更快。（[#6973](https://github.com/Skyvern-AI/skyvern/pull/6973)）
+- **更流畅的浏览器录制** — 浏览器录制现可展示可编辑的实时草稿，并在长会话、重复录制以及浏览器传输切换期间保持流畅响应。（[#6995](https://github.com/Skyvern-AI/skyvern/pull/6995)、[#6999](https://github.com/Skyvern-AI/skyvern/pull/6999)、[#7002](https://github.com/Skyvern-AI/skyvern/pull/7002)、[#7004](https://github.com/Skyvern-AI/skyvern/pull/7004)、[#7005](https://github.com/Skyvern-AI/skyvern/pull/7005)、[#7036](https://github.com/Skyvern-AI/skyvern/pull/7036)、[#7048](https://github.com/Skyvern-AI/skyvern/pull/7048)）
+
+## 问题修复 {#bug-fixes-16}
+
+- 修复了查看大型 Webhook 负载时语法高亮消失的问题。（[#6967](https://github.com/Skyvern-AI/skyvern/pull/6967)）
+- 修复了 LLM 块未强制执行所配置输出 Schema、导致格式错误数据流向下游块的问题。（[#6965](https://github.com/Skyvern-AI/skyvern/pull/6965)）
+- 修复了在输出证据、操作历史或前置输出不完整时 Copilot 修复与构建失败或提前中止的问题。（[#6993](https://github.com/Skyvern-AI/skyvern/pull/6993)、[#6994](https://github.com/Skyvern-AI/skyvern/pull/6994)、[#6996](https://github.com/Skyvern-AI/skyvern/pull/6996)、[#7000](https://github.com/Skyvern-AI/skyvern/pull/7000)、[#7014](https://github.com/Skyvern-AI/skyvern/pull/7014)、[#7015](https://github.com/Skyvern-AI/skyvern/pull/7015)、[#7031](https://github.com/Skyvern-AI/skyvern/pull/7031)、[#7040](https://github.com/Skyvern-AI/skyvern/pull/7040)、[#7055](https://github.com/Skyvern-AI/skyvern/pull/7055)、[#7069](https://github.com/Skyvern-AI/skyvern/pull/7069)、[#7081](https://github.com/Skyvern-AI/skyvern/pull/7081)、[#7086](https://github.com/Skyvern-AI/skyvern/pull/7086)、[#7087](https://github.com/Skyvern-AI/skyvern/pull/7087)、[#7088](https://github.com/Skyvern-AI/skyvern/pull/7088)、[#7090](https://github.com/Skyvern-AI/skyvern/pull/7090)、[#7091](https://github.com/Skyvern-AI/skyvern/pull/7091)）
+- 修复了工作流导航、远程浏览器清理以及任务列表中的失败问题。（[#7001](https://github.com/Skyvern-AI/skyvern/pull/7001)、[#7006](https://github.com/Skyvern-AI/skyvern/pull/7006)、[#7042](https://github.com/Skyvern-AI/skyvern/pull/7042)、[#7084](https://github.com/Skyvern-AI/skyvern/pull/7084)、[#7085](https://github.com/Skyvern-AI/skyvern/pull/7085)）
+
+</Update>
+
+<a id="week-jun-22-2026"></a>
+<Update label="2026年6月22日起" description="Workflow Studio 预览、新模型、标签管理、Gmail OTP、Copilot 优化、分析筛选与问题修复">
+
+## 新增功能 {#new-features-15}
+
+- **基于 Gmail 的 OTP 查询** — Agent 现可通过 OAuth 从 Gmail 检索一次性验证码，支持依赖邮件验证码的自动化登录流程。（[#6769](https://github.com/Skyvern-AI/skyvern/pull/6769)）
+- **按工作流隔离的 Copilot 对话历史** — Copilot 现会为每个工作流独立保存完整对话历史，确保继续构建时保留先前的上下文与决策。（[#6767](https://github.com/Skyvern-AI/skyvern/pull/6767)）
+- **代码优先编辑器打磨** — 代码优先代码块现可显示块标签、正确渲染提取输出，并提供 Build 与 Code 切换开关，方便在可视化与代码编辑模式之间切换。（[#6771](https://github.com/Skyvern-AI/skyvern/pull/6771)）
+- **Workflow Studio（预览版）** — 全新设计的工作流编辑器现以可选预览形式上线，带来焕然一新的构建画布、集成浏览器视图与运行查看器，让团队抢先体验下一代工作流编排方式。（[#6782](https://github.com/Skyvern-AI/skyvern/pull/6782)）
+- **DeepSeek 与 Xiaomi MiMo 模型** — Agent 运行的模型下拉菜单现已新增 DeepSeek 和 Xiaomi MiMo；同时已弃用 Gemini 2.5 Pro 和 2.5 Flash。（[#6831](https://github.com/Skyvern-AI/skyvern/pull/6831)）
+- **标签管理设置** — 现可在 **Settings** 页面直接重命名、修改颜色和软删除标签，更便于维护整洁的标签体系。（[#6830](https://github.com/Skyvern-AI/skyvern/pull/6830)）
+- **MCP 会话支持浏览器配置档案** — 通过 MCP 发起的浏览器会话现可关联浏览器配置档案，实现跨 MCP 驱动运行的凭据与状态复用。（[#6798](https://github.com/Skyvern-AI/skyvern/pull/6798)）
+- **分析仪表盘支持工作流标签筛选** — 分析仪表盘现支持按工作流标签筛选运行与指标。（[#6780](https://github.com/Skyvern-AI/skyvern/pull/6780)）
+
+## 优化改进 {#improvements-19}
+
+- **Copilot 修复采用静默进度指示** — Copilot 的代码接缝修复步骤现以紧凑进度指示器呈现，替代重复刷屏的聊天消息，让长修复对话保持易读。（[#6746](https://github.com/Skyvern-AI/skyvern/pull/6746)）
+- **带头像的可折叠侧边栏** — 左侧边栏新增边缘折叠按钮、收起态用户头像及平滑展开/收起动画，导航体验更精致。（[#6754](https://github.com/Skyvern-AI/skyvern/pull/6754)）
+- **完成前校验结构化输出** — 生成结构化数据的运行现会在标记为成功完成前校验输出是否符合所配置 Schema。（[#6751](https://github.com/Skyvern-AI/skyvern/pull/6751)）
+- **保留 MCP 工作流重叠设置** — 后续编辑工作流时现会正确保留通过 MCP 配置的重叠运行设置，防止意外重置。（[#6748](https://github.com/Skyvern-AI/skyvern/pull/6748)）
+- **浏览器配置档案列表按最新排序** — 浏览器配置档案选择器现将最近创建的档案排在最前面，便于快速查找与选用。（[#6739](https://github.com/Skyvern-AI/skyvern/pull/6739)）
+- **远程浏览器会话上限为 4 小时** — 远程浏览器会话最长时长限定为 4 小时，防止孤立会话无限期占用资源。
+- **调试会话在运行结束后保持开启** — 从工作流编辑器以调试模式启动的浏览器会话在运行完成后仍保持存活，方便检查最终页面状态，不再立即关闭。（[#6832](https://github.com/Skyvern-AI/skyvern/pull/6832)）
+- **通过 OpenRouter 提供 GPT-5 Mini** — 现可通过 OpenRouter 选择 GPT-5 Mini 模型。（[#6816](https://github.com/Skyvern-AI/skyvern/pull/6816)）
+- **代码块视图展示提取与 AI 步骤** — 代码块运行视图现会展示提取与 AI 步骤，补齐执行过程可见性。（[#6823](https://github.com/Skyvern-AI/skyvern/pull/6823)）
+- **分组工作流标签配色方案** — 归属于同一分组的标签现采用精选配色方案，一眼即可区分不同标签分组。（[#6801](https://github.com/Skyvern-AI/skyvern/pull/6801)）
+- **优化身份验证器 2FA 凭据配置** — 改进了基于身份验证器的 2FA 凭据配置流程，提供更清晰的指引与更顺畅的体验。（[#6783](https://github.com/Skyvern-AI/skyvern/pull/6783)）
+- **Copilot 数据写入块默认安全失败模式** — 新建的 Copilot 生成数据写入块默认设置 `continue_on_failure=false`，防止下游块基于错误数据继续执行。（[#6779](https://github.com/Skyvern-AI/skyvern/pull/6779)）
+- **为所有打开的标签页捕获终态截图** — 任务运行完成时现会为每一个打开的标签页拍摄终态截图，完整记录浏览器状态。（[#6777](https://github.com/Skyvern-AI/skyvern/pull/6777)）
+- **预算耗尽时返回部分结果** — 达到额度预算的任务现会返回已收集到的最佳尽力结果，不再直接无输出失败。（[#6778](https://github.com/Skyvern-AI/skyvern/pull/6778)）
+- **规划器支持 EXTRACT_INFORMATION 与 GOTO_URL** — 任务规划器现可生成 `EXTRACT_INFORMATION` 和 `GOTO_URL` 操作，扩展自动规划可用策略。（[#6800](https://github.com/Skyvern-AI/skyvern/pull/6800)）
+- **优化 Copilot 完成状态识别** — Copilot 完成状态识别器现更具权威性并基于实证，判定标准数量稳定，跨运行识别更可靠。（[#6789](https://github.com/Skyvern-AI/skyvern/pull/6789)）
+- **提升 Copilot 代码修复循环可靠性** — Copilot 代码编排修复循环更加可靠，减少修复卡住停滞的情况。（[#6792](https://github.com/Skyvern-AI/skyvern/pull/6792)）
+- **Workflow Studio 浏览器与面板优化** — Workflow Studio 编辑器现支持实时浏览器接管控制与视口居中，并打磨了运行/编辑面板的对齐与工具栏。（[#6810](https://github.com/Skyvern-AI/skyvern/pull/6810)）
+- **分析标签筛选支持灵活输入格式** — 分析标签筛选现支持在全部三种筛选格式中接受标签、分组或 `group:label` 对。（[#6802](https://github.com/Skyvern-AI/skyvern/pull/6802)）
+- **运行列表支持按运行 ID 回退搜索** — 当未匹配到参数值时，运行列表现会自动回退为按运行 ID 搜索，更便于定位特定运行。（[#6788](https://github.com/Skyvern-AI/skyvern/pull/6788)）
+
+## 问题修复 {#bug-fixes-17}
+
+- 修复了通过 MCP 编辑工作流后未重新关联登录凭据、可能导致依赖凭据的运行失败的问题。（[#6761](https://github.com/Skyvern-AI/skyvern/pull/6761)）
+- 修复了加载 v1 格式存储的工作流时未保留条件路由逻辑的问题。（[#6760](https://github.com/Skyvern-AI/skyvern/pull/6760)）
+- 修复了切换组织时丢失当前活动运行上下文、需手动刷新页面才能恢复正确运行视图的问题。（[#6753](https://github.com/Skyvern-AI/skyvern/pull/6753)）
+- 修复了 TaskV2 块中定义的浏览器连接设置未透传至子任务运行的问题。（[#6750](https://github.com/Skyvern-AI/skyvern/pull/6750)）
+- 修复了输入纯 NANP 格式电话号码时电话输入框丢数字的问题。（[#6826](https://github.com/Skyvern-AI/skyvern/pull/6826)）
+- 修复了因 FlowRenderer 尺寸/布局无限反馈循环导致工作流构建器卡死的问题。（[#6824](https://github.com/Skyvern-AI/skyvern/pull/6824)）
+- 修复了打开大型或深层嵌套 JSON 时代码编辑器因栈溢出崩溃的问题。（[#6817](https://github.com/Skyvern-AI/skyvern/pull/6817)）
+- 修复了部署后因旧版 Webpack 分块导致应用加载失败的问题；应用现会通过清除缓存重载自动恢复。（[#6818](https://github.com/Skyvern-AI/skyvern/pull/6818)）
+- 修复了在初次录制后修改提取 Schema 时运行返回错误终态结果的问题。（[#6815](https://github.com/Skyvern-AI/skyvern/pull/6815)）
+- 修复了通过 MCP 编辑工作流时丢失非凭据参数与块之间关联的问题。（[#6813](https://github.com/Skyvern-AI/skyvern/pull/6813)）
+- 修复了 VNC 流视图中地址栏无法粘贴的问题。（[#6812](https://github.com/Skyvern-AI/skyvern/pull/6812)）
+- 修复了在编辑器中新添加的工作流块未自动获得焦点的问题。（[#6809](https://github.com/Skyvern-AI/skyvern/pull/6809)）
+- 修复了 Copilot 代码块文件下载被写入错误目录的问题。（[#6797](https://github.com/Skyvern-AI/skyvern/pull/6797)）
+- 修复了 v2 运行列表中未显示参数值搜索的问题。（[#6796](https://github.com/Skyvern-AI/skyvern/pull/6796)）
+- 修复了文本输入期间选中组合框选项后仍触发额外操作的问题。（[#6787](https://github.com/Skyvern-AI/skyvern/pull/6787)）
+- 修复了元素文本提取期间遗漏 Shadow DOM 文本节点的问题。（[#6791](https://github.com/Skyvern-AI/skyvern/pull/6791)）
+- 修复了持久化浏览器会话在缓存会话已失效时仍误报为存活的问题。
+
+</Update>
+
+<a id="week-jun-15-2026"></a>
+<Update label="2026年6月15日起" description="代码优先代码块编辑器、分析下钻、Copilot 修复循环、OTP 填充、无上限运行时与语音输入修复">
+
+## 新增功能 {#new-features-16}
+
+- **代码块沙箱运行时 OTP 填充** — 代码块现可在运行时使用你存储的 TOTP 凭据自动填充 OTP 字段，无需手动输入即可实现全自动双因素认证流程。（[#6571](https://github.com/Skyvern-AI/skyvern/pull/6571)）
+- **无上限工作流运行时** — 工作流现可配置为不设最大时长限制运行，支持此前会超时的长耗时自动化任务。（[#6567](https://github.com/Skyvern-AI/skyvern/pull/6567)）
+- **代码优先代码块编辑器** — 代码块现配备专用代码编辑器，提供语法高亮、Jinja 参数提示以及展示每一步操作的运行时间线，赋予开发者对代码驱动自动化的全面可见性与控制权。（[#6604](https://github.com/Skyvern-AI/skyvern/pull/6604)）
+- **按周期响应的分析下钻** — Agent 分析下钻面板现会遵循所选时间周期（7/30/90/365 天或自定义范围），并展示单个 Agent 的平均耗时、单次运行额度消耗与环比趋势。
+- **Agent 目录树** — Agent 与文件夹列表重新设计为可导航的目录树结构，更便于在嵌套文件夹层级中浏览与组织 Agent。（[#6631](https://github.com/Skyvern-AI/skyvern/pull/6631)）
+- **GCP 自托管：存储与密钥库** — Google Cloud Platform 上的自托管部署现支持 GCS 产物存储与 GCP Secret Manager 密钥库，实现完整的 GCP 原生部署。（[#6632](https://github.com/Skyvern-AI/skyvern/pull/6632)）
+- **1Password 凭据选择器** — 凭据输入现内置 1Password 密钥库条目选择器，配置凭据时可直接浏览并选取密钥库条目。（[#6651](https://github.com/Skyvern-AI/skyvern/pull/6651)）
+- **Copilot 代码块支持强类型提取 Schema** — Copilot 生成的代码块现支持强类型数据提取 Schema（与 `data_schema` 能力对齐），便于从代码块自动化输出结构化数据。（[#6674](https://github.com/Skyvern-AI/skyvern/pull/6674)）
+- **基于 SDK 的远程浏览器提供商** — Agent 现可通过 SDK 连接外部浏览器提供商，实现与第三方远程浏览器服务的深度集成。（[#6687](https://github.com/Skyvern-AI/skyvern/pull/6687)）
+- **Bitwarden 凭据集成** — 已保存凭据现可直接从 Bitwarden 密钥库读取，使 Bitwarden 在界面与功能上与其他受支持的凭据提供商完全对齐。（[#6729](https://github.com/Skyvern-AI/skyvern/pull/6729)）
+
+## 优化改进 {#improvements-20}
+
+- **重复任务的更智能循环规划** — 当任务规划器检测到重复的同类操作时，现会优先采用基于循环的任务结构，提升多条目自动化运行的吞吐量。（[#6575](https://github.com/Skyvern-AI/skyvern/pull/6575)）
+- **Agent 在停滞页面上自动采取行动** — 当 Agent 重新评估未发生变化的页面时，现会应用引导启发式策略立即行动，不再停滞等待。（[#6577](https://github.com/Skyvern-AI/skyvern/pull/6577)）
+- **直接返回最终结果** — 任务 Agent 现会直接返回最终结果，不再经过冗余的综合步骤，降低已完成任务的延迟。（[#6574](https://github.com/Skyvern-AI/skyvern/pull/6574)）
+- **Copilot 自动中止停滞的修复循环** — Workflow Copilot 现会检测连续修复是否未取得经验证进展，在三次尝试后自动停止并如实上报，同时保留草稿供你审查。（[#6608](https://github.com/Skyvern-AI/skyvern/pull/6608)）
+- **语音输入麦克风权限** — 在提示词框与 Workflow Copilot 中使用语音听写时，浏览器麦克风权限弹窗现能正常显示。（[#6601](https://github.com/Skyvern-AI/skyvern/pull/6601)）
+- **在代码块时间线中记录 `page.evaluate`** — 代码块内执行的 JavaScript `page.evaluate(...)` 调用现会作为操作记录在运行时间线中，补齐执行可见性。（[#6600](https://github.com/Skyvern-AI/skyvern/pull/6600)）
+- **在浏览器会话页展示活跃运行** — 浏览器会话详情页现会显示当前占用该会话的工作流运行，便于掌握会话使用情况。（[#6691](https://github.com/Skyvern-AI/skyvern/pull/6691)）
+- **为终止操作提供醒目视觉标识** — 终止操作在运行时间线中现以醒目的琥珀色三角形图标呈现，一目了然地定位运行停止位置。（[#6693](https://github.com/Skyvern-AI/skyvern/pull/6693)）
+- **按位置标签映射 PDF 字段** — PDF 表单填写现结合位置字段标签，提升在字段名称含糊时将数据映射至表单字段的准确率。（[#6663](https://github.com/Skyvern-AI/skyvern/pull/6663)）
+- **通过 OpenRouter 支持 MiMo-V2.5 模型** — 在 Agent 运行中通过 OpenRouter 新增 Xiaomi MiMo-V2.5 可选 LLM。（[#6636](https://github.com/Skyvern-AI/skyvern/pull/6636)）
+- **Settings 中「API Keys」更名为「General」** — **Settings** 中的「API Keys」分区已更名为「General」，以更准确地涵盖其全部配置选项。（[#6642](https://github.com/Skyvern-AI/skyvern/pull/6642)）
+- **在 MCP 与 CLI 中返回运行 URL** — 通过 MCP 与 CLI 返回的运行响应现包含 Agent 应用 URL 与会话录制 URL，方便直接跳转查看实时运行。（[#6719](https://github.com/Skyvern-AI/skyvern/pull/6719)）
+- **Copilot 支持邮件 OTP 凭据** — Copilot 在生成与校验需要邮件验证的代码块自动化时，现可使用已存储的邮件 OTP 凭据。（[#6716](https://github.com/Skyvern-AI/skyvern/pull/6716)）
+- **Sheets 块自动填充默认 Google 账户** — Google Sheets 块现会自动选中默认已关联的 Google 账户，减少配置 Sheets 集成时的手动步骤。（[#6715](https://github.com/Skyvern-AI/skyvern/pull/6715)）
+- **Copilot 输出准确反映已验证结果** — Copilot 不再少报已成功验证的输出，确保运行摘要如实反映完成情况。（[#6710](https://github.com/Skyvern-AI/skyvern/pull/6710)）
+- **遇到终结性阻碍时可靠停止运行** — 当 Agent 发现明确无法解决的阻碍（如持续存在的验证页）时，现会立即停止而不再继续尝试后续操作。（[#6714](https://github.com/Skyvern-AI/skyvern/pull/6714)）
+- **提升工作流保存性能** — 保存工作流时的缓存失效操作现改为批量执行，消除了拖慢大型工作流保存速度的逐块 N+1 查询模式。（[#6718](https://github.com/Skyvern-AI/skyvern/pull/6718)）
+
+## 问题修复 {#bug-fixes-18}
+
+- 修复了筛选运行历史时 **Run Inputs** 面板意外折叠的问题。（[#6573](https://github.com/Skyvern-AI/skyvern/pull/6573)）
+- 修复了操作派发超时后 Agent 错误重试点击回退并引发非预期交互的问题。（[#6569](https://github.com/Skyvern-AI/skyvern/pull/6569)）
+- 修复了页面导航后会话录制与页面解析未能正确恢复、导致丢失录制片段的问题。（[#6568](https://github.com/Skyvern-AI/skyvern/pull/6568)）
+- 修复了代码块运行未生成录制条目、导致 **Recording** 标签页显示为空的问题。（[#6607](https://github.com/Skyvern-AI/skyvern/pull/6607)）
+- 修复了代码块操作截图未在运行 **Overview** 页面显示的问题。（[#6605](https://github.com/Skyvern-AI/skyvern/pull/6605)）
+- 修复了桌面端过长的用户名或邮箱地址遮挡侧边栏折叠按钮的问题。
+- 修复了遇到无法解析的文件时 `FileParserBlock` 直接崩溃而非返回清晰错误的问题。（[#6657](https://github.com/Skyvern-AI/skyvern/pull/6657)）
+- 修复了代码优先代码块的 **Code** 视图中缺失 **Inputs** 字段的问题。（[#6633](https://github.com/Skyvern-AI/skyvern/pull/6633)）
+- 修复了 Copilot 合成的下载块在代码回放期间未实际下载文件的问题。（[#6637](https://github.com/Skyvern-AI/skyvern/pull/6637)、[#6638](https://github.com/Skyvern-AI/skyvern/pull/6638)）
+- 修复了向受 JavaScript 门控的字段填入凭据后多步登录流程无法继续推进的问题。（[#6650](https://github.com/Skyvern-AI/skyvern/pull/6650)）
+- 修复了启用特定块配置时工作流构建页面进入无限更新循环的问题。（[#6660](https://github.com/Skyvern-AI/skyvern/pull/6660)）
+- 修复了接管会话中的文件下载在会话结束后无法作为运行产物访问的问题。（[#6679](https://github.com/Skyvern-AI/skyvern/pull/6679)）
+- 修复了运行时间线为非代码块显示仅应出现在代码块中的操作与步骤行的问题。（[#6675](https://github.com/Skyvern-AI/skyvern/pull/6675)）
+- 修复了并非所有块类型的工作流运行操作都出现在时间线中的问题。
+- 修复了超出配置的时长限制时工作流运行未停止的问题。（[#6677](https://github.com/Skyvern-AI/skyvern/pull/6677)）
+- 修复了部分组织在分析页面中套餐档位徽章显示错误的问题。
+- 修复了任务运行中在 Navigate 块内捕获数据时未记录额度消耗的问题。（[#6698](https://github.com/Skyvern-AI/skyvern/pull/6698)）
+- 修复了 Copilot 目录模式合成错误代码绑定的问题。（[#6702](https://github.com/Skyvern-AI/skyvern/pull/6702)）
+- 修复了未提供文件时 `FileUpload` 块静默跳过上传、而非记录清晰的空操作并继续执行的问题。（[#6728](https://github.com/Skyvern-AI/skyvern/pull/6728)）
+- 修复了从「Take a tour」菜单选项触发产品导览时未启动的问题。（[#6727](https://github.com/Skyvern-AI/skyvern/pull/6727)）
+- 修复了扫描版 PDF 被当作单张大图解析而非逐页处理、导致多页文档提取遗漏内容的问题。（[#6722](https://github.com/Skyvern-AI/skyvern/pull/6722)）
+- 修复了工作流构建器中块库抽屉超出容器边界溢出的问题。（[#6721](https://github.com/Skyvern-AI/skyvern/pull/6721)）
+
+</Update>
+
+<a id="week-jun-8-2026"></a>
+<Update label="2026年6月8日起" description="多标签页 Agent 控制、Gemini 3.5 Flash、GCP Vault、批量 Agent 操作、凭据清除与代码块凭据">
+
+## 新增功能 {#new-features-17}
+
+- **Copilot Ask/Build/Code 模式路由** — Copilot 现根据当前模式路由每次请求：Ask 仅回答问题不修改工作流，Build 创建或更新工作流，Code 生成可执行代码块。（[#6459](https://github.com/Skyvern-AI/skyvern/pull/6459)）
+- **GCS 存储后端** — 为自托管部署新增 Google Cloud Storage 作为产物存储后端。（[#6442](https://github.com/Skyvern-AI/skyvern/pull/6442)）
+- **无键标签与灵活标签筛选** — 标签现支持省略键名的独立标签，且标签筛选查询支持更灵活的格式，助力更精细地组织 Agent。（[#6458](https://github.com/Skyvern-AI/skyvern/pull/6458)）
+- **自助式编辑器上手引导** — 工作流编辑器的新用户现会看到带有意图路由与模板卡片的入门弹窗、4 步引导式产品导览，以及仪表盘与运行页面的智能空状态，加快构建首个自动化的速度。（[#6475](https://github.com/Skyvern-AI/skyvern/pull/6475)）
+- **多标签页浏览器控制** — 自主 Agent 循环现可同时打开并操作多个浏览器标签页，支持跨新标签页链接与弹窗的工作流。（[#6507](https://github.com/Skyvern-AI/skyvern/pull/6507)）
+- **支持 Gemini 3.5 Flash 模型** — 新增 Google Gemini 3.5 Flash 作为 Agent 运行的可选 LLM，提供更快的推理选择。（[#6505](https://github.com/Skyvern-AI/skyvern/pull/6505)）
+- **GCP Secret Manager 密钥库适配器** — 新增对 Google Cloud Secret Manager 的支持，作为自托管部署存储与读取机密的密钥库后端。（[#6488](https://github.com/Skyvern-AI/skyvern/pull/6488)）
+- **Agent 列表批量操作** — 现可在 Agent 列表页面一次选中多个 Agent 并直接执行批量操作。（[#6485](https://github.com/Skyvern-AI/skyvern/pull/6485)）
+- **自助清除凭据** — 现可在凭据设置页面单独清除已保存凭据的内容，无需删除后重建。（[#6480](https://github.com/Skyvern-AI/skyvern/pull/6480)）
+- **按运行裁剪的会话录制产物** — 录制视频现会按每次运行的时间窗口裁剪，并作为可下载的运行级产物保存。（[#6479](https://github.com/Skyvern-AI/skyvern/pull/6479)）
+- **代码块模式支持凭据感知探测** — Copilot 在为代码块生成探测页面时现可使用已保存凭据，并产出凭据类型化的代码以使用已存凭据填写登录字段。（[#6521](https://github.com/Skyvern-AI/skyvern/pull/6521)）
+- **支持 Claude Fable 5 模型** — 新增 Claude Fable 5 作为 Agent 运行的可选模型。（[#6539](https://github.com/Skyvern-AI/skyvern/pull/6539)）
+- **带即时占位块的实时浏览器录制** — 实时录制期间会话录制现会立即提交导航与等待占位块，并支持暂停捕获与草稿解析。（[#6561](https://github.com/Skyvern-AI/skyvern/pull/6561)）
+- **边操作边观察的 Copilot 页面探测** — Copilot 的页面探测改用边操作边观察交互模式，在收集操作的同时返回限定范围的页面证据，提升代码块生成准确率。（[#6533](https://github.com/Skyvern-AI/skyvern/pull/6533)）
+
+## 优化改进 {#improvements-21}
+
+- **确定性 Copilot 代码块合成** — Copilot 根据探测到的页面交互生成的代码块现具备确定性，重复生成时产出一致的脚本。（[#6463](https://github.com/Skyvern-AI/skyvern/pull/6463)）
+- **页面分析中的更智能元素聚焦** — Agent 现会从内部元素树中剔除不可导航的链接，降低噪声并提升定位准确度。（[#6461](https://github.com/Skyvern-AI/skyvern/pull/6461)）
+- **保留工作流构建器左侧边栏状态** — 在不同块之间切换时，工作流构建器的左侧边栏现会保持展开，保留你的面板状态。（[#6453](https://github.com/Skyvern-AI/skyvern/pull/6453)）
+- **OTP 获取优先使用 TOTP 而非 Webhook** — 获取一次性验证码时现会优先尝试已存储的 TOTP 密钥，再回退至 Webhook 轮询，加快使用已存凭据的认证流程。（[#6451](https://github.com/Skyvern-AI/skyvern/pull/6451)）
+- **优化点击到达块的缓存命中** — 通过点击进入的块的探测交互现会自动计入缓存脚本，提高缓存命中率。（[#6450](https://github.com/Skyvern-AI/skyvern/pull/6450)）
+- **无障碍状态徽章** — 更新了全产品状态徽章的对比度与统一胶囊样式，提升无障碍可读性。（[#6444](https://github.com/Skyvern-AI/skyvern/pull/6444)）
+- **支持在设置侧边栏编辑块标题** — 现可在右侧设置侧边栏直接编辑工作流块标题，无需在画布上行内编辑。（[#6443](https://github.com/Skyvern-AI/skyvern/pull/6443)）
+- **API 参考拆分为 Agents 与 Runs 分区** — 公开 API 参考现拆分为独立的 **Agents** 与 **Runs** 两大分区，导航更清晰。（[#6448](https://github.com/Skyvern-AI/skyvern/pull/6448)）
+- **标签优先编辑器与灵活标签筛选界面** — 标签编辑器现支持在单个输入框中输入独立标签或 `group:label` 格式，筛选栏支持按标签、分组或 `group:label` 筛选，便于组织 Agent。（[#6470](https://github.com/Skyvern-AI/skyvern/pull/6470)）
+- **登录块中 2FA 字段渐进式展开** — 登录工作流块中的双因素认证字段现默认折叠、按需展开，减少不使用 2FA 的工作流的视觉干扰。（[#6490](https://github.com/Skyvern-AI/skyvern/pull/6490)）
+- **持久化浏览器会话配置档案生成改为按需启用** — 持久化会话期间自动生成浏览器配置档案现改为可选启用，让你明确掌控捕获时机。（[#6489](https://github.com/Skyvern-AI/skyvern/pull/6489)）
+- **移动端视口纯图标状态胶囊** — 状态徽章在小屏宽度下现以紧凑纯图标形式渲染，防止移动设备布局溢出。（[#6481](https://github.com/Skyvern-AI/skyvern/pull/6481)）
+- **加固 Webhook 投递** — 工作流 Webhook 投递更加可靠，改进了对瞬时失败的处理并优化了投递优先级顺序。（[#6478](https://github.com/Skyvern-AI/skyvern/pull/6478)）
+- **降低实时录制草稿延迟** — 实时会话录制现以占位条目几乎瞬时显示，并在短暂防抖窗口后提交最终块。（[#6553](https://github.com/Skyvern-AI/skyvern/pull/6553)）
+- **Copilot 在终结性阻碍处自动停止** — 当遇到阻碍继续推进的条件时，Copilot 现能正确停止，防止会话失控。（[#6535](https://github.com/Skyvern-AI/skyvern/pull/6535)）
+- **Copilot 对话展示运行结果判定** — Copilot 对话时间线现会反映实际的运行结果判定，更准确地呈现 Agent 的完成情况。（[#6532](https://github.com/Skyvern-AI/skyvern/pull/6532)）
+
+## 问题修复 {#bug-fixes-19}
+
+- 修复了组织已验证的发现凭据未计入 Copilot 凭据门控、可能导致运行无法启动的问题。（[#6462](https://github.com/Skyvern-AI/skyvern/pull/6462)）
+- 修复了新运行错误拾取并使用了先前工作流运行产生的 OTP 验证码的问题。（[#6455](https://github.com/Skyvern-AI/skyvern/pull/6455)）
+- 修复了当录制时间戳落在运行时间窗口之外时，持久化会话录屏未出现在运行视图中的问题。（[#6454](https://github.com/Skyvern-AI/skyvern/pull/6454)）
+- 修复了用户仅提及站点名称而未提供 URL 时，Copilot 在执行发现前是否询问 URL 表现不一致的问题。（[#6473](https://github.com/Skyvern-AI/skyvern/pull/6473)）
+- 修复了在发现阶段已成功导航至目标站点后 Copilot 仍索要 URL 的问题。（[#6472](https://github.com/Skyvern-AI/skyvern/pull/6472)）
+- 修复了 Docker UI 注入的 API 密钥被容器服务端错误过滤导致自托管部署返回「Invalid credentials」（HTTP 403）的问题。
+- 修复了视频编码进程超过会话清理窗口时持久化会话录制未能完成封存的问题。（[#6519](https://github.com/Skyvern-AI/skyvern/pull/6519)）
+- 修复了已保存凭据状态指示器需手动刷新页面才会更新的问题。（[#6517](https://github.com/Skyvern-AI/skyvern/pull/6517)）
+- 修复了工作流运行时间线按分支树顺序而非实际执行顺序渲染块、导致步骤顺序令人困惑的问题。（[#6515](https://github.com/Skyvern-AI/skyvern/pull/6515)）
+- 修复了循环块内下载的文件在所有迭代间共享、而非限定于执行下载的块的问题。（[#6487](https://github.com/Skyvern-AI/skyvern/pull/6487)）
+- 修复了会话录制默认分辨率错误的问题；录制现采用 Playwright 默认视口尺寸。（[#6524](https://github.com/Skyvern-AI/skyvern/pull/6524)）
+- 修复了当凭据 ID 使用空格或连字符而非下划线分隔时 Copilot 无法识别并使用已保存凭据的问题；格式异常的 ID 现会自动规范化并正确解析。（[#6529](https://github.com/Skyvern-AI/skyvern/pull/6529)）
+- 修复了在整体运行目标尚未得到验证时 Copilot 对话仍将工作流块显示为已完成的问题——已记录的运行结果判定现会直接呈现在对话叙述中。（[#6528](https://github.com/Skyvern-AI/skyvern/pull/6528)）
+- 修复了 Copilot 浏览器会话在页面探测期间错误拦截 `localhost` 导航、导致无法从本地服务页面收集证据的问题。（[#6527](https://github.com/Skyvern-AI/skyvern/pull/6527)）
+- 修复了单元素 JSON 数组作为工作流运行输入传入时被拆包为标量的问题。（[#6560](https://github.com/Skyvern-AI/skyvern/pull/6560)）
+- 修复了代码块静默丢弃非字典返回值而未透传给下游块的问题。（[#6556](https://github.com/Skyvern-AI/skyvern/pull/6556)）
+- 修复了任务 Agent 忽略 `max_iterations` 覆盖设置、导致运行超出所配置步数上限的问题。（[#6544](https://github.com/Skyvern-AI/skyvern/pull/6544)）
+- 修复了生成的工作流参数键重复导致运行直接报错失败的问题。（[#6543](https://github.com/Skyvern-AI/skyvern/pull/6543)）
+- 修复了必需子目标尚未满足时任务运行仍标记为成功完成的问题。（[#6546](https://github.com/Skyvern-AI/skyvern/pull/6546)）
+- 修复了凭据清除确认对话框被其他遮罩层遮挡的问题。（[#6542](https://github.com/Skyvern-AI/skyvern/pull/6542)）
+- 修复了对包裹在禁用容器内的元素执行点击时未能重新定位到可点击子元素的问题。（[#6540](https://github.com/Skyvern-AI/skyvern/pull/6540)）
+- 修复了 Copilot 循环检测器在块派发边界误触发的问题。（[#6550](https://github.com/Skyvern-AI/skyvern/pull/6550)）
+
+</Update>
+
+<a id="week-jun-1-2026"></a>
+<Update label="2026年6月1日起" description="Workflows 现已更名为 Agents、功能预览、标签筛选、开源版定时任务与验证码优化">
+
+## 新增功能 {#new-features-18}
+
+- **Workflows 现已更名为 Agents** — 我们已在产品界面、公开 API 和文档中将「Workflows」统一更名为「Agents」。API 现通过 `/agents` 提供服务（例如 `POST /v1/run/agents`），并接受 `agent_id` 作为 `workflow_id` 的别名（沿用相同的 `wpid_` 值），响应中也会回显 `agent_id`。完全向后兼容：现有的 `workflow_id` 输入、`/workflows` 接口、SDK 方法和已收藏文档 URL 均可继续正常使用。
+
+- **Settings 中的 Feature Preview 分区** — 账户设置新增「Feature Preview」面板，允许你在新功能正式发布前提前开启体验。（[#6318](https://github.com/Skyvern-AI/skyvern/pull/6318)）
+- **按标签筛选工作流** — `GET /workflows` API 现支持 `?tags=` 查询参数，可按标签筛选结果。（[#6334](https://github.com/Skyvern-AI/skyvern/pull/6334)）
+- **开源版支持工作流定时任务** — 自托管 Skyvern 部署现已支持此前仅限云端版的工作流定时任务功能。（[#6344](https://github.com/Skyvern-AI/skyvern/pull/6344)）
+- **支持 Claude Opus 4.8** — 新增 Claude Opus 4.8 作为可选模型，同时支持 Anthropic 直连与 AWS Bedrock 推理路径。（[#6409](https://github.com/Skyvern-AI/skyvern/pull/6409)）
+- **过期凭据会话自动重新保存** — 已过期或出错的已保存凭据会话现会自动重新保存，无需人工干预即可保持浏览器配置档案可用。（[#6435](https://github.com/Skyvern-AI/skyvern/pull/6435)）
+- **支持 GPT-5-mini** — 为使用自有 OpenAI API 密钥的客户新增 GPT-5-mini 可选 LLM，提供更快、更低成本的推理方案。
+
+## 优化改进 {#improvements-22}
+
+- **提升验证码求解可靠性** — 为受提交保护页面上的验证码求解新增超时熔断器与更优时序控制，减少时序竞态引发的失败。（[#6349](https://github.com/Skyvern-AI/skyvern/pull/6349)）
+- **撤销/重做移回画布工具栏** — 撤销与重做控件已移回工作流画布工具栏，操作更顺手。（[#6310](https://github.com/Skyvern-AI/skyvern/pull/6310)）
+- **优化浏览器流的加载与错误状态** — 改进了所有浏览器流视图中加载与错误状态的文案和动画表现。（[#6332](https://github.com/Skyvern-AI/skyvern/pull/6332)）
+- **延长凭据测试超时时间** — 浏览器配置档案凭据测试现支持最长 10 分钟轮询，兼容此前容易超时的慢速认证流程。（[#6359](https://github.com/Skyvern-AI/skyvern/pull/6359)）
+- **代码优先 Copilot 校验门控** — 代码优先 Copilot 在执行生成的代码块前现会运行预检、MCP 证据门控与校验步骤，减少静默失败。（[#6410](https://github.com/Skyvern-AI/skyvern/pull/6410)）
+- **OpenRouter 成本追踪** — 现已追踪使用 OpenRouter 模型的运行的 LLM Token 用量与成本，与其他 LLM 提供商一同直观展示单次运行开销。（[#6427](https://github.com/Skyvern-AI/skyvern/pull/6427)）
+- **CUA 与 Claude Opus 模型改为企业版专属** — CUA 浏览器控制模式与 Claude Opus 模型家族现专供企业版账户使用。（[#6420](https://github.com/Skyvern-AI/skyvern/pull/6420)）
+
+## 问题修复 {#bug-fixes-20}
+
+- 修复了复用已保存浏览器配置档案时未恢复会话 Cookie 的问题。（[#6362](https://github.com/Skyvern-AI/skyvern/pull/6362)）
+- 修复了无法从非严格合法 JSON 的 Webhook 响应体中提取 TOTP 验证码的问题。（[#6354](https://github.com/Skyvern-AI/skyvern/pull/6354)）
+- 修复了经由 NAT 代理路由时 Webhook 响应在 2KB 处被截断的问题。
+- 修复了在部分搜索驱动的输入组件中无法选中筛选后的下拉选项的问题。（[#6348](https://github.com/Skyvern-AI/skyvern/pull/6348)）
+- 修复了工作流版本对比视图中未渲染块提示词的问题。（[#6331](https://github.com/Skyvern-AI/skyvern/pull/6331)）
+- 修复了当脱离文档流定位导致图标元素边界矩形为零时，Agent 遗漏通过 CSS `::before`/`::after` 伪元素渲染的导航按钮的问题。（[#6385](https://github.com/Skyvern-AI/skyvern/pull/6385)）
+- 修复了在浏览器配置档案测试期间凭据列表后台刷新导致凭据编辑表单值与进行中的测试状态被清空的问题。（[#6404](https://github.com/Skyvern-AI/skyvern/pull/6404)）
+- 修复了折叠容器块时工作流画布布局未正确更新的问题。（[#6436](https://github.com/Skyvern-AI/skyvern/pull/6436)）
+- 修复了保存浏览器凭据会话时会话 Cookie 捕获未正确持久化的问题。（[#6434](https://github.com/Skyvern-AI/skyvern/pull/6434)）
+- 修复了会话关闭与超时清理发生竞态时持久化浏览器会话终态未正确协调一致的问题。
+- 修复了已关闭下拉组件内部的 Shadow DOM 输入框被错误强制显示的问题。（[#6433](https://github.com/Skyvern-AI/skyvern/pull/6433)）
+
+</Update>
+
+<a id="week-may-25-2026"></a>
+<Update label="2026年5月25日起" description="侧边栏改版、运行重试、Copilot 轮次叙述、标签 API 与块进度">
+
+## 新增功能 {#new-features-19}
+
+- **全新改版的侧边栏导航** — 重新设计了应用侧边栏，支持可折叠分组、更清晰的视觉层级与更整洁的布局。（[#6211](https://github.com/Skyvern-AI/skyvern/pull/6211)）
+- **工作流运行重试** — 现可直接从界面或 API 重试工作流运行，无需从头创建新运行。（[#6195](https://github.com/Skyvern-AI/skyvern/pull/6195)）
+- **全新工作流运行页布局** — 工作流运行详情页拆分为紧凑时间线与详情面板，导航更快捷、阅读更清晰。（[#6214](https://github.com/Skyvern-AI/skyvern/pull/6214)）
+- **Copilot 轮次叙述** — Workflow Copilot 现会在每轮结束后展示摘要气泡，清晰记录 Agent 的操作与决策轨迹。（[#6231](https://github.com/Skyvern-AI/skyvern/pull/6231)）
+- **运行页块完成进度** — 工作流运行页现展示 N/M 进度指示器，一眼掌握已完成块的数量。（[#6230](https://github.com/Skyvern-AI/skyvern/pull/6230)）
+- **操作块支持选择器与 AI 回退字段** — 操作块现显式提供选择器与 AI 回退配置项，让你更精细地控制元素定位。（[#6212](https://github.com/Skyvern-AI/skyvern/pull/6212)）
+- **工作流标签 API** — 现可通过 API 以编程方式创建、应用、查询和管理标签，方便组织工作流。（[#6251](https://github.com/Skyvern-AI/skyvern/pull/6251)）
+- **任务运行成本可见性** — 任务运行现暴露 LLM、代理与验证码成本字段，方便通过 API 追踪单次运行开销。（[#6219](https://github.com/Skyvern-AI/skyvern/pull/6219)）
+- **支持双击操作** — 点击操作块现支持对需要双击的元素执行双击操作。（[#6166](https://github.com/Skyvern-AI/skyvern/pull/6166)）
+- **凭据页面搜索栏** — 在凭据页面新增搜索栏，支持按名称快速筛选。
+
+## 优化改进 {#improvements-23}
+
+- **全界面以「Inputs」替代「Parameters」** — 编辑器与运行视图中工作流块参数已统一标注为「Inputs」。（[#6296](https://github.com/Skyvern-AI/skyvern/pull/6296)）
+- **侧边栏悬停浮出菜单** — 鼠标悬停在折叠态侧边栏图标上即可展开浮出菜单，无需点击。（[#6270](https://github.com/Skyvern-AI/skyvern/pull/6270)）
+- **Copilot 实时跟随运行前沿** — Copilot 对话面板现会随运行推进实时追踪当前活跃工作流前沿，方便你始终了解 Agent 的当前工作。（[#6283](https://github.com/Skyvern-AI/skyvern/pull/6283)）
+- **已完成的 Copilot 轮次折叠为摘要卡片** — 已结束的 Copilot 轮次现会折叠为紧凑摘要卡片，减少长会话中的界面杂乱。（[#6280](https://github.com/Skyvern-AI/skyvern/pull/6280)）
+- **Copilot 工作流提案暂存视图** — 接受或拒绝 Copilot 工作流提案时现会展示暂存差异视图，取消或拒绝时平滑回退。（[#6260](https://github.com/Skyvern-AI/skyvern/pull/6260)）
+- **浏览器配置档案保存中指示** — 保存浏览器配置档案期间现会显示占位行，即时反馈保存正在进行中。（[#6215](https://github.com/Skyvern-AI/skyvern/pull/6215)）
+- **Copilot 循环检测** — Copilot 现可检测到自身陷入重复回复，并主动改写策略打破循环。（[#6161](https://github.com/Skyvern-AI/skyvern/pull/6161)）
+
+## 问题修复 {#bug-fixes-21}
+
+- 修复了工作流运行期间包含嵌入式多占位符机密引用的凭据无法正确解析的问题。（[#6245](https://github.com/Skyvern-AI/skyvern/pull/6245)）
+
+</Update>
+
+<a id="week-may-18-2026"></a>
+<Update label="2026年5月18日起" description="引导式浏览器配置档案设置、已归档产物状态、Webhook 重试与下载修复">
+
+## 新增功能 {#new-features-20}
+
+- **引导式浏览器配置档案设置** — 全新分步引导流程带你创建已保存的浏览器配置档案，让持久化登录会话配置更加轻松。（[#6043](https://github.com/Skyvern-AI/skyvern/pull/6043)）
+- **云端设置新增 MCP 配置分区** — 在云端账户设置中新增专用 MCP 配置分区，简化 MCP 客户端接入。
+- **可拖拽工作流块** — 工作流编辑器中的块现支持拖拽排序和折叠收纳，更便于浏览复杂工作流。
+- **CDP 连接请求头** — 工作流编辑器现提供自定义 CDP 连接请求头设置字段，支持与远程托管浏览器实例进行认证。（[#6125](https://github.com/Skyvern-AI/skyvern/pull/6125)）
+- **展示单次运行额度消耗** — 工作流运行详情页现会显示该次运行消耗的具体额度。（[#6133](https://github.com/Skyvern-AI/skyvern/pull/6133)）
+- **批量取消运行** — 新增 API 端点，支持单次请求批量取消多个进行中的工作流运行。
+
+## 优化改进 {#improvements-24}
+
+- **已归档产物状态** — 当工作流运行的产物已归档时，界面现会给出清晰的状态指示。（[#6075](https://github.com/Skyvern-AI/skyvern/pull/6075)）
+- **基础设施故障自动重试 Webhook** — 遭遇瞬时基础设施故障时，工作流 Webhook 现会自动重试，减少通知遗漏。（[#6062](https://github.com/Skyvern-AI/skyvern/pull/6062)）
+- **更快的脚本模式运行** — 脚本模式工作流会跳过推测性提取操作步骤，减少不必要的 LLM 调用。（[#6057](https://github.com/Skyvern-AI/skyvern/pull/6057)）
+- **LLM 路由长度截断回退** — 当模型响应因长度上限被截断时，路由器现会自动改用回退模型重试，而不再返回不完整响应。（[#6079](https://github.com/Skyvern-AI/skyvern/pull/6079)）
+- **分析时间范围扩展至 365 天** — 分析仪表盘现提供「365 days」时间范围，替代在高用量账户下加载缓慢的「All time」。
+- **Copilot 从意外错误中恢复** — Workflow Copilot 现会在运行中途捕获意外错误并提供恢复选项，不再静默停止。（[#6143](https://github.com/Skyvern-AI/skyvern/pull/6143)）
+- **Copilot 明确提示缺失上下文** — 当 Copilot 缺乏足够上下文无法继续时，现会显示清晰的回退提示说明所需信息。（[#6144](https://github.com/Skyvern-AI/skyvern/pull/6144)）
+- **减少 LLM 上下文溢出失败** — 发送给 LLM 的提示词数据（元素树、提取目标）现会先进行体积上限截断，大幅降低复杂页面上的上下文溢出与速率限制错误。（[#6098](https://github.com/Skyvern-AI/skyvern/pull/6098)）
+
+## 问题修复 {#bug-fixes-22}
+
+- 修复了运行期间打开的弹窗页面未被纳入会话录制的问题。（[#6078](https://github.com/Skyvern-AI/skyvern/pull/6078)）
+- 修复了使用下载操作块时未捕获 XHR 触发的文件下载的问题。（[#6054](https://github.com/Skyvern-AI/skyvern/pull/6054)）
+- 修复了瞬时下载错误弹窗误导致运行失败的问题。（[#6080](https://github.com/Skyvern-AI/skyvern/pull/6080)）
+- 修复了清理定时任务超时后子任务未被终止且工作流运行意外复活的问题。（[#6047](https://github.com/Skyvern-AI/skyvern/pull/6047)）
+- 修复了为已有工作流提供诊断输入时 Copilot 可行性检查停滞的问题。（[#6061](https://github.com/Skyvern-AI/skyvern/pull/6061)）
+- 修复了 reCAPTCHA v2 隐形版被误识别为 v3 导致求解失败的问题。
+- 修复了工作流运行上的下载文件链接显示内部存储路径而非实际文件名的问题。（[#6137](https://github.com/Skyvern-AI/skyvern/pull/6137)）
+- 修复了浏览器会话无响应时 Workflow Copilot 意外停止的问题。（[#6106](https://github.com/Skyvern-AI/skyvern/pull/6106)）
+
+</Update>
+
+<a id="week-may-11-2026"></a>
+<Update label="2026年5月11日起" description="分析仪表盘、浏览器配置档案页面、定时运行徽章与更快的 API">
+
+## 新增功能 {#new-features-21}
+
+- **分析仪表盘** — 新增 `/analytics` 页面，按时间维度细粒度展示工作流运行活动与性能表现。（[#5980](https://github.com/Skyvern-AI/skyvern/pull/5980)）
+- **浏览器配置档案管理页** — 新增专用的浏览器配置档案页面，支持查看、搜索和重命名已保存的浏览器配置档案。（[#5990](https://github.com/Skyvern-AI/skyvern/pull/5990)）
+- **更智能的元素定位** — Agent 现采用确定性 HTML 元素树压缩算法，提升复杂页面上的选择器可靠性。（[#5970](https://github.com/Skyvern-AI/skyvern/pull/5970)）
+- **调试器按块提示参数** — 工作流调试器现仅提示当前待测块所需的参数，简化单块运行配置。
+
+## 优化改进 {#improvements-25}
+
+- **Runs 页面展示定时触发徽章** — 全局 **Runs** 页面现为由定时任务触发的运行添加徽章，便于一眼识别定时运行。（[#5948](https://github.com/Skyvern-AI/skyvern/pull/5948)）
+- **产物内容 URL 默认签名** — 产物内容 URL 现始终使用可配置过期时间的签名链接，保障访问安全。（[#5940](https://github.com/Skyvern-AI/skyvern/pull/5940)）
+- **更快的工作流运行 API** — 大幅优化了 `GET` 工作流运行接口的响应速度。（[#5993](https://github.com/Skyvern-AI/skyvern/pull/5993)）
+- **Copilot 差异视图支持嵌套变更检测** — Copilot 差异面板现能准确高亮嵌套条件块与循环块内部的变更。（[#5945](https://github.com/Skyvern-AI/skyvern/pull/5945)）
+- **输出参数体积保护** — 对工作流输出参数值设置上限，防止超大 JSON 负载引发下游失败。（[#5974](https://github.com/Skyvern-AI/skyvern/pull/5974)）
+
+## 问题修复 {#bug-fixes-23}
+
+- 修复了定时工作流运行未出现在全局 **Runs** 页面的问题。（[#5949](https://github.com/Skyvern-AI/skyvern/pull/5949)）
+- 修复了遭遇瞬时 403、5xx 或网络错误时 Webhook 投递静默失败的问题。（[#5952](https://github.com/Skyvern-AI/skyvern/pull/5952)）
+- 修复了客户端发送 HTTP Range 请求头时产物下载失败的问题。（[#5982](https://github.com/Skyvern-AI/skyvern/pull/5982)）
+- 修复了 `FileParserBlock` 失败未出现在工作流运行输出中的问题。（[#5964](https://github.com/Skyvern-AI/skyvern/pull/5964)）
+
+</Update>
+
+<a id="week-may-4-2026"></a>
+<Update label="2026年5月4日起" description="While 循环块、单工作流多定时任务、Google Sheets 连接器与浏览器会话 Runs 标签页">
+
+## 新增功能 {#new-features-22}
+
+- **While 循环块** — 新增工作流块类型，可重复执行子工作流直至满足指定条件，无需固定循环次数即可实现动态迭代。（[#5809](https://github.com/Skyvern-AI/skyvern/pull/5809)）
+- **单工作流支持多个定时任务** — 单个工作流现可配置多个相互独立的定时任务（例如工作日早 9 点与周末中午 12 点运行）。（[#5799](https://github.com/Skyvern-AI/skyvern/pull/5799)）
+- **Google Sheets 连接器（开源版）** — Google Sheets 连接器的认证流程现已纳入开源包中。（[#5815](https://github.com/Skyvern-AI/skyvern/pull/5815)）
+- **浏览器会话页新增 Runs 标签页** — 浏览器会话详情页现包含 **Runs** 标签页，列出与该会话关联的所有工作流运行。（[#5830](https://github.com/Skyvern-AI/skyvern/pull/5830)）
+- **工作流级总步数上限** — 新增工作流运行步数上限配置，可限制单次运行跨所有块的 Agent 最大总步数。（[#5834](https://github.com/Skyvern-AI/skyvern/pull/5834)）
+
+## 优化改进 {#improvements-26}
+
+- **TOTP 限定于当前活跃凭据** — 由凭据派生的 TOTP 值现限定在当前活跃凭据范围内，避免运行中途误用过期令牌。（[#5805](https://github.com/Skyvern-AI/skyvern/pull/5805)）
+- **向 Agent 透出浏览器对话框** — 被浏览器拦截的 JavaScript 对话框（alert、confirm、prompt）现会呈现给 Agent，便于其调整下一步操作。（[#5810](https://github.com/Skyvern-AI/skyvern/pull/5810)）
+
+## 问题修复 {#bug-fixes-24}
+
+- 修复了父级工作流被删除后，运行详情页未显示工作流已删除横幅的问题。（[#5800](https://github.com/Skyvern-AI/skyvern/pull/5800)）
+
+</Update>
+
+<a id="week-apr-27-2026"></a>
+<Update label="2026年4月27日起" description="用于定时任务与配置的 MCP CLI、Copilot 强制取消、录制光标与产物 URL 优化">
+
+## 新增功能 {#new-features-23}
+
+- **通过 MCP 管理工作流定时任务** — 使用新增的 `skyvern schedule` CLI 命令，从 MCP 客户端（如 Claude Code）直接管理工作流定时任务。（[#5713](https://github.com/Skyvern-AI/skyvern/pull/5713)）
+- **通过 MCP 配置组织设置** — 使用新增的 `skyvern config` CLI 工具，从 MCP 客户端配置组织设置。（[#5694](https://github.com/Skyvern-AI/skyvern/pull/5694)）
+- **MCP OAuth 支持组织选择** — 所属多个组织的用户现可在 MCP OAuth 认证期间选择要连接的组织。（[#5699](https://github.com/Skyvern-AI/skyvern/pull/5699)）
+- **平台级 JS 对话框处理器** — Agent 现可在浏览器层借助 LLM 引导的决策逻辑处理 JavaScript 对话框，提升多弹窗页面的可靠性。（[#5679](https://github.com/Skyvern-AI/skyvern/pull/5679)）
+- **下载文件列表包含打印为 PDF 文件** — 触发浏览器打印为 PDF 的工作流块现会在块的下载文件列表中展示生成的 PDF 文件。（[#5784](https://github.com/Skyvern-AI/skyvern/pull/5784)）
+
+## 优化改进 {#improvements-27}
+
+- **运行录制中显示光标轨迹** — Playwright 录制视频现会叠加可见光标，回看录制时更便于跟踪 Agent 操作。（[#5683](https://github.com/Skyvern-AI/skyvern/pull/5683)）
+- **简短签名录制 URL** — 浏览器会话录制链接现为紧凑签名 URL，替代完整的 S3 路径。（[#5686](https://github.com/Skyvern-AI/skyvern/pull/5686)）
+- **可配置的产物 URL 有效期** — 新增设置字段，允许控制产物内容 URL 过期前的有效时长。（[#5690](https://github.com/Skyvern-AI/skyvern/pull/5690)）
+- **Copilot 强制取消** — 新增强制取消按钮，可立即中止进行中的 Copilot 运行，无需等待当前步骤完成。（[#5726](https://github.com/Skyvern-AI/skyvern/pull/5726)）
+- **Copilot 复用实时调试浏览器会话** — 从调试器测试工作流时，Copilot 现会直接复用已打开的浏览器会话，不再另行启动新会话。（[#5709](https://github.com/Skyvern-AI/skyvern/pull/5709)）
+- **Copilot 超时时展示进行中工作流** — 当 Copilot 超时或测试失败时，现会呈现当前进行中的工作流供你审查并继续完善。（[#5755](https://github.com/Skyvern-AI/skyvern/pull/5755)）
+- **调试器运行对话框自动预填** — 工作流调试器中的 **Run** 对话框现会自动预填你上次运行使用的值。（[#5724](https://github.com/Skyvern-AI/skyvern/pull/5724)）
+- **Copilot 原子化接受工作流变更** — 接受 Copilot 工作流提案时现会原子化应用所有块变更，避免出现部分更新状态。（[#5695](https://github.com/Skyvern-AI/skyvern/pull/5695)）
+- **循环块失败处理配置更清晰** — 优化了循环块界面的控件与标签，使循环内失败处理方式的配置更加直观。（[#5731](https://github.com/Skyvern-AI/skyvern/pull/5731)）
+
+## 问题修复 {#bug-fixes-25}
+
+- 修复了运行中途关闭 Copilot 时未保留进行中工作流的问题。（[#5787](https://github.com/Skyvern-AI/skyvern/pull/5787)）
+
+</Update>
+
+<a id="week-apr-20-2026"></a>
+<Update label="2026年4月20日起" description="Copilot 可靠性、运行录制、2FA 优化等改进">
+
+## 优化改进 {#improvements-28}
+
+- **Copilot 实时状态播报** — 工作流编辑器 Copilot 运行期间现会显示简短的实时状态行，让你清楚看到 Agent 正在做什么，不再静默干等。（[#5567](https://github.com/Skyvern-AI/skyvern/pull/5567)）
+
+- **浏览器配置档案重置接口更名** — 用于清除持久化浏览器会话的 API 端点已从 `/browser_session/refresh` 更名为更清晰的 `/browser_session/reset_profile`。旧路径仍作为已弃用别名保留。（[#5572](https://github.com/Skyvern-AI/skyvern/pull/5572)）
+
+- **减少 API 运行截图频率** — 降低了 API 触发运行的截图采集频率，在减少长耗时自动化存储开销的同时不影响交互式会话。（[#5565](https://github.com/Skyvern-AI/skyvern/pull/5565)）
+
+## 问题修复 {#bug-fixes-26}
+
+- 修复了 Workflow Copilot 错误提议其刚刚构建失败的工作流的问题；Copilot 现仅在上一次测试实际通过时才展示 Accept/Reject 面板。（[#5574](https://github.com/Skyvern-AI/skyvern/pull/5574)）
+- 修复了在隐藏真实输入框的自定义遮罩输入组件页面上 2FA 输入失败的问题；当不存在可交互输入框时，Agent 现会直接键入数字按键。（[#5568](https://github.com/Skyvern-AI/skyvern/pull/5568)）
+
+</Update>
+
+<a id="week-apr-13-2026"></a>
+<Update label="2026年4月13日起" description="沙特阿拉伯代理地区、工作流错误码映射、更智能的缓存、MCP OAuth、AI 输出摘要与可靠性修复">
+
+## 新增功能 {#new-features-24}
+
+- **沙特阿拉伯代理地区** — 新增 `RESIDENTIAL_SA` 作为代理地理位置选项，支持面向沙特阿拉伯网站的自动化任务。
+
+- **工作流级错误码映射** — 工作流现支持 `error_code_mapping` 字段，所有块自动继承该配置，同时块级映射仍具更高优先级，让你在一处即可定义默认错误处理，无需在每个块上重复配置。（[#5506](https://github.com/Skyvern-AI/skyvern/pull/5506)）
+
+- **工作流运行输出 AI 摘要** — 块输出和工作流运行输出旁现新增魔棒「Summarize with AI」按钮，可按需为原始 JSON 输出生成通俗易懂的自然语言摘要。（[#5556](https://github.com/Skyvern-AI/skyvern/pull/5556)）
+
+- **重置浏览器配置档案 API** — 新增 `POST /workflows/{workflow_permanent_id}/browser_session/reset_profile` 端点，用于清除损坏的持久化浏览器会话，使下次运行从全新浏览器状态启动。（[#5544](https://github.com/Skyvern-AI/skyvern/pull/5544)）
+
+- **面向远程客户端的 MCP OAuth** — MCP 客户端（如 Claude Code、Codex）现可通过浏览器完成 OAuth 认证连接 Skyvern，不再卡在重定向链中。（[#5558](https://github.com/Skyvern-AI/skyvern/pull/5558)）
+
+- **OpenClaw MCP 配置支持** — `skyvern setup openclaw` 与 `skyvern mcp switch` 现已支持将 OpenClaw 作为 MCP 客户端目标，兼容远程与本地 stdio 配置。（[#5536](https://github.com/Skyvern-AI/skyvern/pull/5536)）
+
+## 优化改进 {#improvements-29}
+
+- **更智能的提取缓存键** — 提取缓存在计算缓存键哈希前现会对会话易变令牌（随机 UUID、CSRF 值、nonce 查询参数、时间戳）进行规范化；语义相同的页面访问可共享缓存的提取结果，提升工作流重复运行时的缓存命中率。（[#5504](https://github.com/Skyvern-AI/skyvern/pull/5504)）
+
+- **减少提取提示词触发的速率限制错误** — 发送给 LLM 前现会对提取提示词进行体积限制，过大的 `previous_extracted_information`、`extracted_information_schema` 与元素树会被截断而非整段发送，显著降低高吞吐工作流中的 `429 RESOURCE_EXHAUSTED` 错误。（[#5502](https://github.com/Skyvern-AI/skyvern/pull/5502)）
+
+- **跨运行提取缓存** — 提取结果现按工作流维度缓存在 Redis 中供跨运行复用；当页面内容未发生变化时，周期性定时工作流可跳过冗余 LLM 调用。（[#5562](https://github.com/Skyvern-AI/skyvern/pull/5562)）
+
+- **Copilot 跨标签页切换与断线重连仍持续执行** — 即使中途关闭浏览器标签页或连接断开，Workflow Copilot Agent 仍会执行至完成，并持久化 AI 回复，方便你在重连后直接查看。（[#5560](https://github.com/Skyvern-AI/skyvern/pull/5560)）
+
+- **Copilot 遇无法解析 URL 快速失败** — 当 URL 无法访问时，Workflow Copilot 现会立即展示真实错误（例如 DNS 解析失败）并停止重试，不再误报成功。（[#5563](https://github.com/Skyvern-AI/skyvern/pull/5563)）
+
+## 问题修复 {#bug-fixes-27}
+
+- 修复了首行表头超过约 1 MB 的 CSV 文件解析失败，导致合法宽表 CSV 被以「Could not determine delimiter」拒绝的问题。（[#5510](https://github.com/Skyvern-AI/skyvern/pull/5510)）
+- 修复了包含跨域样式表的网站（例如基于 MUI 的应用）上浏览器自动化崩溃的问题；CSS 悬停样式现完全在内存中解析而不再修改 DOM，避免了引发 Agent 循环直至达到最大步数的 React 协调错误。（[#5508](https://github.com/Skyvern-AI/skyvern/pull/5508)）
+- 修复了上下文窗口溢出失败被误诊的问题；因输入过大而失败的步骤现会被准确计数并直接短路为清晰的 `LLM_ERROR` 失败原因，不再触发冗余的 LLM 失败分析。（[#5507](https://github.com/Skyvern-AI/skyvern/pull/5507)）
+- 修复了工作流文件下载块在任务收尾时丢失所配置 `download_suffix`，导致保存的下载文件缺少预期文件名后缀的问题。（[#5499](https://github.com/Skyvern-AI/skyvern/pull/5499)）
+- 修复了非 ATS 工作流的缓存脚本错误生成 `fill_form()` 调用、导致运行时回退至 AI 而抵消缓存性能收益的问题。（[#5497](https://github.com/Skyvern-AI/skyvern/pull/5497)）
+- 修复了工作流 **Past Runs** 与运行历史页面的分页导航器右对齐而非居中对齐的问题。
+- 修复了运行录制缺少结束时间戳且进度条无法拖动的问题；录制现通过流拷贝重封装收尾，播放器可正常显示时长并支持进度跳转。（[#5551](https://github.com/Skyvern-AI/skyvern/pull/5551)）
+- 修复了标签输入框（如求职申请表单中的技能标签字段）未从下拉菜单选择值的问题；此类字段现被正确识别为自动补全输入。（[#5557](https://github.com/Skyvern-AI/skyvern/pull/5557)）
+- 修复了按步骤视频同步在每一步都派生冗余 `ffmpeg` 进程导致 CPU 飙升与日志噪声的问题。（[#5559](https://github.com/Skyvern-AI/skyvern/pull/5559)）
+- 修复了参数名称过长时工作流参数的编辑与删除按钮被隐藏的问题。
+- 修复了已保存的 Webhook URL 带有首尾空格时 Webhook 投递静默失败的问题。（[#5550](https://github.com/Skyvern-AI/skyvern/pull/5550)）
+
+</Update>
+
+<a id="week-feb-23-2026"></a>
+<Update label="2026年2月23日起" description="自适应缓存、Workflow Trigger 块、CLI 注册、保留参数与新 LLM 模型">
+
+## 新增功能 {#new-features-25}
+
+- **自适应缓存（脚本生成）** — Skyvern 现可从重复的工作流运行中学习并生成缓存脚本，大幅加快后续执行速度。当块成功运行时，Skyvern 会记录可复用脚本并在后续运行中直接回放，仅在脚本失败时才回退至 AI Agent。（[#4908](https://github.com/Skyvern-AI/skyvern/pull/4908)、[#4916](https://github.com/Skyvern-AI/skyvern/pull/4916)、[#4917](https://github.com/Skyvern-AI/skyvern/pull/4917)、[#4920](https://github.com/Skyvern-AI/skyvern/pull/4920)、[#4922](https://github.com/Skyvern-AI/skyvern/pull/4922)、[#4931](https://github.com/Skyvern-AI/skyvern/pull/4931)）
+- **Workflow Trigger 块** — 新增块类型，允许在工作流编辑器中由一个工作流触发另一个工作流，将多个工作流像积木一样串联以构建复杂自动化。（[#4885](https://github.com/Skyvern-AI/skyvern/pull/4885)）
+- **基于浏览器的 CLI 注册** — 新用户现可直接通过 CLI 注册 Skyvern Cloud；运行 `skyvern signup` 会打开浏览器流程为你创建账户并将 API 密钥保存在本地。（[#4925](https://github.com/Skyvern-AI/skyvern/pull/4925)）
+- **交互式 ngrok 隧道** — `skyvern browser serve` 现可自动创建 ngrok 隧道，无需手动配置网络即可轻松将本地浏览器暴露给 Skyvern Cloud。（[#4924](https://github.com/Skyvern-AI/skyvern/pull/4924)）
+- **韩国代理地区** — 新增 `RESIDENTIAL_KR` 作为代理地理位置选项，支持面向韩国网站的自动化任务。（[#4918](https://github.com/Skyvern-AI/skyvern/pull/4918)）
+- **Downloaded Files 标签页** — 浏览器会话详情页现新增 **Downloaded Files** 标签页，用于查看和访问会话期间捕获的文件。（[#4911](https://github.com/Skyvern-AI/skyvern/pull/4911)）
+- **CDP 代理认证** — 远程浏览器连接现支持通过 CDP `Fetch.authRequired` 协议使用需要认证的代理。（[#4936](https://github.com/Skyvern-AI/skyvern/pull/4936)）
+- **远程浏览器下载拦截** — 使用远程 CDP 浏览器连接时，现可捕获由 XHR 请求及其他非导航事件触发的文件下载。（[#4906](https://github.com/Skyvern-AI/skyvern/pull/4906)、[#4921](https://github.com/Skyvern-AI/skyvern/pull/4921)、[#4934](https://github.com/Skyvern-AI/skyvern/pull/4934)）
+- **`current_date` 保留参数** — 工作流现内置 `current_date` 参数，自动解析为当天日期。（[#4854](https://github.com/Skyvern-AI/skyvern/pull/4854)）
+- **块编辑器展示保留参数** — 工作流块参数选择器现会列出系统保留参数，无需死记名称即可直接发现与使用。（[#4857](https://github.com/Skyvern-AI/skyvern/pull/4857)）
+- **自然语言循环支持 `data_schema`** — 由自然语言提取驱动的循环块现支持 `data_schema` 字段，确保输出结构一致。（[#4851](https://github.com/Skyvern-AI/skyvern/pull/4851)）
+- **Gemini 3.1 Pro 与 Inception Mercury-2** — 为自动化任务新增两款可选 LLM 引擎。（[#4847](https://github.com/Skyvern-AI/skyvern/pull/4847)）
+- **MCP 服务挂载至 API 服务** — 远程 MCP 服务器现直接挂载在现有 API 的 `/mcp` 路径下，无需单独部署进程。（[#4843](https://github.com/Skyvern-AI/skyvern/pull/4843)）
+
+## 优化改进 {#improvements-30}
+
+- **「Login-Free」更名为「Saved Profile」** — 全界面术语更加清晰，并优化了浏览器会话复选框的文案表述。（[#4914](https://github.com/Skyvern-AI/skyvern/pull/4914)）
+- **TOTP 验证优化** — 改进了计时器处理、过期验证码重试、2FA 横幅抑制以及 TOTP 流程中更可靠的目标文本提取。（[#4860](https://github.com/Skyvern-AI/skyvern/pull/4860)）
+- **TOTP Webhook 包含 `workflow_permanent_id`** — 更便于识别是哪个工作流正在请求 2FA 验证码。（[#4871](https://github.com/Skyvern-AI/skyvern/pull/4871)）
+- **统一 Gemini 3 Pro 模型键** — `VERTEX_GEMINI_3_PRO` 现会自动解析至最新版本，Google 发布小版本更新时不再需要手动修改配置。（[#4926](https://github.com/Skyvern-AI/skyvern/pull/4926)）
+- **远程连接支持浏览器轮换** — 远程浏览器环境现支持上下文轮换，提升长耗时自动化任务的可靠性。（[#4929](https://github.com/Skyvern-AI/skyvern/pull/4929)）
+- 工作流保存校验（HTTP 422）现返回清晰的字段级错误信息。（[#4852](https://github.com/Skyvern-AI/skyvern/pull/4852)）
+- 浏览器启动错误现展示可操作的提示信息而非原始异常。（[#4844](https://github.com/Skyvern-AI/skyvern/pull/4844)）
+- 选择模型时现会正确应用云端 LLM 回退覆盖设置。（[#4839](https://github.com/Skyvern-AI/skyvern/pull/4839)）
+
+## 问题修复 {#bug-fixes-28}
+
+- 修复了迟到的非终态状态可能覆盖任务最终状态的竞态条件。（[#4928](https://github.com/Skyvern-AI/skyvern/pull/4928)）
+- 修复了条件块在求值空或 null 参数时崩溃的问题。（[#4907](https://github.com/Skyvern-AI/skyvern/pull/4907)）
+- 修复了使用 `FORCE_BROWSER_SESSION` 的浏览器会话过早超时的问题。（[#4903](https://github.com/Skyvern-AI/skyvern/pull/4903)）
+- 修复了 DOM 抓取期间无法正确提取基于 SVG 的验证码文本的问题。（[#4880](https://github.com/Skyvern-AI/skyvern/pull/4880)）
+- 修复了 MCP 远程工具处理器未路由至正确 API 环境的问题。（[#4869](https://github.com/Skyvern-AI/skyvern/pull/4869)）
+- 修复了 MCP 远程认证令牌比对在加密令牌上失败的问题。（[#4863](https://github.com/Skyvern-AI/skyvern/pull/4863)）
+- 修复了本地 PostgreSQL 不存在预建 `skyvern` 角色时 `skyvern quickstart` 无法处理的问题。（[#4878](https://github.com/Skyvern-AI/skyvern/pull/4878)）
+- 修复了通过 ngrok 隧道传输实时浏览器流时 WebSocket URL 未正确重写的问题。（[#4927](https://github.com/Skyvern-AI/skyvern/pull/4927)）
+- 修复了所有分支均使用 Jinja 模板时条件块崩溃的问题。（[#4849](https://github.com/Skyvern-AI/skyvern/pull/4849)）
+- 修复了条件块误解析已求值 Jinja 模板变量的问题。（[#4841](https://github.com/Skyvern-AI/skyvern/pull/4841)）
+
+</Update>
+
+<a id="week-feb-16-2026"></a>
+<Update label="2026年2月16日起" description="统一的浏览器任务块、浏览器配置档案测试、2FA 检测、Skills 包、Claude Opus 4.6 与 MCP 块发现">
+
+## 新增功能 {#new-features-26}
+
+- **浏览器配置档案测试界面（前端）** — 现可在 **Browsers** 页面针对已保存的浏览器配置档案启动测试运行，在调度生产工作流前确认其登录状态仍然有效。（[#4833](https://github.com/Skyvern-AI/skyvern/pull/4833)）
+- **2FA 验证码界面与通知** — 当工作流暂停等待 2FA 验证码时，界面现会显示清晰提示并推送通知，避免遗漏。（[#4787](https://github.com/Skyvern-AI/skyvern/pull/4787)）
+- **MCP API 密钥受控管理员模拟** — 新增受控管理员权限控制，使支持工程师在排查基于 MCP 的自动化问题时可在可审计访问控制下模拟组织范围。（[#4822](https://github.com/Skyvern-AI/skyvern/pull/4822)）
+- **浏览器配置档案测试** — 可直接从界面测试浏览器配置档案以验证已保存的登录会话是否依然有效；工作流也可使用已保存的浏览器配置档案运行，实现复用已认证会话的免登录自动化。（[#4818](https://github.com/Skyvern-AI/skyvern/pull/4818)）
+- **Skyvern Skills 包** — 新增 `skyvern skill` CLI 命令，提供针对常见自动化模式的预置工作流模板与参考文档。（[#4817](https://github.com/Skyvern-AI/skyvern/pull/4817)）
+- **清除缓存脚本 API** — 新增端点，当目标网站发生变化且你希望强制 Skyvern 重新学习时，可清除工作流的缓存自动化脚本。（[#4809](https://github.com/Skyvern-AI/skyvern/pull/4809)）
+- **无需 TOTP 凭据的自动 2FA 检测** — 即使未预先配置 TOTP 凭据，Skyvern 现也能检测网站何时要求输入 2FA 验证码，并自动暂停等待你通过界面或 Webhook 提供验证码。（[#4786](https://github.com/Skyvern-AI/skyvern/pull/4786)）
+- **CLI 与 MCP 能力全面对齐** — CLI 现已支持浏览器会话管理、凭据管理、块操作以及增强的工作流命令；MCP 提供的全部功能现均可在命令行中使用。（[#4789](https://github.com/Skyvern-AI/skyvern/pull/4789)、[#4792](https://github.com/Skyvern-AI/skyvern/pull/4792)、[#4793](https://github.com/Skyvern-AI/skyvern/pull/4793)）
+- **Claude Opus 4.6 CUA 支持** — Anthropic 的 Claude Opus 4.6 现可作为 Computer Use Agent 模型驱动浏览器交互。（[#4780](https://github.com/Skyvern-AI/skyvern/pull/4780)）
+- **Anthropic Claude Opus 4.6** — 新增 Claude Opus 4.6 作为网页自动化任务的可用 LLM 引擎。（[#4777](https://github.com/Skyvern-AI/skyvern/pull/4777)、[#4778](https://github.com/Skyvern-AI/skyvern/pull/4778)）
+- **统一的浏览器任务块** — 将 Navigation V1 与 Task V2 块合并为单一的 **Browser Task** 块，并通过下拉菜单切换两套引擎，简化工作流编辑器并减少块类型混淆。（[#4695](https://github.com/Skyvern-AI/skyvern/pull/4695)）
+- **MCP 块发现工具** — 新增 MCP 工具，允许 AI 助手枚举可用块类型及其 Schema，并提供更丰富的通过 MCP 构建工作流的指引。（[#4683](https://github.com/Skyvern-AI/skyvern/pull/4683)）
+- **编辑已有凭据 API** — 新增端点，无需删除并重建即可更新凭据值，并在变更期间保持凭据 ID 不变。（[#4693](https://github.com/Skyvern-AI/skyvern/pull/4693)）
+- **按错误码与搜索键筛选工作流运行** — 工作流运行列表端点现支持 `error_code` 和 `search_key` 查询参数，便于快速定位失败运行。（[#4694](https://github.com/Skyvern-AI/skyvern/pull/4694)）
+- **模型选择器新增 GPT-5 Mini** — 现可选择 GPT-5 Mini 作为 LLM 引擎；已隐藏 GPT-5 以优先推荐使用更可靠的变体。（[#4686](https://github.com/Skyvern-AI/skyvern/pull/4686)）
+
+## 优化改进 {#improvements-31}
+
+- **2FA 后端重构** — 重构了 2FA 处理流水线，使界面表单与 API 端点的验证码投递均更加可靠。（[#4826](https://github.com/Skyvern-AI/skyvern/pull/4826)）
+- **环境变量优先于挂载的 API 密钥** — 在基于 Streamlit 的 Skyvern 部署中，环境变量现优先于镜像内置密钥，本地覆盖配置更简便。（[#4824](https://github.com/Skyvern-AI/skyvern/pull/4824)）
+- 工作流运行时间线现能正确展示循环迭代与条件分支，让复杂运行更易于调试。（[#4782](https://github.com/Skyvern-AI/skyvern/pull/4782)）
+- **界面展示块失败原因** — 每种块类型现都会在运行时间线中显示其 `failure_reason`，加快排查隐蔽失败的速度。（[#4672](https://github.com/Skyvern-AI/skyvern/pull/4672)）
+- **日志中截断大型 Webhook 负载** — 日志条目现会截断过大的 Webhook 负载，在保留上下文的同时保持日志可读。（[#4701](https://github.com/Skyvern-AI/skyvern/pull/4701)）
+
+## 问题修复 {#bug-fixes-29}
+
+- 修复了同时配置 TOTP 凭据与 Webhook 用于 2FA 时未能正确优先使用凭据的问题。（[#4811](https://github.com/Skyvern-AI/skyvern/pull/4811)）
+- 修复了 Jinja 模板渲染后条件块求值错误的问题。（[#4801](https://github.com/Skyvern-AI/skyvern/pull/4801)）
+- 修复了同时配置 TOTP 凭据与 Webhook 时的 MFA 解析优先级问题。（[#4800](https://github.com/Skyvern-AI/skyvern/pull/4800)）
+- 修复了在工作流编辑器中编辑条件表达式时光标跳至末尾的问题。（[#4682](https://github.com/Skyvern-AI/skyvern/pull/4682)）
+- 修复了带点号的 Jinja 变量（例如 `{{ block_output.field }}`）在表达式预览中渲染错误的问题。（[#4684](https://github.com/Skyvern-AI/skyvern/pull/4684)）
+- 修复了未找到工作流时 API 返回 500 而非 404 的问题。（[#4699](https://github.com/Skyvern-AI/skyvern/pull/4699)）
+
+</Update>
+
+<a id="week-feb-9-2026"></a>
+<Update label="2026年2月9日起" description="控制流块缓存脚本、OTEL 与工作流编辑器打磨">
+
+## 新增功能 {#new-features-27}
+
+- **条件块缓存** — 脚本缓存现已支持条件块，依据页面状态分支的工作流可直接从缓存回放，无需重新运行 AI Agent。（[#4642](https://github.com/Skyvern-AI/skyvern/pull/4642)）
+
+- **OpenTelemetry 后端** — Skyvern 现可将指标、链路追踪与日志导出至任意兼容 OTEL 的收集器，实现集中式可观测性。（[#4632](https://github.com/Skyvern-AI/skyvern/pull/4632)）
+
+- **工作流 API 路由重组** — 将工作流 API 端点拆分为职责清晰的子路由，让 OpenAPI 文档结构更易于浏览。（[#4628](https://github.com/Skyvern-AI/skyvern/pull/4628)）
+
+## 优化改进 {#improvements-32}
+
+- **空白工作流自动打开 Workflow Copilot** — 创建尚无任何块的新工作流时，Workflow Copilot 现会默认自动打开以帮助你快速起步。（[#4625](https://github.com/Skyvern-AI/skyvern/pull/4625)）
+
+- **运行工作流按钮移至顶部** — **Run** 按钮现移至工作流编辑器顶部，操作更便捷。（[#4626](https://github.com/Skyvern-AI/skyvern/pull/4626)）
+
+- **单匹配地点自动补全跳过 LLM** — 当用户输入仅匹配唯一选项时，地点自动补全现会跳过 LLM 调用，降低成本与延迟。（[#4631](https://github.com/Skyvern-AI/skyvern/pull/4631)）
+
+- **优化版本历史图标** — 工作流版本历史按钮换用更能直观代表文档版本的图标。（[#4640](https://github.com/Skyvern-AI/skyvern/pull/4640)）
+
+## 问题修复 {#bug-fixes-30}
+
+- 修复了 `ForLoop` 块在脚本缓存下无法执行的问题（v1.0.12 引入的回归问题）。（[#4630](https://github.com/Skyvern-AI/skyvern/pull/4630)）
+- 修复了 CUA 拖拽操作解析中的 `ActionDragPath` 下标错误。（[#4623](https://github.com/Skyvern-AI/skyvern/pull/4623)）
+- 修复了 Cron 定时任务因「task not found」错误卡住的问题。（[#4627](https://github.com/Skyvern-AI/skyvern/pull/4627)）
+- 修复了参数创建对话框在切换为凭据类型时未清空默认值状态的问题。（[#4622](https://github.com/Skyvern-AI/skyvern/pull/4622)）
+- 修复了状态行出现时调试器中循环块视觉重叠的问题。（[#4641](https://github.com/Skyvern-AI/skyvern/pull/4641)）
+
+</Update>
+
+<a id="week-feb-2-2026"></a>
+<Update label="2026年2月2日起" description="Task V2 终止、ForLoop 缓存与更清晰的条件调试">
+
+## 新增功能 {#new-features-28}
+
+- **Task V2 终止支持** — Task V2（规划器-Agent-校验器系统）现支持在运行中途通过 API 终止，与 Task V1 已有的取消行为保持一致。（[#4589](https://github.com/Skyvern-AI/skyvern/pull/4589)）
+
+- **ForLoop 块缓存** — 缓存脚本现支持 `ForLoop` 块，遍历列表的工作流在首次成功运行后即可从缓存回放。（[#4600](https://github.com/Skyvern-AI/skyvern/pull/4600)）
+
+- **条件块缓存** — 新增对包含条件分支的工作流的初步缓存支持。（[#4603](https://github.com/Skyvern-AI/skyvern/pull/4603)）
+
+- **Run Task 新增 `run_with` 参数** — `run_task` 端点现接受 `run_with` 参数，无需更改端点即可指定使用 Task V2（或未来变体）。（[#4576](https://github.com/Skyvern-AI/skyvern/pull/4576)）
+
+- **`skyvern run dev` 命令** — 新增 CLI 命令，在标准开发环境旁一键启动 Superset 工作区，方便本地开展分析工作。（[#4593](https://github.com/Skyvern-AI/skyvern/pull/4593)）
+
+## 优化改进 {#improvements-33}
+
+- **条件块时间线展示全部分支求值结果** — 运行时间线现会显示每一个条件分支的求值结果，而不仅仅是最终命中的分支，方便排查「为何选择了该分支」。（[#4577](https://github.com/Skyvern-AI/skyvern/pull/4577)）
+
+- **侧边栏展开/折叠图标** — 将图钉图标替换为更符合通用习惯的箭头图标。（[#4586](https://github.com/Skyvern-AI/skyvern/pull/4586)）
+
+- **PDF 解析 Token 上限** — PDF 解析现限制单次请求的 Token 体量，避免处理超大文档时整体失败。（[#4602](https://github.com/Skyvern-AI/skyvern/pull/4602)）
+
+- **Quickstart 支持 `DATABASE_STRING` 参数** — `skyvern quickstart` 现支持传入 `DATABASE_STRING` 参数以显式配置数据库连接。（[#4580](https://github.com/Skyvern-AI/skyvern/pull/4580)）
+
+## 问题修复 {#bug-fixes-31}
+
+- 修复了从选择器取消选中凭据后登录块未清除该凭据的问题。（[#4581](https://github.com/Skyvern-AI/skyvern/pull/4581)）
+- 修复了工作流运行时间线需手动刷新才会显示最新步骤的问题。（[#4587](https://github.com/Skyvern-AI/skyvern/pull/4587)）
+- 修复了在条件分支之间切换时工作流编辑器误报「unsaved changes」的问题。（[#4588](https://github.com/Skyvern-AI/skyvern/pull/4588)）
+
+</Update>
+
+<a id="week-jan-26-2026"></a>
+<Update label="2026年1月26日起" description="Workflow Copilot 正式版、浏览器会话 v2 前端与 TOTP 优化">
+
+## 新增功能 {#new-features-29}
+
+- **Workflow Copilot 正式发布（GA）** — Workflow Copilot 现面向所有用户全面开放；只需用自然语言描述需求，即可生成可编辑的多块工作流。（[#4533](https://github.com/Skyvern-AI/skyvern/pull/4533)）
+
+- **浏览器会话 v2 前端** — 全新浏览器会话管理界面上线 **Browsers** 页面，构建于 v1.0.10 发布的 v2 后端之上。（[#4514](https://github.com/Skyvern-AI/skyvern/pull/4514)）
+
+- **TOTP 端点支持 OTP 类型筛选** — TOTP 列表端点现支持 `otp_type` 查询参数，用于区分筛选数字验证码与魔法链接。（[#4529](https://github.com/Skyvern-AI/skyvern/pull/4529)）
+
+- **迁移至 Mintlify 文档站** — Skyvern 文档站点迁移至 Mintlify，并为旧版 Fern URL 配置了重定向。（[#4516](https://github.com/Skyvern-AI/skyvern/pull/4516)）
+
+## 优化改进 {#improvements-34}
+
+- **通过 aiofiles 实现异步文件 I/O** — 在整个 Agent 运行时中以 `aiofiles` 替代阻塞式文件 I/O，提升 I/O 密集型负载的吞吐量。（[#4520](https://github.com/Skyvern-AI/skyvern/pull/4520)）
+
+- **实验提供方缓存 TTL** — `BaseExperimentationProvider` 现按条目 TTL 缓存功能开关查询，降低实验后端负载压力。（[#4536](https://github.com/Skyvern-AI/skyvern/pull/4536)、[#4540](https://github.com/Skyvern-AI/skyvern/pull/4540)）
+
+## 问题修复 {#bug-fixes-32}
+
+- 修复了缓存工作流运行未从数据库正确读取 `ai_fallback` 的问题。（[#4524](https://github.com/Skyvern-AI/skyvern/pull/4524)）
+- 修复了页面抛出瞬时异常时 iframe 树提取崩溃的问题。（[#4530](https://github.com/Skyvern-AI/skyvern/pull/4530)）
+- 修复了工作流版本对比视图将版本排列在错误一侧的问题。（[#4531](https://github.com/Skyvern-AI/skyvern/pull/4531)）
+- 修复了调试模式下工作流历史面板的滚动行为问题。（[#4532](https://github.com/Skyvern-AI/skyvern/pull/4532)）
+- 修复了工作流调度期间比较无时区与带时区日期时间时抛出 `TypeError` 的问题。（[#4534](https://github.com/Skyvern-AI/skyvern/pull/4534)）
+- 修复了重新生成 Schema 时覆盖未修改块字段名的问题。（[#4535](https://github.com/Skyvern-AI/skyvern/pull/4535)）
+- 修复了因异步事件循环策略导致 Windows 上 `uvicorn` 热重载失效的问题。（[#4538](https://github.com/Skyvern-AI/skyvern/pull/4538)）
+
+</Update>
+
+<a id="week-jan-19-2026"></a>
+<Update label="2026年1月19日起" description="浏览器会话 v2、Print PDF 块、Copilot 流式输出、通用文本 CAPTCHA 与 HTTP 文件下载">
+
+## 新增功能 {#new-features-30}
+
+- **浏览器会话 v2（后端）** — 全新持久化浏览器会话架构，带来更清晰的生命周期管理、更优资源复用以及更高的长耗时自动化可靠性；前端于 v1.0.11 跟进发布。（[#4515](https://github.com/Skyvern-AI/skyvern/pull/4515)）
+- **通用文本 CAPTCHA 求解器** — Skyvern 现无需针对站点单独配置，即可求解更广泛的文本类验证码。（[#4517](https://github.com/Skyvern-AI/skyvern/pull/4517)）
+- **TOTP Webhook 自动重试** — TOTP Webhook 投递遭遇瞬时失败时现会自动重试，降低 2FA 流程中「未收到验证码」错误率。（[#4518](https://github.com/Skyvern-AI/skyvern/pull/4518)）
+- **`run_blocks` 前置校验块标签** — `run_blocks` 端点现会提前校验块标签，直接返回清晰错误而非运行到一半才失败。（[#4500](https://github.com/Skyvern-AI/skyvern/pull/4500)）
+- **Print PDF 块** — 新增工作流块，可将当前页面打印为 PDF 并保存至运行的下载文件列表，适用于归档收据、发票与报告。（[#4452](https://github.com/Skyvern-AI/skyvern/pull/4452)）
+- **HTTP 文件下载** — HTTP Request 块现支持通过 HTTP 直接下载文件（不再仅限 GET JSON），方便工作流从需认证的 API 拉取产物。（[#4440](https://github.com/Skyvern-AI/skyvern/pull/4440)）
+- **Workflow Copilot 流式输出与取消** — Workflow Copilot 现支持流式输出响应并提供取消按钮，方便在生成中途停止并调整提示词。（[#4437](https://github.com/Skyvern-AI/skyvern/pull/4437)、[#4456](https://github.com/Skyvern-AI/skyvern/pull/4456)）
+- **「Execute on Any Outcome」（Finally）块选项** — 块现可配置为无论前置块是否成功均执行，适用于清理步骤以及「始终发送报告」类工作流。（[#4443](https://github.com/Skyvern-AI/skyvern/pull/4443)）
+- **持久化浏览器会话运行时长计费** — Billing v2 现单独计量持久化浏览器会话的运行时长，并通过 PostHog 功能开关控制灰度发布。（[#4444](https://github.com/Skyvern-AI/skyvern/pull/4444)）
+- **GPT-5 Mini Flex 引擎** — 新增 GPT-5 Mini Flex 作为可用 LLM 引擎。（[#4432](https://github.com/Skyvern-AI/skyvern/pull/4432)）
+- **基于 HTTP 的剪贴板复制** — 浏览器现提供剪贴板复制功能，不仅支持 HTTPS，也支持通过 HTTP 提供的浏览器会话。（[#4446](https://github.com/Skyvern-AI/skyvern/pull/4446)）
+
+## 优化改进 {#improvements-35}
+
+- **确认对话框展示受影响的块** — 删除参数或块时现会列出所有引用它的块，防止误破坏下游逻辑。（[#4519](https://github.com/Skyvern-AI/skyvern/pull/4519)）
+- **并发工作流更新返回 409** — 并发更新工作流时现会返回 HTTP 409，不再静默互相覆盖。（[#4510](https://github.com/Skyvern-AI/skyvern/pull/4510)）
+- **Tiktoken 分词器缓存** — 缓存分词器实例，降低每一步计算 Token 数量的开销。（[#4521](https://github.com/Skyvern-AI/skyvern/pull/4521)）
+- **HTTP 块支持布尔值与整数模板** — HTTP Request 块现能正确传递布尔与整数类型的模板值，不再强制转换为字符串。（[#4435](https://github.com/Skyvern-AI/skyvern/pull/4435)）
+- **Bitwarden 与 Azure Vault 提示说明** — 新增行内帮助提示，说明如何配置 Bitwarden 与 Azure Key Vault 凭据来源。（[#4447](https://github.com/Skyvern-AI/skyvern/pull/4447)）
+- **小型 S3 对象改用 STANDARD 存储层** — 存储成本优化：小型产物现使用 `STANDARD` 而非 `GLACIER_IR`。（[#4453](https://github.com/Skyvern-AI/skyvern/pull/4453)）
+- **降低最大 SVG 解析上限** — 下调 SVG 解析上限，防止异常页面导致内存占用失控。（[#4430](https://github.com/Skyvern-AI/skyvern/pull/4430)）
+
+## 问题修复 {#bug-fixes-33}
+
+- 修复了导致误报回退检测的 Gemini 3 Flash 缓存创建缺陷。（[#4502](https://github.com/Skyvern-AI/skyvern/pull/4502)）
+- 修复了 Bitwarden 条目 ID 格式校验拒绝合法 ID 的问题。（[#4508](https://github.com/Skyvern-AI/skyvern/pull/4508)）
+- 修复了重命名或删除后遗留悬空块输出与参数引用的问题。（[#4507](https://github.com/Skyvern-AI/skyvern/pull/4507)）
+
+</Update>
+
+<a id="week-jan-5-2026"></a>
+<Update label="2026年1月5日起" description="Workflow Copilot v1、Azure 机密存储与按操作计费">
+
+## 新增功能 {#new-features-31}
+
+- **Workflow Copilot v1** — 首版 Workflow Copilot 已在功能开关控制下发布；用自然语言描述工作流即可生成可在画布上编辑的块、参数与连线。（[#4401](https://github.com/Skyvern-AI/skyvern/pull/4401)、[#4413](https://github.com/Skyvern-AI/skyvern/pull/4413)、[#4416](https://github.com/Skyvern-AI/skyvern/pull/4416)、[#4423](https://github.com/Skyvern-AI/skyvern/pull/4423)）
+
+- **按操作计费（Billing v2）** — 全新计费模式按浏览器操作而非按步骤计量额度，为操作密集型工作流带来更可预期的成本表现。（[#4398](https://github.com/Skyvern-AI/skyvern/pull/4398)）
+
+- **Azure Key Vault 机密存储** — Skyvern 现可将 Azure Key Vault 作为托管机密后端存储和读取凭据。（[#4384](https://github.com/Skyvern-AI/skyvern/pull/4384)）
+
+- **条件块嵌套条件块** — 条件块现支持嵌套在其他条件块内部，实现更丰富的分支逻辑。（[#4362](https://github.com/Skyvern-AI/skyvern/pull/4362)）
+
+- **在子块中引用工作流输出** — 块现可引用上游 `workflow_output` 变量，简化多阶段工作流编排。（[#4414](https://github.com/Skyvern-AI/skyvern/pull/4414)）
+
+- **持久化浏览器会话支持选择浏览器类型** — 创建持久化会话时现支持指定浏览器类型（如 Chromium 等）。（[#4406](https://github.com/Skyvern-AI/skyvern/pull/4406)）
+
+- **PBS 支持浏览器扩展** — 持久化浏览器会话现支持加载指定的浏览器扩展启动。（[#4364](https://github.com/Skyvern-AI/skyvern/pull/4364)）
+
+- **Webhook 与运行响应包含步数统计** — Webhook 负载与 `get_run` 响应现包含 `step_count` 字段，便于成本对账。（[#4410](https://github.com/Skyvern-AI/skyvern/pull/4410)）
+
+- **PH（菲律宾）代理地区** — 新增菲律宾作为住宅代理地区选项。（[#4395](https://github.com/Skyvern-AI/skyvern/pull/4395)）
+
+- **TextPromptBlock 产物存储** — `TextPromptBlock` 现会将 LLM 提示词与响应保存为运行产物以便调试。（[#4361](https://github.com/Skyvern-AI/skyvern/pull/4361)）
+
+- **操作与截图关联** — 运行时间线中的操作现直接关联到执行时拍摄的截图，方便你直观查看 Agent 做出每项决策时的页面画面。（[#4403](https://github.com/Skyvern-AI/skyvern/pull/4403)、[#4404](https://github.com/Skyvern-AI/skyvern/pull/4404)）
+
+## 优化改进 {#improvements-36}
+
+- **缺失工作流参数的更清晰错误提示** — 缺少必填参数时现返回清晰的 HTTP 400 而非 HTTP 500。（[#4380](https://github.com/Skyvern-AI/skyvern/pull/4380)）
+
+- **字符串参数默认初始化为空字符串** — 未显式指定默认值的字符串工作流参数现默认初始化为 `""` 而非 `null`，更符合常见的 Jinja 模板预期。（[#4382](https://github.com/Skyvern-AI/skyvern/pull/4382)）
+
+- **HAR 文件改用 Zstd 压缩** — HAR 归档文件现以 `.har.zst` 格式输出，在不损失任何信息的前提下大幅降低存储体积。（[#4420](https://github.com/Skyvern-AI/skyvern/pull/4420)）
+
+- **运行响应直接附带工作流标题** — `workflow_run` 响应现直接包含工作流标题，无需额外 API 调用即可记录更清晰的日志。（[#4363](https://github.com/Skyvern-AI/skyvern/pull/4363)）
+
+- **缓存工作流脚本查询** — `get_workflow_script_by_cache_key_value` 现已接入缓存，且操作后执行可重新启用代码生成。（[#4385](https://github.com/Skyvern-AI/skyvern/pull/4385)）
+
+- **更新数据中心代理提供商** — 数据中心代理现切换至 IP 覆盖范围更广的新提供商。（[#4386](https://github.com/Skyvern-AI/skyvern/pull/4386)）
+
+- **优化条件自然语言分支提示文案** — 更新了条件块上的提示文案与占位符文本，更清晰地说明自然语言分支的求值方式。（[#4368](https://github.com/Skyvern-AI/skyvern/pull/4368)、[#4369](https://github.com/Skyvern-AI/skyvern/pull/4369)）
+
+- **OLLAMA 视觉能力开关** — 新增 `OLLAMA_SUPPORTS_VISION` 环境变量，用于启用支持视觉能力的 Ollama 模型。（[#4351](https://github.com/Skyvern-AI/skyvern/pull/4351)）
+
+## 问题修复 {#bug-fixes-34}
+
+- 修复了内部 Schema 变更后旧版凭据变得无法访问的问题。（[#4358](https://github.com/Skyvern-AI/skyvern/pull/4358)）
+- 修复了在祖先元素设置了 `overflow-hidden` 的页面上滚动操作误触发的问题。（[#4389](https://github.com/Skyvern-AI/skyvern/pull/4389)）
+- 修复了工作流运行清理期间未遵守 `close_browser_on_completion` 设置的问题。（[#4381](https://github.com/Skyvern-AI/skyvern/pull/4381)）
+- 修复了高并发下运行 ID 生成冲突的问题。（[#4383](https://github.com/Skyvern-AI/skyvern/pull/4383)）
+- 修复了空浏览器扩展配置导致 PBS 启动崩溃的问题。（[#4365](https://github.com/Skyvern-AI/skyvern/pull/4365)）
+- 修复了部分操作关联到错误截图的问题。（[#4400](https://github.com/Skyvern-AI/skyvern/pull/4400)）
+- 修复了工作流执行中的嵌套数据库连接管理问题。（[#4402](https://github.com/Skyvern-AI/skyvern/pull/4402)、[#4411](https://github.com/Skyvern-AI/skyvern/pull/4411)）
+- 修复了缓存操作执行中的 `local variable not defined` 错误。（[#4376](https://github.com/Skyvern-AI/skyvern/pull/4376)）
+- 修复了产物端点路径中错误包含 `api/` 的问题。（[#4417](https://github.com/Skyvern-AI/skyvern/pull/4417)）
+- 修复了小型对象的 S3 存储类别选择问题（`_get_storage_class_for_org`）。（[#4424](https://github.com/Skyvern-AI/skyvern/pull/4424)）
+- 修复了缓存操作执行时缺少短暂稳定延迟的问题。（[#4418](https://github.com/Skyvern-AI/skyvern/pull/4418)）
+
+</Update>
+
+  </div>
+</div>

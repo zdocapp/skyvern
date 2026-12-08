@@ -1,0 +1,236 @@
+---
+title: 运行与定时任务
+description: 在应用中运行 Skyvern Agent、实时观看并接管浏览器、查看时间线与输出结果、下载录屏和文件、检索运行历史，以及配置周期性定时任务。
+keywords:
+  - run
+  - run agent
+  - live browser
+  - take control
+  - timeline
+  - outputs
+  - run history
+  - run group
+  - artifacts
+  - recording
+  - download
+  - status
+  - schedule
+  - cron
+  - timezone
+---
+
+一次 **运行（run）** 即 Agent 的一次执行。每次运行都会获得一个以 `wr_` 开头的 ID，在 Studio 中以 `/runs/<run id>` 打开，并连同录屏、截图与输出结果一并保存在 **Runs** 中。
+
+## 运行 Agent {#run-an-agent}
+
+<Steps>
+  <Step title="打开运行表单">
+    在 Studio 顶部栏点击 **Run**，或在 **Agents** → **All Agents** 列表中点击对应 Agent 行的播放按钮（**Create New Run**）。两种方式都会在 `/agents/<agent id>/run` 打开运行表单。
+  </Step>
+  <Step title="填写输入参数">
+    为 Agent 的每个输入参数填入值，带有默认值的参数会自动预填。如果 Agent 包含 **Login** 块，表单中会出现 **Login credentials** 区域供你选择要使用的已保存凭据。
+  </Step>
+  <Step title="点击 Run agent">
+    运行随即启动，Studio 会自动切换至本次运行视图，并展示 **Browser** 和 **Run** 面板。
+  </Step>
+</Steps>
+
+<img src="/images/cloud/cloud-run-agent-form.png" alt="运行表单：包含 Inputs、Settings（Webhook Callback URL、Proxy Location、Run With、AI Fallback）、Advanced Settings、Copy API Command 与 Run agent 按钮" />
+
+默认设置适用于大多数场景。最常需要调整的设置如下：
+
+| 设置 | 说明 |
+|---|---|
+| **Webhook Callback URL** | 运行结束后，Skyvern 会将运行结果 POST 到此 URL。 |
+| **代理地区（Proxy Location）** | 浏览器流量出口所在的国家/地区，默认使用美国住宅代理。 |
+
+**Advanced Settings** 包含浏览器相关选项：**Browser Type**、**Browser Session ID**（在已打开的浏览器会话中运行）、**Reuse browser session**（复用浏览器会话）、**Browser Profile**（基于已保存的 Cookie 与登录状态启动）、**Browser Address**（通过 CDP 连接到你自己的浏览器）、**Extra HTTP Headers**、**CDP Connect Headers** 和 **Max Screenshot Scrolls**。关于浏览器会话与浏览器配置档案的说明，详见[浏览器](/zh/browsers)。
+
+已保存的 **Extra HTTP Headers** 值会回显为 `***`。保持 `***` 不变即继续使用已保存的值；输入新值则仅在本次运行中覆盖它。如果 Agent 已保存了 **CDP Connect Headers**，该输入框默认显示为空；留空即可沿用已保存的值运行。
+
+**Copy API Command** 会将本次运行连同你填写的输入参数和设置一并复制为 cURL 或 PowerShell 命令，方便你通过脚本触发 Agent。使用 SDK 调用的方式请参见[代码快速开始](/zh/developers/getting-started/quickstart)。
+
+<Note>
+当 Agent 中没有任何块时，**Run** 按钮会处于禁用状态。请先添加块，或让 Ember 为你构建 Agent。
+</Note>
+
+## 实时观看运行 {#watch-a-run-live}
+
+**Browser** 面板展示 Agent 正在驱动的浏览器，顶部可在三个视图间切换：
+
+- **Live**：运行期间实时显示当前浏览器画面。
+- **Recording**：录制完成后提供本次运行的完整视频回放。
+- **Screenshots**：查看 Skyvern 在每一步截取的页面截图。
+
+<img src="/images/cloud/cloud-run-live.png" alt="运行进行中：Run 面板位于 Timeline 视图，顶部栏显示 Stop 按钮" />
+
+### 接管浏览器 {#take-control-of-the-browser}
+
+在实时视图中点击 **Take control**，即可亲自在浏览器中使用鼠标和键盘进行操作。接管期间页面会显示 **You're in control** 状态条。你可以借此处理验证码（CAPTCHA）、完成特殊登录流程或关闭阻碍 Agent 的弹窗。操作完成后点击 **Stop controlling**，将浏览器交还给 Agent。
+
+### 停止运行 {#stop-a-run}
+
+点击顶部栏的 **Stop**，然后点击 **Stop run** 确认。该次运行会以 `canceled` 状态结束。
+
+## 查看运行详情 {#read-a-run}
+
+**Run** 面板提供三个视图：
+
+| 视图 | 展示内容 |
+|---|---|
+| **Timeline** | 按顺序展示每个块及其状态，以及块内执行的各项操作。点击某个块可展开详情。 |
+| **Inputs** | 本次运行使用的输入参数值与配置，如 Webhook URL、代理、浏览器会话和浏览器配置档案 |
+| **Outputs** | **Extracted information**（提取的数据）、**Run outputs**（运行输出）、**Errors**（错误信息）、**Webhook failure reason**（Webhook 失败原因）以及 **Downloaded files**（已下载文件） |
+
+<img src="/images/cloud/cloud-run-timeline.png" alt="已完成的运行视图：Browser 面板位于 Screenshots，Run 面板的 Timeline 展示块及其操作详情" />
+
+Run 面板顶部的 **API & Webhooks** 可将本次运行复制为 cURL 或 PowerShell 命令，并提供 **Test Webhook** 功能。
+
+当运行失败时，Run 面板顶部会标出失败的块、本次运行的错误码及失败原因。每个错误码仅列出一次，悬停其上可查看说明；超过三个错误码时末尾会显示 **+N more**，完整列表可在 **Outputs** → **Errors** 中查看。点击 **Fix with Ember** 可将失败详情发送给 Ember，由它在 Ember 面板中提出修复方案；点击 **Retry** 则会打开运行表单以便重试。
+
+### 重新运行 {#re-run}
+
+运行结束后，顶部栏的 **Run** 按钮会变为 **Re-run**。点击后会打开已预填本次运行输入参数的表单，方便你修改参数后再次运行。
+
+### 运行状态 {#run-statuses}
+
+| 状态 | 含义 |
+|---|---|
+| `created` | 运行已创建，尚未开始 |
+| `queued` | 正在等待分配浏览器 |
+| `running` | 正在执行中 |
+| `paused` | 在 **人工交互** 块处暂停，等待人工介入。批准或拒绝后即可继续。 |
+| `completed` | 成功完成 |
+| `failed` | 因错误中止 |
+| `terminated` | Agent 判定无法完成目标，或被 **Terminate** 块主动终止 |
+| `timed_out` | 超出运行时间限制 |
+| `canceled` | 由用户手动或通过 API 取消 |
+
+若某个块因前置分支或条件判断而被跳过、从未执行，其状态将显示为 `skipped`。
+
+## 下载录屏、截图与文件 {#download-recordings-screenshots-and-files}
+
+| 内容 | 获取位置 |
+|---|---|
+| 运行录屏 | **Browser** 面板 → **Recording** |
+| 页面截图 | **Browser** 面板 → **Screenshots** |
+| 提取的数据（JSON） | **Run** 面板 → **Outputs** → **Extracted information** 或 **Run outputs** |
+| Agent 下载的文件 | **Run** 面板 → **Outputs** → **Downloaded files**，点击文件名即可下载。 |
+
+如需通过代码拉取产物，请调用 `GET /v1/runs/{run_id}/artifacts`。每个产物都会返回一个可供下载的 `signed_url`。可以通过 `artifact_type` 参数筛选类型，例如 `recording` 或 `screenshot_final`：
+
+```bash
+curl "https://api.skyvern.com/v1/runs/wr_123/artifacts?artifact_type=recording" \
+  -H "x-api-key: $SKYVERN_API_KEY"
+```
+
+签名 URL 具有时效性，请每次按需重新获取，不要持久化保存。完整的产物类型列表请查阅 [API 参考](/api-reference)。
+
+## 查找历史运行 {#find-past-runs}
+
+点击侧边栏的 **Runs** 打开 **运行历史（Run History）**，按时间倒序展示组织内的全部运行记录。
+
+<img src="/images/cloud/cloud-run-history.png" alt="运行历史页面：包含搜索框、Filter by Agent、Filter by Type、Filter by Status 筛选器及运行列表" />
+
+- **搜索**：支持按运行 ID、输入参数值或凭据搜索（“Search by run ID, input, credential...”）。
+- **筛选**：支持按 Agent、运行类型（**Task**、**Workflow**、**Agent (CUA)**）和状态筛选。
+- 表格包含 **Run ID**、**Detail**、**Status**、**Created At** 和 **Duration** 列（部分组织还会显示 **Created By**）。由定时任务触发的运行会在 ID 旁显示定时徽标。
+- 点击任意运行记录即可在 Studio 中打开。
+
+如果在编辑某个 Agent 时只想查看它自己的历史记录，可以直接从 Studio 顶部栏打开 **Past Runs** 列表。
+
+## 查看运行组 {#read-a-group-of-runs}
+
+让 Ember 按多行输入参数逐行运行已保存的 Agent，或针对多个已保存的凭据分别运行一次，Ember 会展示一张卡片列出所有待执行项。你可以在卡片中移除不需要的行；在你批准前不会实际执行。批准后，每一行都会成为一次独立运行，使用各自全新的浏览器并拥有独立的运行 ID。单个运行组默认最多包含 25 次运行。
+
+批准后，对话卡片中会出现 **Open results** 链接，点击即可进入位于 `/run-groups/<group id>` 的 **Run group** 页面。页面顶部展示运行组 ID、整体状态（`running`、`stopping` 或 `finished`）、总运行数以及各类结果的统计。表格中每一行对应一次运行：
+
+| 列名 | 展示内容 |
+|---|---|
+| **Row** | 该次运行在组内的序号 |
+| **Inputs** | 该次运行使用的输入参数值 |
+| **Outcome** | **Waiting**（等待中）、**Running**（运行中）、**Completed**（已完成）、**Failed before acting**（执行操作前失败）、**Unknown, may have acted**（状态未知，可能已执行操作）或 **Canceled**（已取消） |
+| **Run** | 指向该次运行的链接，或显示 **Not started** |
+| **Final output** | 该次运行最后一个块的输出结果 |
+
+表格每页展示 25 行。点击 **Download CSV** 会导出整个运行组的所有行，而不仅限于当前页。在运行尚未全部结束时，点击 **Stop** 并确认 **Stop runs** 可取消所有未完成的运行，而已完成的运行会保留其结果。对话面板自身的 **Stop** 按钮无法终止这些批量运行，请务必在此页面点击 **Stop** 或让 Ember 取消该运行组。
+
+## 为 Agent 配置定时任务 {#schedule-an-agent}
+
+定时任务会按重复时间表自动运行 Agent。新建的定时任务默认处于 **Active** 状态，并将在下一个计划时间触发。
+
+<Tabs>
+  <Tab title="从 Schedules 页面创建">
+    <Steps>
+      <Step title="打开 Schedules">
+        在侧边栏点击 **Agents** → **Schedules**，然后点击 **Create Schedule**。
+        <Frame>
+          <img src="/images/cloud/create-schedule-button.png" alt="Schedules 页面：包含搜索栏、Filter by Status 筛选器及右上角的 Create Schedule 按钮" />
+        </Frame>
+      </Step>
+      <Step title="选择 Agent">
+        在 **Agent** 中搜索并选择目标 Agent。仅已保存的 Agent 会出现在列表中。
+      </Step>
+      <Step title="设置时间表">
+        填写下方字段，并通过 **Next Scheduled Runs** 确认接下来的触发时间。
+      </Step>
+      <Step title="创建">
+        点击 **Create Schedule**。
+      </Step>
+    </Steps>
+  </Tab>
+  <Tab title="从 Studio 创建">
+    <Steps>
+      <Step title="打开定时任务面板">
+        在 Agent 的 Studio 顶部栏中点击 **Schedule**（日历图标），面板会列出当前 Agent 的所有定时任务。
+      </Step>
+      <Step title="添加定时任务">
+        点击 **Add**，此时已自动选中当前 Agent，按下方说明填写字段即可。
+      </Step>
+      <Step title="创建">
+        点击 **Create Schedule**。
+      </Step>
+    </Steps>
+  </Tab>
+</Tabs>
+
+<Frame>
+  <img src="/images/cloud/create-sched-form.png" alt="Create Schedule 表单：包含 Agent、Name、Description、Repeat、At、Timezone、Advanced (cron expression) 及 Next Scheduled Runs" width="300" />
+</Frame>
+
+| 字段 | 填写说明 |
+|---|---|
+| **Name (optional)** | 定时任务名称；留空时系统自动生成。 |
+| **Description (optional)** | 供团队参考的备注说明 |
+| Agent 输入参数 | 当 Agent 定义了输入参数时显示。必填参数必须填入值或已有默认值。 |
+| **Repeat** | **Hourly**（每小时）、**Daily**（每天）、**Weekly**（每周）、**Monthly**（每月）或 **Fixed interval**（固定间隔） |
+| **At**、**On these days**、**On day of month**、**Minute past the hour** | 具体触发时间与日期，随 **Repeat** 选项动态变化 |
+| **Every**、**First run (optional)** | 选择 **Fixed interval** 时的时间间隔与首次运行时间 |
+| **Timezone** | 计划时间所属时区，默认跟随你的浏览器时区，支持按城市搜索。 |
+| **Advanced (cron expression)** | 使用标准 5 字段 cron 表达式替代可视化配置器，例如 `0 9 * * 1-5` 表示每个工作日 9:00 |
+
+<Warning>
+相邻两次运行的时间间隔至少为 5 分钟，更短的间隔会被拒绝。
+</Warning>
+
+### 管理定时任务 {#manage-schedules}
+
+**Schedules** 页面列出了组织内的所有定时任务，包含 **Agent**、**Name**、**Schedule**、**Next Run** 和 **Status**（**Active** 或 **Paused**）。可按 Agent 或定时任务名称搜索，或通过 **Filter by Status** 筛选。每行的操作菜单支持 **Pause**（暂停）、**Activate**（启用）、**Duplicate**（复制）和 **Delete**（删除）。
+
+点击某条定时任务可打开其详情页 `/schedules/<agent id>/<schedule id>`：
+
+- 页面顶部的开关用于暂停或恢复该定时任务，垃圾桶图标用于删除。
+- **Schedule Configuration**：展示执行频率、时区和 cron 表达式，点击 **Edit** 可修改时间表、名称或描述。
+- **Agent Inputs**：展示定时任务传入的参数值或回退使用的默认值。
+- **Details**：显示 **Created** 和 **Last Modified** 时间。
+- **Upcoming Runs**：预览接下来的触发时间。
+
+暂停定时任务会保留其全部配置，仅停止触发新运行。删除定时任务不可撤销，但不会影响其历史运行记录。删除 Agent 会一并删除其关联的定时任务；将文件夹连同其中的 Agent 一起删除时亦同。如需将定时任务指向另一个 Agent，请新建一条定时任务。
+
+由定时任务触发的运行会在 **运行历史** 中带有定时徽标。
+
+## 下一步 {#next}
+
+- [在 Studio 中构建](/zh/cloud/studio)：在两次运行之间调整与优化 Agent。
+- [浏览器](/zh/browsers)：了解如何在持久化浏览器会话中或基于已保存的浏览器配置档案运行。
+- [生产环境指南](/zh/developers/production)：了解 Webhook、重试机制与大规模运行 Agent 的最佳实践。

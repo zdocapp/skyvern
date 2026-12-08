@@ -1,0 +1,454 @@
+---
+title: CLI 与 Skills
+subtitle: 通过命令行自动化浏览器并管理 Agent
+description: 使用 skyvern CLI 从终端运行浏览器自动化、管理 Agent、存储凭据以及配置 MCP 服务器。支持 Shell 脚本、CI/CD 流水线和一次性任务。
+slug: zh/reference/cli
+keywords:
+  - CLI
+  - skyvern command
+  - terminal
+  - shell script
+  - CI/CD
+  - pipeline
+  - skills
+  - one-liner
+---
+
+`skyvern` CLI 让你在终端中即可直接使用浏览器自动化、Agent 管理、凭据存储等功能，适用于 Shell 脚本、CI/CD 流水线或快速一次性任务。
+
+## 安装 {#install}
+
+```bash
+pip install skyvern
+```
+
+`skyvern browser …`、`skyvern setup` 和 `skyvern mcp …` 命令还需要安装 `local` 可选依赖（包含 Playwright 及这些命令所需的配置库）：
+
+```bash
+pip install "skyvern[local]"
+```
+
+`skyvern run server` 和 `skyvern run mcp` 则需要安装 `server` 可选依赖（已包含 `local` 的全部内容）：
+
+```bash
+pip install "skyvern[server]"
+```
+
+配置 API 密钥与目标地址：
+
+```bash
+export SKYVERN_API_KEY="YOUR_KEY"  # get one at https://app.skyvern.com
+export SKYVERN_BASE_URL="https://api.skyvern.com"  # or your staging / self-hosted URL
+```
+
+存在 API 密钥时，CLI 不会静默回退到生产环境 URL——必须通过 `SKYVERN_BASE_URL` 显式指定目标地址。
+
+你也可以运行交互式配置向导来初始化环境：
+
+```bash
+skyvern init
+```
+
+## 命令参考 {#command-reference}
+
+### 服务管理 {#services}
+
+```bash
+skyvern run server            # Start the local API server
+skyvern run ui                # Start the local UI on port 8080 (--force stops whatever already uses the port)
+skyvern run all               # Start the API server and the UI together, in this terminal
+skyvern run dev               # Start the API server and the UI in the background and return
+skyvern run docker            # Run docker compose up -d with the docker-compose.yml in this directory
+skyvern run mcp               # Start the MCP server (stdio transport)
+skyvern run mcp --transport streamable-http  # Start the MCP server (HTTP transport)
+skyvern run code --params-file params.json main.py  # Run a Skyvern Python script with parameters from a JSON file
+skyvern run code -p name=value main.py              # Or one -p per parameter, or --params with a JSON string
+skyvern status                # Check if services are running
+skyvern stop all              # Stop whatever listens on ports 8000, 8080 and 9090
+skyvern stop server           # Stop whatever listens on the API port (--port, default 8000)
+skyvern stop ui               # Stop whatever listens on ports 8080 and 9090
+skyvern stop docker           # Stop the Docker Compose services
+```
+
+`run ui`、`run all` 和 `run dev` 需要 UI 源码，而 `pip install` 不包含 UI 源码。如需使用 UI，请从源码检出或使用 Docker Compose。在 `pip` 安装环境下，`run all` 只会启动 API 服务器。
+
+`run code` 的选项必须放在脚本路径之前，放在路径之后的选项会被拒绝。
+
+`stop all`、`stop server` 和 `stop ui` 不会校验占用对应端口的进程是否属于 Skyvern，因此会一并停止监听在这些端口上的其他程序。
+
+### 浏览器自动化 {#browser-automation}
+
+所有浏览器命令都作用于一个活动浏览器会话。请先创建会话，再对其执行操作。
+
+```bash
+# Browser session management
+skyvern browser session create              # Start a cloud browser session
+skyvern browser session create --timeout 30 # Custom timeout (minutes)
+skyvern browser session list                # List active sessions
+skyvern browser session get --session pbs_xxx
+skyvern browser session connect --cdp ws://localhost:9222  # Connect to local Chrome
+skyvern browser session close               # Close the active session
+
+# Navigation
+skyvern browser navigate --url https://example.com
+
+# AI-powered actions
+skyvern browser act --prompt "Click the Sign In button"
+skyvern browser extract --prompt "Get all product names and prices"
+skyvern browser validate --prompt "Is the user logged in?"
+
+# Precision actions (CSS/XPath selectors or natural language intent)
+skyvern browser click --selector "#submit-btn"
+skyvern browser click --intent "the checkout button"
+skyvern browser type --selector "#email" --text "user@example.com"
+skyvern browser select --selector "#country" --value "US"
+skyvern browser scroll --direction down --amount 500
+skyvern browser press-key --key Enter
+skyvern browser hover --selector ".menu-item"
+skyvern browser wait --selector "#results" --state visible
+
+# Screenshots
+skyvern browser screenshot
+skyvern browser screenshot --full-page --output page.png
+
+# Run JavaScript
+skyvern browser evaluate --expression "document.title"
+
+# Full task automation (multi-step agent)
+skyvern browser run-task --prompt "Find the cheapest flight from NYC to LA"
+skyvern browser login --url https://app.example.com --credential-id cred_xxx
+
+# One-shot QA: creates a cloud session, runs the task, returns the result with recording links, closes the session.
+# It exits 0 even when the task fails, so check the status it prints (with --json, the top-level status).
+skyvern browser qa "Log in and check the dashboard" --url https://app.example.com
+
+# Read the page (these read the main frame, even after frame switch)
+skyvern browser get-html "#main"            # innerHTML; --outer for outerHTML
+skyvern browser get-value "#email"          # Current value of a form field
+skyvern browser get-styles ".banner" color font-size  # Computed styles; omit the names to get all (at most 100)
+skyvern browser find role button            # Playwright locators: role, text, label, placeholder, alt or testid
+
+# Frames
+skyvern browser frame list
+skyvern browser frame switch --selector "iframe#checkout"  # Or --name, or --index (0 is the main frame)
+skyvern browser frame main                  # Back to the main frame
+
+# Sign-in state, storage and clipboard
+skyvern browser state save auth.json        # Cookies, plus this page's localStorage and sessionStorage
+# auth.json can sign in as you. Keep it out of version control.
+# state load writes storage to the open page and doesn't check its origin,
+# so first open a page with the saved page's scheme, host and port.
+skyvern browser state load auth.json
+skyvern browser storage get-session         # Prints keys and values, which can hold session data. Name keys to limit it
+skyvern browser storage set-session theme dark
+skyvern browser storage clear-session
+skyvern browser storage clear-local
+# The clipboard commands ignore the saved session, so pass --session or --cdp.
+# They need an HTTPS or localhost page.
+skyvern browser clipboard-write "text to paste" --session pbs_xxx
+skyvern browser clipboard-read --session pbs_xxx
+```
+
+`skyvern browser extension-*` 系列命令用于配置 Skyvern Agent Chrome 扩展程序，详见[与本地 MCP 服务器共享标签页](/zh/browsers#share-tabs-with-a-local-mcp-server)。
+
+`skyvern browser network` 命令（`requests`、`detail`、`route`、`unroute`）以及 `har-start`、`har-stop` 和 `get-errors` 无法作为独立的 Shell 命令跨步使用。它们会将捕获的请求、路由规则、HAR 录制和页面错误保存在当前运行进程的内存中，而每次执行 `skyvern` 都会启动一个新进程。因此 `network requests` 启动时为空，在 `har-start` 后执行 `har-stop` 会报告没有活动录制，`get-errors` 即使页面报错也不会返回任何错误，且 `route` 在命令退出后即停止生效。
+
+如需跨多个步骤捕获或 Mock 网络流量，或读取页面错误，请运行[本地 MCP 服务器](/zh/developers/getting-started/mcp#run-the-server-locally-stdio)，在操作前附加到浏览器，并在同一会话中使用其 `skyvern_network_*`、`skyvern_har_*` 和 `skyvern_get_errors` 工具。Mock 和中止（abort）覆盖顶层页面和同进程 frame，不覆盖跨进程跨站 iframe。托管版 MCP 服务器不在请求间保留状态，因此在托管版上调用这些工具会返回错误。
+
+<Tip>
+大多数浏览器命令支持 `--json` 以输出便于机器解析的格式。作用于页面的命令还支持 `--session` 或 `--cdp` 以指定目标会话。如果两者均省略，CLI 会复用 `session create` 或 `session connect` 保存的会话（最长保留 24 小时）。`clipboard-read`、`clipboard-write`、`har-start`、`har-stop` 和 `get-errors` 会忽略已保存的会话，始终需要显式传入两者之一。
+</Tip>
+
+### 将本地浏览器连接到 Skyvern Cloud {#connect-your-local-browser-to-skyvern-cloud}
+
+将本机 Chrome 暴露给 Skyvern Cloud，使云端任务能够访问 localhost、内网工具以及你现有的登录态。
+
+```bash
+# Launch with ngrok tunnel and your Chrome profile's cookies/logins
+skyvern browser serve --tunnel --use-local-profile --api-key "${SKYVERN_API_KEY:?Set SKYVERN_API_KEY first}"
+
+# Use a specific Chrome profile
+skyvern browser serve --tunnel --use-local-profile --chrome-profile-name "Profile 2" --api-key "${SKYVERN_API_KEY:?Set SKYVERN_API_KEY first}"
+
+# Headless mode (--json cannot be combined with --tunnel)
+skyvern browser serve --tunnel --headless --api-key "${SKYVERN_API_KEY:?Set SKYVERN_API_KEY first}"
+```
+
+`--use-local-profile` 标志会从你本地 Chrome 配置档案中克隆 Cookie 和已保存密码到 `browser serve` 启动的浏览器中，绝不修改原始配置档案，且在 Chrome 打开期间也能正常工作。
+
+<Warning>
+使用 `--tunnel` 时务必传入 `--api-key`。否则，任何拿到 ngrok URL 的人都会拥有该浏览器的完全控制权。使用此浏览器启动运行时，请在 `cdp_connect_headers` 中以 `x-api-key` 传入相同的值，否则运行无法建立连接。
+
+未提供非空 API 密钥时，CLI 会拒绝启动隧道。
+</Warning>
+
+完整运行示例、所有选项、手动隧道配置及安全说明，请参阅[完整指南](/zh/browsers#let-cloud-runs-use-your-chrome)。
+
+### Agent {#agents}
+
+```bash
+skyvern workflow list                              # List all workflows
+skyvern workflow get --id wpid_xxx                 # Get workflow details
+skyvern workflow create --definition @workflow.json  # Create from a JSON/YAML file (or inline string)
+skyvern workflow update --id wpid_xxx --definition @updated.json
+skyvern workflow delete --id wpid_xxx --force       # --force confirms the permanent delete
+skyvern workflow run --id wpid_xxx                  # Execute a workflow
+skyvern workflow run --id wpid_xxx --params '{"url": "https://example.com"}'
+skyvern workflow run --id wpid_xxx --wait --timeout 600  # Return when the run finishes (--timeout in seconds, default 300)
+skyvern workflow runs --id wpid_xxx                 # List runs of a workflow (--status, --search-key, --error-code, --page, --page-size)
+skyvern workflow status --run-id wr_xxx              # Check run status
+skyvern workflow cancel --run-id wr_xxx              # Cancel a running workflow
+skyvern workflow retry --run-id wr_xxx               # Retry a finished workflow run
+skyvern tasks list --workflow-run-id wr_xxx          # List the tasks of a workflow run (the 100 newest)
+```
+
+### 定时任务 {#schedules}
+
+```bash
+skyvern schedule list                                # List all schedules (--status active|paused, --search, --page, --page-size)
+skyvern schedule list --workflow-id wpid_xxx         # List the schedules of one workflow
+skyvern schedule get --workflow-id wpid_xxx --id wfs_xxx
+skyvern schedule create --workflow-id wpid_xxx --cron "0 9 * * *" --timezone America/New_York
+skyvern schedule create --workflow-id wpid_xxx --interval-seconds 259200  # Every 72 hours (minimum 300)
+skyvern schedule update --workflow-id wpid_xxx --id wfs_xxx --cron "0 10 * * *"
+skyvern schedule enable --workflow-id wpid_xxx --id wfs_xxx
+skyvern schedule disable --workflow-id wpid_xxx --id wfs_xxx
+skyvern schedule delete --workflow-id wpid_xxx --id wfs_xxx --yes  # --yes is required
+```
+
+`schedule create` 还支持 `--parameters`（JSON 对象）、`--name`、`--description`、`--first-fire-at` 和 `--disabled`。默认时区为 `UTC`。
+
+### 组织设置 {#organization-settings}
+
+```bash
+skyvern config show                          # Show all organization settings
+skyvern config get max_steps_per_run         # Show one setting
+skyvern config set max_steps_per_run 25      # Change one setting
+```
+
+`config set` 支持 `max_steps_per_run`、`max_steps_per_workflow_run`、`max_retries_per_step`、`webhook_callback_url`、`artifact_url_expiry_seconds`（3600 至 604800）、`slug`、`default_llm_key` 和 `default_secondary_llm_key`（Smart 与 Fast 模型的自定义 LLM 键），以及重置标志 `clear_max_steps_per_workflow_run`、`clear_artifact_url_expiry_seconds`、`clear_default_llm_key` 和 `clear_default_secondary_llm_key`。运行 `skyvern config set --help` 可查看当前完整列表。
+
+### 凭据 {#credentials}
+
+`skyvern credentials add` 会通过交互提示输入机密值，避免其留在 Shell 历史记录中。在脚本或 CI 环境中，请改用环境变量传入。
+
+```bash
+skyvern credentials add --name "Vendor portal"                       # Password (default type); prompts for username, password, TOTP
+skyvern credentials add --name "Company card" --type credit_card     # Prompts for card number, CVV, expiry, brand, holder name
+skyvern credentials add --name "Portal API key" --type secret        # Prompts for the secret value and an optional label
+skyvern credential list            # List stored credentials
+skyvern credential get --id cred_xxx
+skyvern credential delete --id cred_xxx
+```
+
+`--name` 为必填项。`--type` 可选 `password`（默认）、`credit_card` 或 `secret`。
+
+| 类型 | 环境变量 |
+|---|---|
+| `password` | `SKYVERN_CRED_USERNAME`、`SKYVERN_CRED_PASSWORD`、`SKYVERN_CRED_TOTP` |
+| `credit_card` | `SKYVERN_CRED_CARD_NUMBER`、`SKYVERN_CRED_CVV`、`SKYVERN_CRED_EXP_MONTH`、`SKYVERN_CRED_EXP_YEAR`、`SKYVERN_CRED_CARD_BRAND`、`SKYVERN_CRED_HOLDER_NAME` |
+| `secret` | `SKYVERN_CRED_SECRET_VALUE`、`SKYVERN_CRED_SECRET_LABEL` |
+
+说明：`credentials`（复数）包含 `add`、`list`、`get` 和 `delete`；`credential`（单数）仅包含 `list`、`get` 和 `delete`，与 MCP 工具保持一致。两种形式均为有意设计。
+
+### Agent 块 {#agent-blocks}
+
+```bash
+skyvern block schema --block-type task     # Show the JSON schema for a block type
+skyvern block validate --block-json @block.json   # Validate a block definition (JSON string or @file)
+```
+
+### MCP 配置 {#mcp-setup}
+
+一条命令即可将 Skyvern 的 MCP 服务器注册到你的 AI 编程工具中：
+
+```bash
+skyvern setup claude-code             # Auto: .mcp.json in a project, ~/.claude.json otherwise
+skyvern setup claude-code --project   # Force project-local Claude Code config
+skyvern setup claude-code --global    # Force global Claude Code config
+skyvern setup claude                  # Register with Claude Desktop
+skyvern setup cursor             # Register with Cursor
+skyvern setup windsurf           # Register with Windsurf
+skyvern setup openclaw           # Register with OpenClaw
+skyvern setup opencode           # Register with OpenCode (API key auth; avoids OAuth timeouts)
+skyvern setup hermes             # Register with Hermes (~/.hermes/config.yaml and each profile that has a config.yaml)
+skyvern setup mcporter           # Show which configs have a Skyvern entry for MCPorter to find (writes nothing)
+skyvern mcp switch                    # Interactively switch existing Skyvern MCP configs
+skyvern mcp switch --dry-run          # Preview changes without writing files
+skyvern mcp profile list              # List saved switch sources
+skyvern mcp profile save work-prod --api-key YOUR_KEY --base-url https://api.skyvern.com
+```
+
+对于本地自托管场景，`skyvern quickstart` 或 `skyvern init` 也可以在交互式 MCP 步骤中自动配置 Claude Code。在项目目录下执行该流程会写入 `.mcp.json`、将内置 Skills（包括 `/qa`）安装到 `.claude/skills/`，并保持 MCP 连接完全本地化，方便测试 localhost。
+
+`skyvern mcp switch` 可更新 Claude Code、Claude Desktop、Cursor、Windsurf、Codex、Hermes、OpenClaw 和 OpenCode 配置中已有的 Skyvern 条目。它支持从环境变量、已保存配置档、磁盘上的现有配置或手动输入中选择来源；写入前会自动备份，并保留配置原有的传输形式。如果某个工具尚未配置 Skyvern 条目，请先运行 `skyvern setup`。
+
+### 其他命令 {#other}
+
+```bash
+skyvern docs                     # Open documentation in your browser
+skyvern login                    # Sign in to Skyvern Cloud in your browser and save the API key (--base-url, --timeout)
+skyvern capabilities workflow    # The command tree as JSON, for agents; omit the group for all (--depth 0 to 5, default 1)
+skyvern quickstart               # One-command setup + start
+skyvern init                     # Interactive setup wizard (does not start the Skyvern server)
+skyvern init browser             # Initialize browser configuration only
+skyvern doctor                   # Check the installation (--fix tries to repair what fails)
+skyvern doctor streaming         # Check that local browser streaming works (--base-url, --browser-session-id, --timeout)
+```
+
+`skyvern login` 会在浏览器中打开 Skyvern CLI 登录页。登录后，页面会显示你的组织名称以及密钥将发送到的本地地址（`http://127.0.0.1:<port>/callback`），仅在你点击 **Authorize** 后才会将 API 密钥发送给 CLI；点击 **Cancel** 不会发送任何信息。命令在等待 `--timeout` 秒（默认 300 秒）后超时退出。
+
+对于本地服务器，`skyvern init` 会优先复用已在运行的 PostgreSQL，否则询问是否在 Docker 中启动一个容器（`--no-postgres` 跳过询问，`--database-string` 可指定自有数据库），随后自动执行数据库迁移。完成后运行 `skyvern run server` 启动 Skyvern。
+
+## CLI 与 MCP：何时使用哪一个 {#cli-vs-mcp-when-to-use-which}
+
+| 使用场景 | CLI | MCP |
+|----------|-----|-----|
+| Shell 脚本与 CI/CD | 是 | 否 |
+| 一次性浏览器任务 | 是 | 是 |
+| AI 助手集成（Claude、Cursor、Codex） | 否 | 是 |
+| 创建凭据（通过 stdin 输入机密） | 是 | 否 |
+| 启动/停止服务 | 是 | 否 |
+| 搭配 Unix 管道编排（`--json` 输出） | 是 | 否 |
+| 由 AI Agent 进行自然语言编排 | 否 | 是 |
+
+CLI 与 MCP 服务器共用同一套底层逻辑。CLI 面向人工与脚本调用；MCP 面向以编程方式调用工具的 AI 助手。
+
+## Skills
+
+Skills 是随包附带的参考 Markdown 文件，用于教 AI 编程工具如何使用 Skyvern。它们**不同于** MCP 工具，而是供 AI Agent 加载阅读以掌握 CLI 和 API 用法的文档。
+
+```bash
+skyvern skill list                  # List available skills
+skyvern skill show skyvern          # Render a skill in the terminal
+skyvern skill path skyvern          # Print the absolute path to a skill file
+skyvern skill path                  # Print the skills directory
+skyvern skill copy --output ./docs  # Copy all skills to a local directory
+skyvern skill copy skyvern -o .     # Copy a single skill
+skyvern skill post-qa-report        # Post or update .qa/latest-report.md as a comment on the current branch's open PR (needs gh)
+```
+
+<Accordion title="将 Skills 加载到 AI 工具中">
+
+Skills 都是纯 Markdown 文件，你可以将它们加载到任何支持自定义指令的 AI 编程工具中：
+
+**Claude Code**：推荐的本地配置方式是运行 `skyvern quickstart` 或 `skyvern init`，并在 MCP 配置步骤中选择 Claude Code。这会自动写入 `.mcp.json` 并安装 `/qa` 等内置 Skills。如果分开配置 MCP，之后也可以运行 `skyvern setup claude-code`。
+
+**Codex**：将 Skill 复制到项目的 `.codex/skills/` 目录：
+
+```bash
+skyvern skill copy skyvern -o .codex/skills/
+```
+
+**Hermes**：将 Skill 复制到当前活动 Hermes 配置档的 skills 目录。该 Skill 需要使用兼容 Hermes 的 frontmatter（用 `metadata.hermes.requires_tools` 代替 `allowed-tools`）：
+
+```bash
+# Create the skill directory
+mkdir -p ~/.hermes/profiles/<your-profile>/skills/skyvern-browser-automation
+
+# Copy the skill body (you'll need to replace the frontmatter; see below)
+skyvern skill copy skyvern -o /tmp/skyvern-skill
+```
+
+复制结果位于 `/tmp/skyvern-skill/skyvern/`。将其 `SKILL.md` 中的 frontmatter 替换为：
+
+```yaml
+---
+name: skyvern-browser-automation
+description: "Browser automation via Skyvern: scrape pages, fill forms, extract data, run workflows."
+metadata:
+  hermes:
+    tags: [browser, automation, skyvern]
+    requires_tools: [terminal]
+---
+```
+
+然后将其复制到目标位置：`cp /tmp/skyvern-skill/skyvern/SKILL.md ~/.hermes/profiles/<your-profile>/skills/skyvern-browser-automation/SKILL.md`
+
+使用 `hermes skills list | grep skyvern` 验证。
+
+<Tip>
+同时配置了 Skyvern MCP 服务器和 CLI Skill 时，Hermes 会优先调用 MCP 工具而非通过 Shell 执行 CLI，速度更快。Skill 中的判断流程（任务分类、步骤编排）对两种执行路径均适用。
+</Tip>
+
+**OpenClaw**：将 Skill 复制到你的 OpenClaw 工作区 `skills/` 目录。默认工作区位于 `~/.openclaw/workspace/`，如果自定义过路径请改用自定义位置。
+
+```bash
+mkdir -p ~/.openclaw/workspace/skills
+skyvern skill copy skyvern -o ~/.openclaw/workspace/skills/
+openclaw skills list | grep skyvern
+```
+
+<Tip>
+OpenClaw 的 MCP 配置提供了可调用的 Skyvern 工具；工作区 Skill 是可选指导文档，用于教 Agent 何时调用这些工具。
+</Tip>
+
+**任意工具**：将工具指向 `skyvern skill path skyvern` 返回的文件路径即可。
+
+</Accordion>
+
+## JSON 输出 {#json-output}
+
+`browser`、`workflow`、`schedule`、`config`、`credential`、`credentials`、`block`、`tasks`、`status`、`stop` 命令以及 `doctor streaming` 支持 `--json` 参数，输出可管道传给 `jq` 的结构化 JSON。`skill`、`setup`、`mcp`、`run`、`init`、`quickstart`、`docs` 以及不带子命令的 `doctor` 不支持该参数。输出采用信封格式（`ok`、`action`、`data`、`error` 等），命令结果位于 `data` 下。`browser qa` 在任务运行起来后是个例外：它会直接将字段（`status`、`output`、`failure_reason` 等）打印在顶层，不包信封；但如果命令在任务启动前就失败（例如无法创建会话），仍会输出常规的含 `error` 信封并以退出码 1 退出。
+
+```bash
+# Extract the session ID from a new session
+SESSION=$(skyvern browser session create --json | jq -r '.data.session_id')
+
+# Extract data and pipe to a file
+skyvern browser extract --prompt "Get all links" --json | jq '.data.extracted' > links.json
+
+# Check workflow run status in a script
+STATUS=$(skyvern workflow status --run-id wr_xxx --json | jq -r '.data.status')
+
+# browser qa exits 0 even when the task fails, so check its top-level status
+STATUS=$(skyvern browser qa "Log in and check the dashboard" --url https://app.example.com --json | jq -r '.status')
+[ "$STATUS" = completed ] || { echo "QA did not pass: $STATUS"; exit 1; }
+```
+
+## 故障排查 {#troubleshooting}
+
+<Accordion title="Command not found: skyvern">
+请确认软件包已安装且位于 `PATH` 中：
+
+```bash
+pip install skyvern
+which skyvern
+```
+
+如果使用虚拟环境，请先激活。也可以通过模块方式运行：
+
+```bash
+python3 -m skyvern --help
+```
+</Accordion>
+
+<Accordion title="认证错误">
+检查 API 密钥是否已正确设置：
+
+```bash
+echo $SKYVERN_API_KEY
+```
+
+也可以在命令中直接传入：
+
+```bash
+skyvern credentials --api-key YOUR_KEY add --name "Vendor portal"
+```
+
+在 Skyvern 控制台的 [Settings](https://app.skyvern.com/settings/) 页面可获取 API 密钥。
+</Accordion>
+
+<Accordion title="没有活动的浏览器会话">
+浏览器命令需要一个活动的浏览器会话，请先创建：
+
+```bash
+skyvern browser session create
+```
+
+或者显式指定已有会话：
+
+```bash
+skyvern browser navigate --url https://example.com --session pbs_xxx
+```
+</Accordion>

@@ -1,0 +1,158 @@
+---
+title: 核心概念
+description: 了解构成每个 Skyvern 自动化流程的核心组件（Agent、块、输入参数、运行、引擎、浏览器、凭据、定时任务和 Webhook），以及应用端与 API 中的命名对应关系。
+slug: zh/concepts
+keywords:
+  - agent
+  - workflow
+  - block
+  - input
+  - parameter
+  - run
+  - task
+  - engine
+  - Ember
+  - Copilot
+  - Studio
+  - browser session
+  - browser profile
+  - credential
+  - schedule
+  - webhook
+---
+
+Skyvern 在真实浏览器中自动执行任务。你只需描述目标，Skyvern 就会阅读每个页面、决定操作并执行——无论你是从应用、API、SDK 还是 MCP 客户端发起，底层机制都完全一致。
+
+## Skyvern 的工作原理 {#how-skyvern-works}
+
+每个浏览器步骤都会运行相同的循环：
+
+<img src="/images/skyvern-agent-loop.png" alt="Skyvern Agent 循环：截取页面截图、读取页面元素、让 LLM 选择操作、在浏览器中执行、检查目标是否达成并重复循环" />
+
+1. Skyvern 截取当前页面截图，并读取页面上的可交互元素：输入框、按钮、链接和下拉菜单。
+2. LLM 会结合截图、页面元素以及你的目标，选择下一步操作：点击、输入、选择、滚动、上传或提取数据。
+3. Playwright 在 Chromium 浏览器中执行该操作。
+4. Skyvern 检查目标是否已经达成。如果尚未达成，则基于新页面进入下一轮循环。
+
+循环的每一次迭代称为一个 **步骤（step）**。因为 Skyvern 是直接阅读页面而不是依赖硬编码的选择器，即使网站更改了布局，同一个 Agent 依然能够正常运行。
+
+## Agent {#agents}
+
+**Agent** 是已保存、可复用的自动化流程，由一组按顺序排列的块及其所需的输入参数组成。你可以在应用中通过 Ember 或 Studio 构建 Agent，也可以通过 API 创建，并支持手动运行、定时运行或通过代码调用。
+
+在 API、SDK 和旧版文档中，Agent 被称为 **工作流（workflow）**，二者指的是同一个概念：
+
+| 在应用中 | 在 API 和 SDK 中 |
+|---|---|
+| Agent | 工作流（Workflow），由以 `wpid_` 开头的 `workflow_permanent_id` 标识 |
+| 输入参数（Inputs） | `parameters` |
+| Agent 运行 | 工作流运行（Workflow run），带有以 `wr_` 开头的 `run_id` |
+
+下一步：在应用中[构建你的第一个 Agent](/zh/cloud/quickstart)，或[通过代码运行](/zh/developers/getting-started/quickstart)。
+
+## 块 {#blocks}
+
+**块（block）** 是 Agent 中的单个步骤。部分块用于驱动浏览器（**浏览器任务块**、**登录块**、**提取块**、**跳转 URL 块**），其他块则用于流程控制（**循环块**、**条件块**、**等待块**）、文件处理（**文件下载块**、**文件解析块**、**PDF 填写块**）或与外部系统交互（**HTTP 请求块**、**发送邮件块**、**Google Sheets 读取块**）。
+
+每个块的输出都可以被后续块使用。通过 `{{ <block label>_output }}` 语法引用，例如 `{{ extract_invoices_output }}`。
+
+下一步：[块参考文档](/zh/reference/blocks)列出了所有块类型与字段说明。
+
+## 输入参数 {#inputs}
+
+**输入参数（Inputs）** 是 Agent 每次运行所需传入的值，例如搜索词、账号或文件 URL。你只需定义一次，即可在任意块中通过 `{{ input_key }}` 引用。在 Studio 中，点击顶部栏的 **Inputs** 即可添加或编辑输入参数。
+
+每个输入参数都有对应的类型：`string`、`integer`、`float`、`boolean`、`json`、`file_url` 或 `credential_id`。手动运行 Agent 时直接填写各项值；通过代码调用时，以 `parameters` 传入。
+
+下一步：[在 Studio 中构建](/zh/cloud/studio)。
+
+## 运行 {#runs}
+
+**运行（run）** 指 Agent 的一次执行，或通过代码发起的单次任务执行。它会记录完整过程：浏览器录屏、每次操作的截图、每步决策的推理过程、输出结果以及所有下载的文件。
+
+一次运行会经历以下状态：
+
+| 状态 | 含义 |
+|---|---|
+| `created`、`queued` | 已接收请求，正在等待分配浏览器 |
+| `running` | 正在执行中 |
+| `paused` | 在 **人工交互块** 处暂停，等待人工介入 |
+| `completed` | 执行完成并达成目标 |
+| `failed` | 因错误中止，或达到步数上限 |
+| `terminated` | Skyvern 判定无法在该网站上达成目标 |
+| `timed_out` | 超出运行时间限制 |
+| `canceled` | 由你手动取消 |
+
+**任务（task）** 是面向代码调用的快捷方式：只需提供一条提示词和起始 URL，无需事先保存 Agent 即可运行。可在 SDK 中调用 `run_task`。
+
+下一步：了解应用中的[运行与定时任务](/zh/cloud/runs)，或查阅[生产环境指南](/zh/developers/production)了解代码中的轮询、重试与错误处理。
+
+## 引擎 {#engines}
+
+**引擎（engine）** 是块或任务内部负责驱动浏览器的 AI 模型方案。
+
+| 引擎 | API 值 | 状态 |
+|---|---|---|
+| Skyvern 3.0 | `skyvern-3.0` | 应用内推荐 |
+| Skyvern 1.0 | `skyvern-1.0` | 旧版。API 和 SDK 中 `run_task` 的默认值 |
+| Skyvern 2.0 | `skyvern-2.0` | 旧版 |
+| OpenAI CUA | `openai-cua` | 企业版 |
+| Anthropic CUA | `anthropic-cua` | 企业版 |
+
+在 Studio 中，浏览器块的引擎默认设为 **Default**。在 Skyvern Cloud 中，新建 Agent 里保持 **Default** 的块会使用 Skyvern 3.0 运行。通过代码调用时，可传入 `engine` 参数显式指定引擎。
+
+<a id="copilot" style={{ scrollMarginTop: "var(--scroll-mt)" }}></a>
+
+## Ember
+
+**Ember**（原名 Copilot）是 Studio 中的对话面板。你用自然语言描述需求，Ember 就会构建 Agent：添加和编辑块、在浏览器中打开目标网站摸索步骤，并运行块进行测试。你随时可以继续对话以修改 Agent。旧版文档、更新日志以及部分 API 字段值仍沿用旧名称。
+
+下一步：[使用 Ember 构建你的第一个 Agent](/zh/cloud/quickstart)。
+
+## Studio
+
+**Studio** 是你在应用中打开和编辑 Agent 的工作台。它包含以下面板：**Ember**、**Editor**（以可编辑流程图形式展示各个块）、**Browser**（块运行时的实时浏览器视图）、**Run**（查看某次运行的时间线、输入与输出），以及在 Skyvern Cloud 中提供的 **Triggers**（管理 Agent 的[事件触发器](/zh/developers/event-triggers)）。顶部栏包含 **Inputs**、**Run** 和 **Schedule**。
+
+下一步：[在 Studio 中构建](/zh/cloud/studio)。
+
+## 浏览器会话与浏览器配置档案 {#browser-sessions-and-profiles}
+
+**浏览器会话（Browser Session）** 是一个在多次运行之间保持打开状态的实时浏览器，因此第二次运行可以从第一次结束的地方继续：相同的标签页、相同的 Cookie 和相同的登录状态。会话默认持续 60 分钟；创建时最长可设为 4 小时，运行期间最多可延长至总计 6 小时。会话结束后，其状态会被清除。
+
+**浏览器配置档案（Browser Profile）** 是持久化保存、可复用的浏览器状态（包括 Cookie 与本地存储）。你可以从某个浏览器会话或已完成的 Agent 运行中保存配置档案，之后基于该档案启动后续运行以跳过登录流程。
+
+下一步：[浏览器](/zh/browsers)。
+
+## 凭据 {#credentials}
+
+**凭据（Credential）** 是由 Skyvern 加密存储并在运行时自动填入页面的登录账号、信用卡或机密信息。LLM 只能看到占位符并决定填入哪个位置，而由 Skyvern 负责输入真实值。即使关闭 **机密脱敏（Mask Secrets）**，已存储的页面 HTML、LLM 提示词与响应、运行日志及网络日志也会自动清除长度不少于 8 个字符的已知机密值。在 Agent 设置中开启 **机密脱敏** 后，还会进一步清理更短的机密值，并在 Agent 的截图和录屏中隐藏输入内容；新建 Agent 默认开启此项。密码类凭据还可以附带双因素认证（2FA）方式：验证器密钥、邮件或短信验证码，或者通行密钥（passkey）。
+
+你可以将凭据保存在 Skyvern 中，也可以继续使用现有的密钥库，例如 Bitwarden、1Password 或 Azure Key Vault。
+
+下一步：[凭据与 2FA](/zh/credentials)。
+
+## 定时任务 {#schedules}
+
+**定时任务（Schedule）** 会按你设定的输入参数自动运行 Agent。你可以在应用中选择重复周期和时区，或通过代码传入 cron 表达式或时间间隔。相邻两次运行的时间间隔不能少于 5 分钟。
+
+下一步：[运行与定时任务](/zh/cloud/runs)。
+
+## Webhook {#webhooks}
+
+**Webhook** 会在运行结束时通知你的系统。你可以在 Agent 的 **Webhook Callback URL** 设置中填入地址，或在通过代码启动运行时传入 `webhook_url`。Skyvern 会以 JSON 格式 POST 运行结果，并附带 `x-skyvern-signature` 请求头（使用你的 API 密钥对请求体生成的 HMAC-SHA256 签名），供你验证请求来源确为 Skyvern。
+
+下一步：[生产环境指南](/zh/developers/production)介绍了如何校验签名。
+
+## 下一步 {#next}
+
+<CardGroup cols={3}>
+  <Card title="使用应用" icon="window" href="/zh/cloud/quickstart">
+    使用 Ember 构建你的第一个 Agent。
+  </Card>
+  <Card title="代码开发" icon="code" href="/zh/developers/getting-started/quickstart">
+    通过 Python、TypeScript 或 API 运行 Skyvern。
+  </Card>
+  <Card title="连接编程 Agent" icon="plug" href="/zh/developers/getting-started/mcp">
+    为你的 MCP 客户端提供浏览器能力。
+  </Card>
+</CardGroup>
